@@ -44,7 +44,7 @@ fn the_search_stays_in_view_as_the_themes_scroll() {
         "pinned at the sheet body's padding edge, past the content edge sticky uses: {bar}"
     );
     assert!(
-        bar.contains("background-color: var(--bg-sink);"),
+        bar.contains("background-color: var(--bg-primary);"),
         "opaque in the sheet's own fill, so rows pass under it: {bar}"
     );
 }
