@@ -59,8 +59,10 @@ const reveal = (row, sheet, smooth) => {
     const label = row.previousElementSibling;
     const head = label && label.matches('.theme-group-label') ? label.getBoundingClientRect() : r;
     const pad = 8;
+    // What covers the scroller's top, the sticky search bar, as its scroll-padding-top says.
+    const cover = parseFloat(getComputedStyle(box).scrollPaddingTop) || 0;
     let top = null;
-    if (head.top < b.top + pad) top = Math.max(0, box.scrollTop + head.top - b.top - pad);
+    if (head.top < b.top + cover + pad) top = Math.max(0, box.scrollTop + head.top - b.top - cover - pad);
     else if (r.bottom > b.bottom - pad) top = box.scrollTop + r.bottom - b.bottom + pad;
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (top !== null) box.scrollTo({ top, behavior: smooth && !still ? 'smooth' : 'auto' });
@@ -277,7 +279,38 @@ mod tests {
             ),
             "{NAV_JS}"
         );
-        assert!(NAV_JS.contains("if (head.top < b.top + pad)"), "{NAV_JS}");
+        assert!(
+            NAV_JS.contains("if (head.top < b.top + cover + pad)"),
+            "{NAV_JS}"
+        );
+    }
+
+    /// The sticky search bar covers the scroller's top, so a row and its heading land below it:
+    /// gg back to the first theme scrolls to the very top, heading in view.
+    #[test]
+    fn a_revealed_row_lands_below_what_covers_the_scroller() {
+        assert!(
+            NAV_JS
+                .contains("const cover = parseFloat(getComputedStyle(box).scrollPaddingTop) || 0;")
+        );
+        assert!(NAV_JS.contains("box.scrollTop + head.top - b.top - cover - pad"));
+        let css = crate::COMPONENTS_CSS;
+        let (_, rule) = css
+            .split_once(".sheet-content:has(.theme-search-bar) {")
+            .unwrap_or_default();
+        assert!(
+            rule.contains("scroll-padding-top: calc(var(--panel-pad) + 2.25rem + var(--space-3));"),
+            "the bar's own padding, field and foot: {rule}"
+        );
+        let (_, field) = css.split_once(".theme-search {").unwrap_or_default();
+        let (field, _) = field.split_once('}').unwrap_or_default();
+        assert!(field.contains("height: 2.25rem;"), "{field}");
+        let (_, bar) = css.split_once(".theme-search-bar {").unwrap_or_default();
+        let (bar, _) = bar.split_once('}').unwrap_or_default();
+        assert!(
+            bar.contains("padding: var(--panel-pad) var(--panel-pad) var(--space-3);"),
+            "{bar}"
+        );
     }
 
     #[test]
