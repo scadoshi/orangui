@@ -1,13 +1,15 @@
 //! Slide-up bottom sheet, for the apps and the sites' theme picker. Styled
 //! by `assets/components.css`.
 //!
-//! Dragging the header down pulls the sheet with the pointer. Letting go
-//! past a quarter of the sheet's height, or with a downward flick, closes
+//! Dragging the header down pulls the sheet with the pointer, and so does dragging the content
+//! down once it sits scrolled to its top: the content hands the drag over when it has nowhere left
+//! to scroll. Letting go past a quarter of the sheet's height, or with a downward flick, closes
 //! it the way a backdrop tap does; anything less springs it back
 //! (`orangui_core::sheet_drag` holds the thresholds).
 
 use std::fmt;
 
+use dioxus::html::geometry::ClientPoint;
 use dioxus::prelude::*;
 use orangui_core::sheet_drag;
 
@@ -115,7 +117,11 @@ impl Pull {
 
     /// The pointer's coordinate along the pull, growing the way the sheet closes.
     fn along(self, evt: &PointerEvent) -> f64 {
-        let at = evt.client_coordinates();
+        self.along_at(evt.client_coordinates())
+    }
+
+    /// `at`'s coordinate along the pull, growing the way the sheet closes.
+    fn along_at(self, at: ClientPoint) -> f64 {
         match self {
             Self::Down => at.y,
             Self::Right => at.x,
@@ -247,6 +253,22 @@ impl SheetDrag {
         self.drag.set(Some(d));
     }
 
+    /// Whether a touch moving on the sheet belongs to its pull, so the host keeps the browser from
+    /// scrolling or bouncing with it: a pull holds the sheet, or an armed pointer's touch has not
+    /// moved against the pull. A first move against it is a scroll, which the browser keeps.
+    #[must_use]
+    pub fn claims_touch(self, evt: &TouchEvent) -> bool {
+        if self.drag.peek().is_some() {
+            return true;
+        }
+        let Some(arm) = *self.armed.peek() else {
+            return false;
+        };
+        evt.touches()
+            .first()
+            .is_some_and(|touch| self.toward.along_at(touch.client_coordinates()) >= arm.along)
+    }
+
     /// Ends the pull as the pointer lets go: past the thresholds the sheet is dismissed, else it
     /// springs back.
     pub fn release(self, evt: &PointerEvent) {
@@ -316,7 +338,8 @@ impl SheetDrag {
 /// pair). `closable` puts a small × in the title bar's left corner instead,
 /// and with no `footer` the sheet then has no action bar at all.
 /// `on_dismiss` fires when the backdrop is tapped, the × is pressed, a drag
-/// lets go past its threshold or the OS back gesture lands, and owns the
+/// (by the header, or by the content scrolled to its top) lets go past its
+/// threshold or the OS back gesture lands, and owns the
 /// close: a sheet that sets it closes itself, which lets the theme sheet
 /// hold still through the wipe that restores a discarded pick. `hidden`
 /// drops the sheet and backdrop with no slide, for a sheet that leaves
@@ -420,6 +443,10 @@ pub fn BottomSheet(
     let pull = sheet_pull(form, wide());
     let drag = use_sheet_drag_toward(open.into(), dismiss, pull.unwrap_or_default());
     let pulls = if pull.is_some() { " sheet-pulls" } else { "" };
+    // Whether the content sits scrolled to its top, where a pull down on it moves the sheet
+    // instead of scrolling: the content hands the drag over once it has nowhere left to go.
+    let mut content_top = use_signal(|| true);
+    let content_pulls = pull == Some(Pull::Down);
 
     // The sheet's layer holds through its slide away, so it leaves from where
     // it was rather than under what it covered.
@@ -524,7 +551,24 @@ pub fn BottomSheet(
                     }
                 }
             }
-            div { class: "sheet-content",
+            div {
+                class: "sheet-content",
+                onscroll: move |evt| {
+                    let top = evt.data().scroll_top() <= 0.0;
+                    if *content_top.peek() != top {
+                        content_top.set(top);
+                    }
+                },
+                onpointerdown: move |evt| {
+                    if content_pulls && *content_top.peek() {
+                        drag.arm(&evt);
+                    }
+                },
+                ontouchmove: move |evt| {
+                    if content_pulls && drag.claims_touch(&evt) {
+                        evt.prevent_default();
+                    }
+                },
                 div { class: "flex-col", style: "gap: 0.5rem;", {children} }
             }
             if let Some(f) = footer {
