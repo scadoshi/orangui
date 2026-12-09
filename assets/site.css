@@ -176,14 +176,19 @@ body .reveal-pending.reveal-in {
     position: relative;
 }
 
+/* The rule is the column's width with a sideways shadow of the same color, clipped to the rule's
+   own height: a shadow adds no scrollable overflow, where a 100vw box would give the page a
+   sideways scrollbar by the width of a classic vertical one. */
 .feed-section + .feed-section::before {
     content: "";
     position: absolute;
     top: 0;
-    left: calc(50% - 50vw);
-    width: 100vw;
+    left: 0;
+    width: 100%;
     height: 1px;
     background: var(--border-secondary);
+    box-shadow: 0 0 0 100vmax var(--border-secondary);
+    clip-path: inset(0 -100vmax);
 }
 
 /* The small label above a section's title. */
