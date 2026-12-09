@@ -1,6 +1,6 @@
-//! The theme search field's states: focus turns its edge the accent with no ring and no fill
-//! change, as every field's does (house rules, Input focus), and a mouse sees the field answer
-//! its hover.
+//! The kit's search field: one compact box at the nav squares' height (house rules, Search
+//! fields); focus turns its edge the accent with no ring and no fill change, as every field's does
+//! (house rules, Input focus), and a mouse sees the field answer its hover.
 
 const COMPONENTS: &str = include_str!("../assets/components.css");
 
@@ -15,7 +15,7 @@ fn rule(selector: &str) -> &'static str {
 
 #[test]
 fn the_focused_search_turns_its_edge_the_accent() {
-    let focus = rule(".theme-search:focus");
+    let focus = rule(".search-input:focus");
     assert!(
         focus.contains("border-color: var(--accent-primary);"),
         "{focus}"
@@ -26,7 +26,7 @@ fn the_focused_search_turns_its_edge_the_accent() {
 
 #[test]
 fn the_search_answers_a_hover() {
-    let hover = rule("    .theme-search:not(:focus):hover");
+    let hover = rule("    .search-input:not(:focus):hover");
     assert!(
         hover.contains("border-color"),
         "the edge answers a hover: {hover}"
@@ -48,18 +48,34 @@ fn the_search_stays_in_view_as_the_themes_scroll() {
 }
 
 #[test]
-fn the_search_is_a_theme_rows_size() {
-    let field = rule(".theme-search");
+fn the_search_is_the_compact_box_at_the_nav_squares_height() {
+    let field = rule(":where(.search-input)");
     for want in [
-        "padding: var(--space-2) var(--space-4);",
-        "font-size: 0.85rem;",
+        "height: var(--nav-square);",
         "border-radius: var(--chip-radius);",
     ] {
-        assert!(field.contains(want), "{want} as a row has it: {field}");
+        assert!(field.contains(want), "{want}: {field}");
     }
-    let wrap = rule(".theme-search-bar .input-clear-wrap");
+    let clear = rule(".input-clear-wrap:has(> .search-field) > .input-clear-btn");
+    assert!(
+        clear.contains("--clear-size: var(--nav-square);"),
+        "its clear is as wide as the box is tall: {clear}"
+    );
+    let wrap = rule(".input-clear-wrap:has(> .search-field)");
     assert!(
         wrap.contains("margin-bottom: 0;"),
-        "the bar's padding is the gap under it: {wrap}"
+        "no form spacing under it: {wrap}"
     );
+}
+
+#[test]
+fn the_glass_follows_the_writing_direction() {
+    let field = rule(".search-input");
+    assert!(
+        field.contains("padding-inline-start: var(--glass-room);"),
+        "{field}"
+    );
+    let glass = rule(".search-field > .search-glass");
+    assert!(glass.contains("position: absolute;"), "{glass}");
+    assert!(glass.contains("inset-inline-start:"), "{glass}");
 }

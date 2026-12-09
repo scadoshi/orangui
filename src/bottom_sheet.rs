@@ -287,7 +287,7 @@ impl SheetDrag {
 /// `footer` overrides the default single "Close" button (e.g. a Back/Save
 /// pair). `closable` puts a plain × at the title bar's right end instead,
 /// and with no `footer` the sheet then has no action bar at all. The title
-/// leads the bar on the left, with `trailing`, the "?" and `after_hint` after it.
+/// leads the bar on the left, with `trailing`, the "?" and `actions` after it.
 /// `on_dismiss` fires when the backdrop is tapped, the × is pressed, a pull
 /// lets go past its threshold or the OS back gesture lands, and owns the
 /// close: a sheet that sets it closes itself, which lets the theme sheet
@@ -327,9 +327,10 @@ pub fn BottomSheet(
     /// that opens a sibling flow, such as a sheet's Forgot password.
     #[props(default)]
     trailing: Option<Element>,
-    /// Controls in the title bar after the "?", such as the theme sheet's light and dark.
+    /// Controls in the title bar after the "?" when there is one, such as the theme sheet's light
+    /// and dark.
     #[props(default)]
-    after_hint: Option<Element>,
+    actions: Option<Element>,
     /// A × in the title bar that dismisses the sheet. Without a `footer`, it
     /// replaces the default "Close" bar.
     #[props(default)]
@@ -479,7 +480,7 @@ pub fn BottomSheet(
                         "?"
                     }
                 }
-                {after_hint}
+                {actions}
                 if closable {
                     button {
                         r#type: "button",

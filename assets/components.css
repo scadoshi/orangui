@@ -1068,6 +1068,9 @@ a.nav-dropdown-item.active:visited {
    icon squares, close together (house rules: no joined groups). */
 .mode-pair {
     display: flex;
+}
+
+:where(.mode-pair) {
     gap: var(--space-2);
 }
 
@@ -1095,10 +1098,14 @@ a.nav-dropdown-item.active:visited {
 }
 
 /* A group's name is an h2 on the rows' left edge, at the type scale's h2:
-   bold, in the text color (house rules: headings and type scale). */
+   bold, in the text color (house rules: headings and type scale). A long
+   name wraps rather than widening the sheet. */
 .theme-group-label {
-    display: flex;
-    justify-content: flex-start;
+    overflow-wrap: anywhere;
+}
+
+/* Soft: its type, color and the room above it. */
+:where(.theme-group-label) {
     margin: var(--space-3) 0 0;
     font-size: 1.125rem;
     font-weight: 700;
@@ -1111,14 +1118,14 @@ a.nav-dropdown-item.active:visited {
     margin-top: 0;
 }
 
-/* The theme sheets' search field, a theme row's size, over the themes in a
-   bar that stays at the top of the sheet's scroll. The bar spans the sheet body's padding in
-   the sheet's own fill, which its body shows, so the themes pass under it; the first group's
-   heading sits under it as it would under the title bar. */
-/* The theme sheet's scroller keeps the search bar's height clear at its top, so a row the
-   cursor brings into view, and the group heading above it, land below the bar. */
+/* The theme sheets' search, over the themes in a bar that stays at the top
+   of the sheet's scroll. The bar spans the sheet body's padding in the
+   sheet's own fill, which its body shows, so the themes pass under it; the
+   first group's heading sits under it as it would under the title bar. The
+   scroller keeps the bar's height clear at its top, so a row the cursor
+   brings into view, and the group heading above it, land below the bar. */
 .sheet-content:has(.theme-search-bar) {
-    scroll-padding-top: calc(var(--panel-pad) + 2.25rem + var(--space-3));
+    scroll-padding-top: calc(var(--panel-pad) + var(--nav-square) + var(--space-3));
 }
 
 .theme-search-bar {
@@ -1130,34 +1137,10 @@ a.nav-dropdown-item.active:visited {
     padding: var(--panel-pad) var(--panel-pad) var(--space-3);
 }
 
-.theme-search {
-    display: block;
-    width: 100%;
-    height: 2.25rem;
-    box-sizing: border-box;
-    margin: 0;
-    padding: var(--space-2) var(--space-4);
-    background-color: var(--bg-primary);
-    border: 1px solid var(--ink-text-muted, var(--text-muted));
-    border-radius: var(--chip-radius);
-    color: var(--text-primary);
-    font-family: var(--font-ui, "JetBrains Mono", monospace);
-    font-size: 0.85rem;
-    font-weight: 400;
-}
-
-/* Focus draws a 2px ring in the accent, which clears 3:1 on every panel,
-   in place of the browser's; a hover lifts the edge where the device
-   hovers. */
+/* The field takes the row's width beside its Search label. */
 .theme-search-bar .input-clear-wrap {
     flex: 1 1 0%;
     min-width: 0;
-    margin-bottom: 0;
-}
-
-/* Its clear is as wide as the search is tall. */
-.theme-search-bar .input-clear-btn {
-    --clear-size: 2.25rem;
 }
 
 /* The field's Search label sits on its left, on its center line. */
@@ -1167,53 +1150,14 @@ a.nav-dropdown-item.active:visited {
     gap: var(--space-2);
 }
 
-/* The label is plain text in the text color, on the field's left (house
-   rules, Forms). */
 .theme-search-label {
-    color: var(--text-primary);
-    font-size: 0.875rem;
     white-space: nowrap;
 }
 
-/* The glass sits inside the field at its left edge, the text starting clear
-   of it (house rules, Search glass). */
-.theme-search-field {
-    position: relative;
-    display: block;
-}
-
-.theme-search-field > .theme-search {
-    padding-left: 2.2rem;
-}
-
-.theme-search-field > .search-glass {
-    position: absolute;
-    top: 50%;
-    left: calc((2.2rem - 1.25rem) / 2);
-    width: 1.25rem;
-    height: 1.25rem;
-    transform: translateY(-50%);
-    pointer-events: none;
-}
-
-/* The glass: a heavy round stroke in the muted ink. */
-.search-glass {
-    fill: none;
-    stroke: var(--ink-text-muted, var(--text-muted));
-    stroke-width: 2.75;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-
-.theme-search:focus {
-    outline: none;
-    border-color: var(--accent-primary);
-}
-
-@media (hover: hover) {
-    .theme-search:not(:focus):hover {
-        border-color: var(--text-primary);
-    }
+/* Soft: the label is plain text in the text color (house rules, Forms). */
+:where(.theme-search-label) {
+    color: var(--text-primary);
+    font-size: 0.875rem;
 }
 
 .theme-search-bar + .theme-group-label,
@@ -1221,9 +1165,103 @@ a.nav-dropdown-item.active:visited {
     margin-top: 0;
 }
 
+/* No match: a plain muted line under the field, on its left (house rules:
+   labels are not chips). */
 .theme-search-empty {
     margin: var(--space-2) 0;
-    text-align: center;
+    text-align: start;
+}
+
+:where(.theme-search-empty) {
+    color: var(--ink-text-muted, var(--text-muted));
+    font-size: 0.875rem;
+}
+
+/* ---- Search field (orangui::SearchField) ----
+   Every search shares one compact box at the nav squares' height (house
+   rules, Search fields), the glass inside it at its start edge with the text
+   clear of it (house rules, Search glass), and the kit's clear beside it.
+   Form fields keep their taller box. */
+:where(.search-field) {
+    --glass-room: 2.2rem;
+    --glass-size: 1.25rem;
+}
+
+.search-field {
+    position: relative;
+    display: block;
+}
+
+.search-input {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    margin: 0;
+    padding-inline-start: var(--glass-room);
+}
+
+/* Soft: its height, padding, edge and type. */
+:where(.search-input) {
+    height: var(--nav-square);
+    padding-block: 0;
+    padding-inline-end: var(--space-3);
+    background-color: var(--bg-primary);
+    border: 1px solid var(--ink-text-muted, var(--text-muted));
+    border-radius: var(--chip-radius);
+    color: var(--text-primary);
+    font-family: var(--font-ui, "JetBrains Mono", monospace);
+    font-size: 0.875rem;
+    font-weight: 400;
+}
+
+/* Focus turns the 1px edge the accent, in place of the browser's ring
+   (house rules, Input focus); a hover lifts the edge where the device
+   hovers. */
+.search-input:focus {
+    outline: none;
+    border-color: var(--accent-primary);
+}
+
+@media (hover: hover) {
+    .search-input:not(:focus):hover {
+        border-color: var(--text-primary);
+    }
+}
+
+.search-field > .search-glass {
+    position: absolute;
+    top: 50%;
+    inset-inline-start: calc((var(--glass-room) - var(--glass-size)) / 2);
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+/* Soft: the glass's size and ink. */
+:where(.search-field > .search-glass) {
+    width: var(--glass-size);
+    height: var(--glass-size);
+}
+
+/* The glass: a heavy round stroke, so the lens reads at its small size. */
+.search-glass {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+:where(.search-glass) {
+    stroke: var(--ink-text-muted, var(--text-muted));
+    stroke-width: 2.75;
+}
+
+/* A search sits in its row with no form spacing under it, and its clear is
+   as wide as the box is tall. */
+.input-clear-wrap:has(> .search-field) {
+    margin-bottom: 0;
+}
+
+.input-clear-wrap:has(> .search-field) > .input-clear-btn {
+    --clear-size: var(--nav-square);
 }
 
 /* ThemePicker's sheet, a drawer under the bar on a wide window
@@ -3726,9 +3764,15 @@ html[data-wipe="left"]::view-transition-new(root) {
 }
 
 .pref-row:not(:disabled, .selected):focus-visible,
-.collapse-caret:focus-visible,
-.bottom-sheet:has(.theme-search:focus) .pref-row.enter-target {
+.collapse-caret:focus-visible {
     background-color: var(--border-primary);
+    color: var(--text-primary);
+}
+
+/* The row Enter in the search applies wears the row hover's accent tint, a
+   hint and never a fill that reads as the theme in use. */
+.bottom-sheet:has(.theme-search:focus) .pref-row.enter-target:not(.selected) {
+    background-color: color-mix(in srgb, var(--accent-primary) 8%, var(--bg-primary));
     color: var(--text-primary);
 }
 

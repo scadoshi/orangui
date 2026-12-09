@@ -172,19 +172,6 @@ fn the_theme_in_use_is_filled() {
 }
 
 #[test]
-fn a_group_s_name_is_a_bold_h2_on_the_left_in_the_text_color() {
-    let label = rule(".theme-group-label");
-    assert!(label.contains("justify-content: flex-start;"), "{label}");
-    for want in [
-        "font-size: 1.125rem;",
-        "font-weight: 700;",
-        "color: var(--text-primary);",
-    ] {
-        assert!(label.contains(want), "{want} in {label}");
-    }
-}
-
-#[test]
 fn the_site_picker_carries_one_mode_pair_after_the_help() {
     fn site() -> Element {
         let stack = use_overlay_back_stack();

@@ -128,14 +128,17 @@ pub fn ThemeSheet(
     /// The sheet's title.
     #[props(default = "Themes".to_string())]
     title: String,
-    /// Drawn in the header after the title, in place of the kit's light and dark ([`ModePair`],
-    /// after the "?"), for a host with a mode control of its own.
+    /// Drawn in the header after the title, before the "?".
     #[props(default)]
     trailing: Option<Element>,
-    /// What the light and dark pair shows as current when that should lag behind `theme`, as
+    /// Light and dark, in the header after the "?". `None` draws the kit's [`ModePair`]; a host
+    /// with a mode control of its own passes it, and `rsx! {}` leaves the header without one.
+    #[props(default)]
+    modes: Option<Element>,
+    /// What the kit's light and dark show as current when that should lag behind `theme`, as
     /// during a wipe. Defaults to `theme`.
     #[props(default)]
-    shown: Option<ReadSignal<ThemeConfig>>,
+    shown: Option<Signal<ThemeConfig>>,
     /// What each row shows at its right, drawn inside the row's theme class. The swatch dots
     /// when `None`.
     #[props(default)]
@@ -163,11 +166,8 @@ pub fn ThemeSheet(
         }
     });
 
-    // Light and dark sit after the "?" on every sheet, unless the host draws its own.
-    let shown = shown.unwrap_or_else(|| theme.into());
-    let modes = trailing
-        .is_none()
-        .then(|| rsx! { ModePair { theme, shown, on_change: on_save } });
+    let shown = shown.unwrap_or(theme);
+    let modes = modes.unwrap_or_else(|| rsx! { ModePair { theme, shown, on_change: on_save } });
     let mode = (if dark() { "dark" } else { "light" }).to_string();
     let found = filter_theme_groups(&query());
     let top = top_theme(&found);
@@ -197,7 +197,7 @@ pub fn ThemeSheet(
             dim: SheetDim::Phone,
             hint,
             trailing,
-            after_hint: modes,
+            actions: modes,
             closable: true,
             on_dismiss: move |()| open.set(false),
             if search {
@@ -208,9 +208,7 @@ pub fn ThemeSheet(
             }
             {leading}
             for group in found {
-                h2 { class: "theme-group-label",
-                    span { class: "theme-group-name", "{group.label}" }
-                }
+                h2 { class: "theme-group-label", "{group.label}" }
                 for t in group.themes {
                     ThemeRow {
                         enter_target: target == Some(t),
@@ -238,123 +236,70 @@ mod tests {
         dioxus_ssr::render(&dom)
     }
 
-    #[test]
-    fn the_open_sheet_starts_with_its_search_field() {
-        fn app() -> Element {
+    /// The open sheet as a host draws it by default, with a "?".
+    fn open_sheet_html() -> String {
+        render(|| {
             let open = use_signal(|| true);
             let theme = use_signal(ThemeConfig::default);
-            rsx! { ThemeSheet { open, theme, on_save: |_| {} } }
-        }
-        let html = render(app);
-        let field = html.find(r#"class="theme-search""#);
+            let hint = use_signal(|| false);
+            rsx! { ThemeSheet { open, theme, hint, on_save: |_| {} } }
+        })
+    }
+
+    #[test]
+    fn the_open_sheet_starts_with_its_search_field() {
+        let html = open_sheet_html();
+        let field = html.find(r#"theme-search""#);
         let first_group = html.find("theme-group-label");
         assert!(field.is_some(), "{html}");
         assert!(field < first_group, "above the themes: {html}");
         assert!(
-            html.contains(r#"type="text""#) && html.contains(r#"role="searchbox""#),
-            "a text field, so no browser draws its own clear: {html}"
-        );
-        assert!(!html.contains(r#"type="search""#), "{html}");
-        assert!(
-            html.contains(r#"<div class="theme-search-bar"><label class="theme-search-row"><span class="theme-search-label">Search</span><div class="input-clear-wrap"><span class="theme-search-field"><svg class="search-glass""#),
-            "in its sticky bar, its Search label on its left in the field's label, with the kit's clear: {html}"
-        );
-        assert!(
-            html.contains(r#"class="input-clear-btn""#) && !html.contains("has-text"),
-            "the clear waits, hidden, for text: {html}"
+            html.contains(r#"<div class="theme-search-bar"><label class="theme-search-row"><span class="theme-search-label">Search</span><div class="input-clear-wrap"><span class="search-field">"#),
+            "in its sticky bar, its Search label on its left in the field's label, the kit's search field beside it: {html}"
         );
     }
 
     #[test]
-    fn the_glass_sits_inside_the_field_at_its_left_edge() {
-        fn app() -> Element {
-            let open = use_signal(|| true);
-            let theme = use_signal(ThemeConfig::default);
-            rsx! { ThemeSheet { open, theme, on_save: |_| {} } }
-        }
-        let html = render(app);
-        let field = html.find(r#"<span class="theme-search-field">"#);
+    fn the_glass_sits_inside_the_field_at_its_start() {
+        let html = open_sheet_html();
+        let field = html.find(r#"<span class="search-field">"#);
         let glass = html.find(r#"<svg class="search-glass""#);
-        let input = html.find(r#"<input class="theme-search""#);
+        let input = html.find(r#"<input class="search-input theme-search""#);
         assert!(
             field.is_some() && field < glass && glass < input,
             "the field's box holds the glass before its text: {html}"
         );
-        let css = include_str!("../assets/components.css");
-        for want in [
-            ".theme-search-field > .search-glass {\n    position: absolute;",
-            "left: calc((2.2rem - 1.25rem) / 2);",
-            ".theme-search-field > .theme-search {\n    padding-left: 2.2rem;",
-        ] {
-            assert!(css.contains(want), "{want}");
-        }
     }
 
     #[test]
     fn the_field_has_a_label_and_no_placeholder_repeating_it() {
-        fn app() -> Element {
-            let open = use_signal(|| true);
-            let theme = use_signal(ThemeConfig::default);
-            rsx! { ThemeSheet { open, theme, on_save: |_| {} } }
-        }
-        let html = render(app);
+        let html = open_sheet_html();
         assert!(
             html.contains(r#"<span class="theme-search-label">Search</span>"#),
             "{html}"
         );
         assert!(!html.contains("placeholder="), "{html}");
-        let css = include_str!("../assets/components.css");
-        let label = css
-            .split_once(".theme-search-label {")
-            .and_then(|(_, rest)| rest.split_once('}'))
-            .map_or("", |(body, _)| body);
-        assert!(
-            label.contains("color: var(--text-primary);"),
-            "in the text color: {label}"
-        );
     }
 
     #[test]
-    fn each_group_is_an_h2_and_a_search_keeps_them() {
-        fn app() -> Element {
-            let open = use_signal(|| true);
-            let theme = use_signal(ThemeConfig::default);
-            rsx! { ThemeSheet { open, theme, on_save: |_| {} } }
+    fn each_group_is_an_h2_holding_its_name() {
+        let html = open_sheet_html();
+        for group in crate::THEME_GROUPS {
+            assert!(
+                html.contains(&format!(
+                    r#"<h2 class="theme-group-label">{}</h2>"#,
+                    group.label.replace('&', "&#38;")
+                )),
+                "{} in {html}",
+                group.label
+            );
         }
-        let html = render(app);
-        let groups = crate::THEME_GROUPS.len();
-        assert_eq!(
-            html.matches(r#"<h2 class="theme-group-label">"#).count(),
-            groups,
-            "{html}"
-        );
-        assert!(
-            !html.contains(r#"<div class="theme-group-label">"#),
-            "{html}"
-        );
-        let css = include_str!("../assets/components.css");
-        let heading = css
-            .split_once("\n.theme-group-label {")
-            .and_then(|(_, rest)| rest.split_once('}'))
-            .map_or("", |(body, _)| body);
-        for want in [
-            "font-size: 1.125rem;",
-            "font-weight: 700;",
-            "color: var(--text-primary);",
-        ] {
-            assert!(heading.contains(want), "{want} in {heading}");
-        }
+        assert!(!html.contains("theme-group-name"), "{html}");
     }
 
     #[test]
-    fn light_and_dark_sit_after_the_help_unless_the_host_draws_its_own() {
-        fn app() -> Element {
-            let open = use_signal(|| true);
-            let theme = use_signal(ThemeConfig::default);
-            let hint = use_signal(|| false);
-            rsx! { ThemeSheet { open, theme, hint, on_save: |_| {} } }
-        }
-        let html = render(app);
+    fn light_and_dark_sit_after_the_help_and_before_the_close() {
+        let html = open_sheet_html();
         let help = html.find(r#"class="btn-action page-header-corner""#);
         let pair = html.find(r#"<div class="mode-pair""#);
         let close = html.find(r#"class="sheet-close""#);
@@ -365,11 +310,37 @@ mod tests {
         );
         assert_eq!(html.matches(r#"aria-label="Light""#).count(), 1, "{html}");
         assert_eq!(html.matches(r#"aria-label="Dark""#).count(), 1, "{html}");
-        let css = include_str!("../assets/components.css");
-        assert!(
-            css.contains(".mode-pair {\n    display: flex;\n    gap: var(--space-2);"),
-            "two separate squares, not joined"
-        );
+    }
+
+    #[test]
+    fn a_host_s_own_modes_take_the_kit_s_place_after_the_help_or_none() {
+        fn own() -> Element {
+            let open = use_signal(|| true);
+            let theme = use_signal(ThemeConfig::default);
+            let hint = use_signal(|| false);
+            rsx! {
+                ThemeSheet {
+                    open,
+                    theme,
+                    hint,
+                    on_save: |_| {},
+                    modes: rsx! { span { class: "modes" } },
+                }
+            }
+        }
+        fn none() -> Element {
+            let open = use_signal(|| true);
+            let theme = use_signal(ThemeConfig::default);
+            rsx! { ThemeSheet { open, theme, on_save: |_| {}, modes: rsx! {} } }
+        }
+        let html = render(own);
+        assert!(!html.contains("mode-pair"), "{html}");
+        let help = html.find("page-header-corner");
+        let modes = html.find(r#"<span class="modes">"#);
+        assert!(help.is_some() && help < modes, "after the ?: {html}");
+        let html = render(none);
+        assert!(!html.contains("mode-pair"), "{html}");
+        assert!(!html.contains(r#"aria-label="Light""#), "{html}");
     }
 
     #[test]
@@ -388,7 +359,7 @@ mod tests {
                     on_save: |_| {},
                     search: false,
                     title: "App icon",
-                    trailing: rsx! { span { class: "modes" } },
+                    trailing: rsx! { span { class: "chip" } },
                     thumb: |t: ThemeConfig| rsx! { i { "{t.name}" } },
                     leading: rsx! { button { class: "pref-row", "Match theme" } },
                     span { class: "save" }
@@ -397,7 +368,7 @@ mod tests {
         }
         let html = render(app);
         assert!(
-            html.contains(r#"<span class="sheet-title">App icon</span><span class="modes">"#),
+            html.contains(r#"<span class="sheet-title">App icon</span><span class="chip">"#),
             "{html}"
         );
         assert!(
@@ -405,10 +376,6 @@ mod tests {
             "{html}"
         );
         assert!(!html.contains("theme-swatches"), "{html}");
-        assert!(
-            !html.contains("mode-pair"),
-            "the host's own modes stand in for the kit's: {html}"
-        );
         let leading = html.find("Match theme");
         assert!(
             leading.is_some() && leading < html.find("theme-group-label"),
@@ -445,12 +412,7 @@ mod tests {
 
     #[test]
     fn nothing_is_enter_s_target_with_an_empty_search() {
-        fn app() -> Element {
-            let open = use_signal(|| true);
-            let theme = use_signal(ThemeConfig::default);
-            rsx! { ThemeSheet { open, theme, on_save: |_| {} } }
-        }
-        let html = render(app);
+        let html = open_sheet_html();
         assert!(!html.contains("enter-target"), "{html}");
     }
 

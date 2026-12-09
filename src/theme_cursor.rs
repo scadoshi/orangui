@@ -299,12 +299,16 @@ mod tests {
             .split_once(".sheet-content:has(.theme-search-bar) {")
             .unwrap_or_default();
         assert!(
-            rule.contains("scroll-padding-top: calc(var(--panel-pad) + 2.25rem + var(--space-3));"),
+            rule.contains(
+                "scroll-padding-top: calc(var(--panel-pad) + var(--nav-square) + var(--space-3));"
+            ),
             "the bar's own padding, field and foot: {rule}"
         );
-        let (_, field) = css.split_once(".theme-search {").unwrap_or_default();
+        let (_, field) = css
+            .split_once(":where(.search-input) {")
+            .unwrap_or_default();
         let (field, _) = field.split_once('}').unwrap_or_default();
-        assert!(field.contains("height: 2.25rem;"), "{field}");
+        assert!(field.contains("height: var(--nav-square);"), "{field}");
         let (_, bar) = css.split_once(".theme-search-bar {").unwrap_or_default();
         let (bar, _) = bar.split_once('}').unwrap_or_default();
         assert!(

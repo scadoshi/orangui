@@ -21,7 +21,17 @@ const SHEETS: [(&str, &str); 6] = [
     ("toast.css", include_str!("../assets/toast.css")),
 ];
 
-const TUNABLE: [(&str, &[&str]); 34] = [
+const TUNABLE: [(&str, &[&str]); 41] = [
+    (
+        ".theme-group-label",
+        &["margin", "font-size", "font-weight", "color"],
+    ),
+    (".theme-search-label", &["color", "font-size"]),
+    (".theme-search-empty", &["color", "font-size"]),
+    (".search-input", &["height", "border", "font-size"]),
+    (".search-field > .search-glass", &["width", "height"]),
+    (".search-glass", &["stroke", "stroke-width"]),
+    (".mode-pair", &["gap"]),
     (
         ".label",
         &["color", "font-size", "letter-spacing", "margin-bottom"],

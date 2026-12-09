@@ -215,7 +215,7 @@ pub fn ThemePicker(
                             on_change.call(picked);
                         }
                     },
-                    shown: Some(shown.into()),
+                    shown,
                 }
             }
         }
@@ -310,7 +310,7 @@ mod tests {
             rsx! { ThemePicker { theme, open } }
         }
         let html = render(app);
-        let field = html.find(r#"class="theme-search""#);
+        let field = html.find(r#"theme-search""#);
         assert!(field.is_some(), "{html}");
         assert!(
             field < html.find("theme-group-label"),

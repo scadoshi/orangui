@@ -1,6 +1,5 @@
-//! A no-results state reads as one read-only chip in the gray, the way zwipe's Quick add says "No results" and
-//! Send to says "No deck matches": the kit owns that chip, `.chip-unselected`, and the theme
-//! search's "No themes match" wears it.
+//! The kit owns the read-only no-results chip, `.chip-unselected`. The theme search's "No themes
+//! match" is a plain muted line under the field instead (house rules: labels are not chips).
 
 const COMPONENTS: &str = include_str!("../assets/components.css");
 const THEME_SEARCH: &str = include_str!("../src/theme_search.rs");
@@ -25,13 +24,10 @@ fn the_kit_owns_the_no_results_chip() {
 }
 
 #[test]
-fn no_themes_match_reads_as_the_no_results_chip() {
+fn no_themes_match_is_a_plain_line() {
     assert!(
-        THEME_SEARCH.contains("div { class: \"chip-unselected\", \"No themes match\" }"),
-        "the theme search's empty line is the chip"
+        THEME_SEARCH.contains("p { class: \"theme-search-empty\", \"No themes match\" }"),
+        "the theme search's empty line is plain text"
     );
-    assert!(
-        !THEME_SEARCH.contains("p { class: \"theme-search-empty\", \"No themes match\" }"),
-        "not plain text"
-    );
+    assert!(!THEME_SEARCH.contains("chip-unselected"), "not a chip");
 }

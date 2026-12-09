@@ -45,7 +45,7 @@ const SPACING_TOKENS: [&str; 9] = [
 ];
 
 /// Lengths off the scale on purpose: (sheet, the declaration's property, the length, why).
-const ALLOWED: [(&str, &str, &str, &str); 6] = [
+const ALLOWED: [(&str, &str, &str, &str); 5] = [
     (
         "components.css",
         "padding",
@@ -57,12 +57,6 @@ const ALLOWED: [(&str, &str, &str, &str); 6] = [
         "padding-right",
         "4rem",
         "the password field's room for its show button",
-    ),
-    (
-        "components.css",
-        "padding-left",
-        "2.2rem",
-        "the theme search's room for its glass",
     ),
     (
         "components.css",

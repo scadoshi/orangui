@@ -12,7 +12,7 @@
 //! Three kits sit on the shared base. The app kit ([`BottomSheet`],
 //! [`AlertDialog`] and its [`DialogHost`], [`PageHeader`], [`ThemeSheet`],
 //! [`ActionDock`] with [`DockAction`] and [`DockFilter`] on the [`icons`],
-//! [`TextInput`], the hint pieces with [`HintDialog`], the Font option ([`FontFaces`],
+//! [`TextInput`], [`SearchField`], the hint pieces with [`HintDialog`], the Font option ([`FontFaces`],
 //! [`use_persisted_font`], [`font_first_paint_js`], [`FontChoice`]), the overlay back stack,
 //! the OS back bridge [`use_os_back`] with [`fill_window`], the killed-page
 //! recovery [`use_page_kill_recovery`], the lifecycle
@@ -96,6 +96,7 @@ mod palette_guard;
 mod panel;
 mod password_input;
 mod release_card;
+mod search_field;
 mod sheet_focus;
 mod shortcuts_sheet;
 mod skeleton;
@@ -200,6 +201,7 @@ pub use palette_guard::{StatusUse, status_uses};
 pub use panel::Panel;
 pub use password_input::PasswordInput;
 pub use release_card::{ReleaseCard, ReleaseTag};
+pub use search_field::SearchField;
 pub use sheet_focus::{OpenFocus, use_sheet_entry, use_sheet_focus};
 pub use shortcuts_sheet::{
     GOT_IT, PageShortcuts, SHORTCUTS_TITLE, ShortcutGroup, ShortcutRow, ShortcutsSheet,

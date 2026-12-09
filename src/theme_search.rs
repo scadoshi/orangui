@@ -4,13 +4,12 @@
 //! top match and closes the sheet, the down arrow moves into the themes, where the theme cursor
 //! takes over, and Escape puts the cursor on the top theme shown, a second Escape closing the
 //! sheet. The kit's clear
-//! ([`ClearWrap`]) empties it and keeps it in focus. `t` opens a sheet with this field in focus; a tap or click opens it as
+//! ([`ClearWrap`](crate::ClearWrap)) empties it and keeps it in focus. `t` opens a sheet with this field in focus; a tap or click opens it as
 //! before, the field waiting for a tap. Styled by `assets/components.css`.
 
 use dioxus::prelude::*;
 
-use crate::ClearWrap;
-use crate::icons::SearchGlass;
+use crate::SearchField;
 
 /// The field's Escape, installed once per page: with the search field in focus, Escape leaves it
 /// for the top theme shown (the filtered list's first), where the theme cursor's keys carry on, or
@@ -54,65 +53,48 @@ pub(crate) fn enter_press(query: &str, top: Option<&'static str>) -> EnterPress 
     }
 }
 
-/// The search field, its `Search` label on its left and the glass inside it at its left edge.
-/// `query` holds what is typed; `on_enter` runs as Enter is pressed in it.
+/// The search field, its `Search` label on its left: the kit's [`SearchField`]. `query` holds
+/// what is typed; `on_enter` runs as Enter is pressed in it.
 #[component]
-pub(crate) fn ThemeSearch(mut query: Signal<String>, on_enter: EventHandler<()>) -> Element {
+pub(crate) fn ThemeSearch(query: Signal<String>, on_enter: EventHandler<()>) -> Element {
     use_effect(|| {
         document::eval(SEARCH_KEYS_JS);
     });
     rsx! {
         // The bar holds the field at the top of the sheet's scroll as the themes pass under it.
         div { class: "theme-search-bar",
-            // The row is the field's label, so a click on the word focuses the field. The label
-            // names the field, so the field holds no placeholder repeating it.
+            // The row is the field's label, so a click on the word focuses the field.
             label { class: "theme-search-row",
                 span { class: "theme-search-label", "Search" }
-                ClearWrap {
-                    filled: !query().is_empty(),
-                    label: "Clear search".to_string(),
+                SearchField {
+                    query,
+                    label: "Search themes",
+                    class: "theme-search",
                     on_clear: move |()| {
-                        query.set(String::new());
                         document::eval(FOCUS_FIELD_JS);
                     },
-                    span { class: "theme-search-field",
-                        SearchGlass {}
-                        input {
-                            class: "theme-search",
-                            r#type: "text",
-                            role: "searchbox",
-                            enterkeyhint: "search",
-                            "aria-label": "Search themes",
-                            autocomplete: "off",
-                            spellcheck: "false",
-                            value: "{query}",
-                            oninput: move |e| query.set(e.value()),
-                            onkeydown: move |e| {
-                                let key = e.key();
-                                if key == Key::Enter {
-                                    e.prevent_default();
-                                    on_enter.call(());
-                                } else if key == Key::ArrowDown {
-                                    e.prevent_default();
-                                    document::eval(FOCUS_FIRST_JS);
-                                }
-                            },
+                    onkeydown: move |e: KeyboardEvent| {
+                        let key = e.key();
+                        if key == Key::Enter {
+                            e.prevent_default();
+                            on_enter.call(());
+                        } else if key == Key::ArrowDown {
+                            e.prevent_default();
+                            document::eval(FOCUS_FIRST_JS);
                         }
-                    }
+                    },
                 }
             }
         }
     }
 }
 
-/// What a sheet shows in place of its themes when a search matches none: the kit's no-results
-/// chip.
+/// What a sheet shows in place of its themes when a search matches none: a plain muted line under
+/// the field.
 #[component]
 pub(crate) fn NoThemeMatch() -> Element {
     rsx! {
-        div { class: "theme-search-empty",
-            div { class: "chip-unselected", "No themes match" }
-        }
+        p { class: "theme-search-empty", "No themes match" }
     }
 }
 
