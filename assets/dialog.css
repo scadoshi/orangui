@@ -303,15 +303,6 @@
     aspect-ratio: 1;
 }
 
-.alert-dialog-cancel:focus-visible,
-.alert-dialog-action:focus-visible,
-.alert-dialog-action-neutral:focus-visible,
-.alert-dialog-action-danger:focus-visible,
-.alert-dialog-icon:focus-visible {
-    outline: 1px solid var(--accent-secondary);
-    outline-offset: 2px;
-}
-
 /* A disabled action looks like a disabled Button: faded, with a not-allowed
    cursor. Every action is disabled while one runs its busy work. */
 .alert-dialog-cancel:disabled,

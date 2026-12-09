@@ -452,9 +452,11 @@ a.stat-chip {
     }
 }
 
-/* Keyboard focus: a ring in the text color, which reads on every fill and
-   every page; an accent ring can sit too close to the page. */
-:is(.btn, .btn-xs, .btn-action, .chip, .stepper-btn, .sheet-close, .input-clear-btn):focus-visible {
+/* Keyboard focus: the kit's one ring, on every control, link and square,
+   in the text color, which reads on every fill and every page (an accent
+   ring can sit too close to the page). It follows each control's corner.
+   A field shows focus by its border instead (.input:focus). */
+:focus-visible {
     outline: 2px solid var(--text-primary);
     outline-offset: 2px;
 }
@@ -2111,15 +2113,6 @@ html:has(.bottom-sheet.show) body,
     inset: -4px;
 }
 
-/* A keyboard's focus rings the row or square in the accent. */
-.menu-row:focus-visible,
-.menu-square:focus-visible,
-.menu-rows > ul > li > a:focus-visible,
-.menu-rows > ul > li > button:focus-visible {
-    outline: 2px solid var(--accent-primary);
-    outline-offset: 2px;
-}
-
 .menu-square svg {
     width: 20px;
     height: 20px;
@@ -3671,12 +3664,10 @@ html[data-wipe="left"]::view-transition-new(root) {
     }
 }
 
-/* Keyboard focus: the hover's color and a ring, which shows without an
-   underline. */
+/* Keyboard focus: the hover's color under the kit's ring, which shows
+   without an underline. */
 :where(a):not([class]):focus-visible {
     color: color-mix(in srgb, var(--ink-accent-primary, var(--accent-primary)) 70%, var(--text-primary));
-    outline: 2px solid var(--accent-primary);
-    outline-offset: 2px;
     border-radius: 0.2em;
 }
 

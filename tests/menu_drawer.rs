@@ -70,18 +70,11 @@ fn a_shown_side_drawer_has_no_transform_so_a_sheet_inside_it_is_fixed_to_the_win
 }
 
 #[test]
-fn a_menu_square_takes_a_44px_tap_and_rows_and_squares_ring_on_keyboard_focus() {
+fn a_menu_square_takes_a_44px_tap() {
     let square = rule(".menu-square::before");
     assert!(square.contains("position: absolute;"), "{square}");
     assert!(square.contains("inset: -4px;"), "{square}");
     assert!(rule(".menu-square").contains("position: relative;"));
-    let ring = rule(
-        ".menu-row:focus-visible,\n.menu-square:focus-visible,\n.menu-rows > ul > li > a:focus-visible,\n.menu-rows > ul > li > button:focus-visible",
-    );
-    assert!(
-        ring.contains("outline: 2px solid var(--accent-primary);"),
-        "{ring}"
-    );
 }
 
 #[test]

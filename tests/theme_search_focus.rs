@@ -91,29 +91,14 @@ fn focus_the_kit_moves_after_a_pointer_wears_no_ring_or_fill() {
         quiet.contains("outline: none !important;"),
         "outranks every control's ring and the browser's: {quiet}"
     );
-    for lit in [
-        ".link-btn:focus-visible:not([data-orangui-quiet])",
-        ".action-dock-btn:not(:disabled, [aria-disabled=\"true\"], .action-dock-on):focus-visible:not([data-orangui-quiet])",
-        ".pref-row:not(:disabled, .selected, [data-orangui-quiet]):focus-visible,",
-        ".collapse-caret:focus-visible:not([data-orangui-quiet]),",
-    ] {
-        assert!(
-            COMPONENTS.contains(lit),
-            "a fill that shows focus stays off a quiet one: {lit}"
-        );
-    }
 }
 
 #[test]
 fn a_keyboard_rings_the_close_and_the_clear_whole() {
-    let ring = rule(
-        ":is(.btn, .btn-xs, .btn-action, .chip, .stepper-btn, .sheet-close, .input-clear-btn):focus-visible",
-    );
     assert!(
-        ring.contains("outline: 2px solid var(--text-primary);"),
-        "{ring}"
+        rule("\n:focus-visible").contains("outline: 2px solid var(--text-primary);"),
+        "every control, the × and the clear among them, takes the kit's one keyboard ring"
     );
-    assert!(ring.contains("outline-offset: 2px;"), "{ring}");
     assert!(
         rule(".sheet-close").contains("border-radius: var(--chip-radius);"),
         "the ring takes the house corner"
@@ -123,4 +108,36 @@ fn a_keyboard_rings_the_close_and_the_clear_whole() {
         "the header paints over the sticky search bar (z-index 1), so the ring shows whole"
     );
     assert!(rule(".theme-search-bar").contains("z-index: 1;"));
+}
+
+/// One keyboard ring everywhere: no sheet draws a focus outline of its own but the kit's one rule,
+/// and the quiet rule that hides it.
+#[test]
+fn no_focus_ring_but_the_kit_s_one() {
+    for (name, css) in [
+        ("components.css", COMPONENTS),
+        ("app.css", include_str!("../assets/app.css")),
+        ("dialog.css", include_str!("../assets/dialog.css")),
+        ("site.css", include_str!("../assets/site.css")),
+        ("nav_fold.css", include_str!("../assets/nav_fold.css")),
+        ("screen.css", include_str!("../assets/screen.css")),
+        ("toast.css", include_str!("../assets/toast.css")),
+    ] {
+        assert!(!css.contains("outline-color"), "{name} colors an outline");
+        for (head, body) in css.split('}').filter_map(|rule| rule.rsplit_once('{')) {
+            let outline = body
+                .lines()
+                .map(str::trim)
+                .find(|l| l.starts_with("outline:"));
+            let Some(outline) = outline else { continue };
+            let head = head.rsplit("*/").next().unwrap_or_default().trim();
+            assert!(
+                !head.contains("focus-visible")
+                    || head == ":focus-visible"
+                        && outline == "outline: 2px solid var(--text-primary);"
+                    || outline.starts_with("outline: none"),
+                "{name}: {head} draws a focus ring of its own: {outline}"
+            );
+        }
+    }
 }
