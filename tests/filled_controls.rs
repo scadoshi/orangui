@@ -290,8 +290,9 @@ fn a_sheet_header_leads_with_a_bold_title_and_ends_on_its_close() {
         "a tap area drawn around the ? is placed against it, not the header"
     );
     assert_eq!(value(hint, "inset"), "auto", "in the row, not the corner");
-    let close = rule(COMPONENTS, ".sheet-close", "order");
-    assert_eq!(value(close, "margin"), "0 0 0 auto");
+    let close = rule(COMPONENTS, ".sheet-close", "position");
+    assert_eq!(value(close, "position"), "absolute", "held in the corner");
+    assert_eq!(value(close, "inset-inline-end"), "var(--space-5)");
 }
 
 /// A length in rem as px, at the 16px root.
@@ -301,7 +302,7 @@ fn px(rem: &str) -> f64 {
 
 #[test]
 fn a_sheet_s_close_is_a_plain_x_that_reads_and_reaches_44px() {
-    let close = rule(COMPONENTS, ".sheet-close", "order");
+    let close = rule(COMPONENTS, ".sheet-close", "position");
     assert_eq!(value(close, "background"), "none");
     assert_eq!(value(close, "border"), "none");
     let inset = value(rule(COMPONENTS, ".sheet-close::before", "inset"), "inset");

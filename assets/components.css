@@ -1746,14 +1746,28 @@ html:has(.bottom-sheet.show) body,
 
 /* One header for every sheet: the title on the left in bold, what the host
    adds and the "?" right after it, a plain × alone at the right end, no
-   rule under it. */
+   rule under it. The × holds the top corner and the header keeps its width
+   clear, so on a narrow sheet the controls wrap under the title rather
+   than pushing the × out or breaking the title mid-word. Its first line is
+   --sheet-head-line tall, the × centered on it. */
 .sheet-header {
+    --sheet-head-line: 2rem;
+    position: relative;
+    box-sizing: border-box;
+    min-height: calc(var(--space-5) + var(--sheet-head-line));
     padding: var(--space-5) var(--space-5) 0;
+    padding-inline-end: calc(var(--space-5) + var(--space-6) + var(--space-2));
     display: flex;
+    flex-wrap: wrap;
     justify-content: flex-start;
     align-items: center;
     gap: var(--space-2);
     flex-shrink: 0;
+}
+
+/* Icon squares in the header (a sheet's light and dark) set its line. */
+.sheet-header:has(.nav-icon) {
+    --sheet-head-line: var(--nav-square);
 }
 
 /* The header is the drag handle: the pointer moves it rather than
@@ -1803,7 +1817,7 @@ html:has(.bottom-sheet.show) body,
    as a hint's. Soft: its size. */
 :where(.sheet-close) {
     width: 2rem;
-    height: 2rem;
+    height: var(--sheet-head-line, 2rem);
     font-size: 1.25rem;
 }
 
@@ -1814,10 +1828,11 @@ html:has(.bottom-sheet.show) body,
     flex: none;
     box-sizing: border-box;
     padding: 0;
-    /* Last in the row whatever the markup's order, pushed to its end. */
-    order: 1;
-    margin: 0 0 0 auto;
-    position: relative;
+    /* In the header's top end corner, whatever wraps beside it. */
+    position: absolute;
+    top: var(--space-5);
+    inset-inline-end: var(--space-5);
+    margin: 0;
     background: none;
     border: none;
     color: var(--text-primary);
@@ -1847,14 +1862,14 @@ html:has(.bottom-sheet.show) body,
     transform: scale(0.9);
 }
 
+/* The title never narrows past its longest word. */
 .sheet-title {
-    min-width: 0;
     font-size: 1.125rem;
     font-weight: 700;
     line-height: 1.3;
     letter-spacing: 0;
     color: var(--text-primary);
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
 }
 
 /* The body starts as close under the title bar as a panel's body under
