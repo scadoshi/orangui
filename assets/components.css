@@ -1683,7 +1683,8 @@ html:has(.bottom-sheet.show) body,
 }
 
 /* Its hit area reaches 44px across, past the glyph's box. */
-.sheet-close::before {
+.sheet-close::before,
+.input-clear-btn::before {
     content: "";
     position: absolute;
     inset: -0.375rem;
@@ -1693,12 +1694,14 @@ html:has(.bottom-sheet.show) body,
    without a fill or a fainter color: muted ink falls under 4.5:1 on a raised
    sheet in some themes. */
 @media (hover: hover) {
-    .sheet-close:hover {
+    .sheet-close:hover,
+    .input-clear-btn:hover {
         transform: scale(1.15);
     }
 }
 
-.sheet-close:active {
+.sheet-close:active,
+.input-clear-btn:active {
     transform: scale(0.9);
 }
 
@@ -2719,34 +2722,34 @@ html:has(.bottom-sheet.show) body,
     margin: 0;
 }
 
-/* The button is the icon button's box, centered on the field, the × at
-   text size in it, in the clear red. */
+/* The button is the plain × a sheet closes on: no fill, no border, the text
+   color, sized as the sheet's ×, so the hit area, hover and press below are
+   one rule for both. It slides in from no width as the field fills. */
 .input-clear-btn {
     flex: 0 0 auto;
     display: flex;
     align-items: center;
     justify-content: center;
     box-sizing: border-box;
+    position: relative;
     width: 0;
-    height: 1.7rem;
+    height: 2rem;
     margin: 0;
     padding: 0;
-    overflow: hidden;
     opacity: 0;
     pointer-events: none;
     cursor: pointer;
-    text-align: center;
-    font-family: "JetBrains Mono", monospace;
-    font-size: 1.1rem;
+    font-family: inherit;
+    font-size: 1.25rem;
     line-height: 1;
-    color: var(--ink-color-error, var(--color-error));
-    background-color: var(--bg-primary);
-    border: 1px solid var(--color-error);
-    border-radius: var(--chip-radius);
+    color: var(--text-primary);
+    background: none;
+    border: none;
     transition:
         width 0.2s ease,
         margin-left 0.2s ease,
-        opacity 0.2s ease;
+        opacity 0.2s ease,
+        transform 0.12s ease;
 }
 
 /* Under reduced motion the field gives up the button's width at once and
@@ -2758,16 +2761,10 @@ html:has(.bottom-sheet.show) body,
 }
 
 .input-clear-wrap.has-text > .input-clear-btn {
-    width: 2.2rem;
+    width: 2rem;
     margin-left: var(--space-2);
     opacity: 1;
     pointer-events: auto;
-}
-
-@media (hover: hover) {
-    .input-clear-btn:hover {
-        color: var(--ink-palette-1, var(--palette-1));
-    }
 }
 
 /* ==============================

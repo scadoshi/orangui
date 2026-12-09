@@ -1,5 +1,5 @@
 //! One theme sheet on every host: the sites' `ThemePicker` opens the same sheet body the apps'
-//! `ThemeSheet` draws (its search, red clear, group chips, rows and empty state), styled by one set
+//! `ThemeSheet` draws (its search, plain clear, group chips, rows and empty state), styled by one set
 //! of rules.
 
 use dioxus::dioxus_core::NoOpMutations;
@@ -74,16 +74,6 @@ fn the_site_picker_opens_the_app_sheet_body() {
     let app = render(app);
     assert!(body(&app).contains(r#"class="pref-row selected""#), "{app}");
     assert_eq!(body(&site), body(&app), "the site picker's sheet body");
-}
-
-#[test]
-fn the_kit_clear_is_red() {
-    let clear = rule(".input-clear-btn");
-    assert!(
-        clear.contains("color: var(--ink-color-error, var(--color-error));")
-            && clear.contains("border: 1px solid var(--color-error);"),
-        "{clear}"
-    );
 }
 
 #[test]
