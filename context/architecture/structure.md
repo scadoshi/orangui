@@ -13,7 +13,8 @@ src/
 ├── banner.rs            # Banner, BannerStatus
 ├── button.rs            # Button, ButtonVariant
 ├── chip.rs              # Chip
-├── nav_bar.rs           # NavBar, NavCtaIcon and BRAND_RESET_JS
+├── menu_drawer.rs       # MenuDrawer, MenuRow and MenuSquare: an app menu as a side drawer at every width
+├── nav_bar.rs           # NavBar, NavFold, NAV_FOLD_QUERY, NavCtaIcon and BRAND_RESET_JS
 ├── nav_dropdown.rs      # NavDropdown
 ├── page_meta.rs         # PageMeta, SiteMeta: title, description, Open Graph and Twitter tags
 ├── panel.rs             # Panel: eyebrow, title or a host title bar, rule, body, actions
@@ -32,7 +33,7 @@ src/
 ├── splash.rs            # Splash: the opening overlay, the backdrop raining in under the host's mark
 │
 │   # the app kit, styled by APP_CSS
-├── bottom_sheet.rs      # BottomSheet, and SheetFrame with SheetWide: the modal and drawer forms a wide window draws it as
+├── bottom_sheet.rs      # BottomSheet, and SheetFrame with SheetWide: the modal and drawer forms a wide window draws it as, and the side drawer it is at every width
 ├── alert_dialog.rs      # AlertDialog, DialogAction, ActionButton, DialogSpec, and the app-root DialogHost that draws them and answers Escape and Enter
 ├── page_header.rs       # PageHeader
 ├── theme_sheet.rs       # ThemeSheet: every theme as a row, a tap saves; arrows walk the rows, Enter closes

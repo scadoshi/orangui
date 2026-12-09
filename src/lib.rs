@@ -81,6 +81,7 @@ mod lifecycle;
 mod link_button;
 #[cfg(feature = "links")]
 mod links;
+mod menu_drawer;
 mod nav_bar;
 mod nav_dropdown;
 mod os_back;
@@ -157,7 +158,8 @@ pub use lifecycle::{
 pub use link_button::LinkButton;
 #[cfg(feature = "links")]
 pub use links::{OpenUrlError, open_url, use_in_app_links};
-pub use nav_bar::{BRAND_RESET_JS, NavBar, NavCtaIcon, NavPanelOpen};
+pub use menu_drawer::{MenuDrawer, MenuRow, MenuSquare};
+pub use nav_bar::{BRAND_RESET_JS, NAV_FOLD_QUERY, NavBar, NavCtaIcon, NavFold, NavPanelOpen};
 pub use nav_dropdown::NavDropdown;
 #[doc(inline)]
 pub use orangui_core::chart_math::{area, curve, peak_indices, tip_anchor};

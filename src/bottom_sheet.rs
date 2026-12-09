@@ -553,6 +553,9 @@ pub enum SheetWide {
     /// sheet that edits what stays in view beside it. `--sheet-drawer-top` on
     /// the root sets where it starts.
     Drawer,
+    /// A drawer at every width, the phone's too: an inset panel floating along the right edge,
+    /// pulled right to close, for the app's menu ([`MenuDrawer`](crate::MenuDrawer)).
+    Side,
 }
 
 impl SheetWide {
@@ -563,6 +566,7 @@ impl SheetWide {
             Self::Sheet => "sheet-form",
             Self::Modal => "sheet-form sheet-form-modal",
             Self::Drawer => "sheet-form sheet-form-drawer",
+            Self::Side => "sheet-form sheet-form-side",
         }
     }
 }
@@ -577,16 +581,15 @@ pub const KIT_WIDE_QUERY: &str = "(min-width: 60rem)";
 
 /// The way a sheet in `form` pulls to close, `wide` the kit's wide window ([`KIT_WIDE_QUERY`]):
 /// below it every sheet is a bottom sheet pulled down; on it a bottom sheet still pulls down, a
-/// drawer toward its edge (the right), and a centered modal doesn't pull.
+/// drawer toward its edge (the right), and a centered modal doesn't pull. A side drawer pulls
+/// right at every width.
 #[must_use]
 pub fn sheet_pull(form: SheetWide, wide: bool) -> Option<Pull> {
-    if !wide {
-        return Some(Pull::Down);
-    }
-    match form {
-        SheetWide::Sheet => Some(Pull::Down),
-        SheetWide::Drawer => Some(Pull::Right),
-        SheetWide::Modal => None,
+    match (form, wide) {
+        (SheetWide::Side, _) | (SheetWide::Drawer, true) => Some(Pull::Right),
+        (SheetWide::Sheet | SheetWide::Drawer | SheetWide::Modal, false)
+        | (SheetWide::Sheet, true) => Some(Pull::Down),
+        (SheetWide::Modal, true) => None,
     }
 }
 
@@ -688,6 +691,13 @@ mod tests {
             );
         }
         assert_eq!(sheet_pull(SheetWide::Sheet, true), Some(Pull::Down));
+        for wide in [false, true] {
+            assert_eq!(
+                sheet_pull(SheetWide::Side, wide),
+                Some(Pull::Right),
+                "a side drawer pulls right at every width"
+            );
+        }
         assert_eq!(
             sheet_pull(SheetWide::Drawer, true),
             Some(Pull::Right),

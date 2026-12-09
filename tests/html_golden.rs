@@ -416,3 +416,23 @@ fn a_feed_channel_reads_its_eyebrow_title_line_then_button() {
     }
     golden("feed_channel", &render(channel));
 }
+
+#[test]
+fn a_nav_bar_s_default_panel_keeps_its_markup_shut_and_open() {
+    fn bar(open: bool) -> Element {
+        let open = use_signal(|| open);
+        rsx! {
+            orangui::NavBar { open,
+                brand: rsx! { a { class: "nav-brand", href: "/", "Brand" } },
+                persistent: rsx! { a { class: "nav-cta", href: "/give", "Give" } },
+                links: rsx! {
+                    li { a { href: "/decks", "Decks" } }
+                    li { a { href: "/about", "About" } }
+                },
+                trailing: rsx! { button { class: "trailing-item", "T" } },
+            }
+        }
+    }
+    golden("nav_bar_shut", &render(|| bar(false)));
+    golden("nav_bar_open", &render(|| bar(true)));
+}
