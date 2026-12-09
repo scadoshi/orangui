@@ -1,8 +1,8 @@
-//! Chips and buttons are filled, never outlined, and every label reads at 4.5:1 on its fill in
-//! every theme, at rest, under a mouse and pressed, on the page and on a raised surface. The fills
-//! and their steps are read from the stylesheet and the colors from each theme, so a change to
-//! either that loses contrast fails here. A sheet's header leads with its title and ends on a plain
-//! ×; a label sits left.
+//! Chips and buttons, and the keys a hint draws for them, are filled, never outlined, and every
+//! label reads at 4.5:1 on its fill in every theme, at rest, under a mouse and pressed, on the page
+//! and on a raised surface. The fills and their steps are read from the stylesheet and the colors
+//! from each theme, so a change to either that loses contrast fails here. A sheet's header leads
+//! with its title and ends on a plain ×; a label sits left.
 
 #![expect(
     clippy::string_slice,
@@ -184,7 +184,7 @@ fn away_steps() -> Vec<f64> {
 fn the_gray_reads_at_every_step_on_every_surface_in_every_theme() {
     let gray = rule(
         COMPONENTS,
-        ".btn,\n.btn-xs,\n.btn-action,\n.chip,\n.stepper-btn",
+        ".btn,\n.btn-xs,\n.btn-action,\n.chip,\n.stepper-btn,\n.hint-key",
         "--fill",
     );
     assert_eq!(
@@ -223,7 +223,11 @@ fn each_colored_fill_s_ink_reads_at_rest_on_hover_and_pressed_in_every_theme() {
             ".btn-primary,\n.chip.selected,\n.nav-icon.active",
             "--fill",
         ),
-        rule(COMPONENTS, ".btn-danger,\n.btn-action-danger", "--fill"),
+        rule(
+            COMPONENTS,
+            ".btn-danger,\n.btn-action-danger,\n.hint-key-danger",
+            "--fill",
+        ),
     ];
     let mut failures = Vec::new();
     for body in fills {
@@ -254,6 +258,7 @@ fn every_button_and_chip_draws_its_fill_with_no_outline() {
         (".btn-action", "padding"),
         (".chip", "padding"),
         (".stepper-btn", "padding"),
+        (".hint-key", "white-space"),
     ] {
         let body = rule(COMPONENTS, class, holding);
         assert_eq!(value(body, "background-color"), "var(--fill)", "{class}");

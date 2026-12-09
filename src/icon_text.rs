@@ -5,7 +5,6 @@
 use dioxus::prelude::*;
 
 use crate::icons::{DockIcon, PENCIL};
-use crate::ink;
 
 /// Each icon a line may name, by its token's name, with its path and the words a screen reader
 /// reads in its place.
@@ -68,9 +67,6 @@ pub fn spoken(text: &str) -> String {
         .collect()
 }
 
-/// The color a token's key is drawn in: a [`HintKey`](crate::HintKey)'s default.
-const KEY_COLOR: &str = "--palette-2";
-
 /// A line of copy with its icon tokens drawn as the icons, each in a hint key's squircle (the
 /// markup a [`HintKey`](crate::HintKey) draws), read aloud by its words.
 #[component]
@@ -78,7 +74,6 @@ pub fn IconText(
     /// The line, with `[[pencil]]` where the pencil goes.
     text: String,
 ) -> Element {
-    let ink = ink::ink_color(KEY_COLOR);
     rsx! {
         for (i, piece) in pieces(&text).into_iter().enumerate() {
             match piece {
@@ -89,7 +84,6 @@ pub fn IconText(
                         class: "hint-key",
                         role: "img",
                         "aria-label": words,
-                        style: "border-color: var({KEY_COLOR}); color: {ink};",
                         DockIcon { path }
                     }
                 },
@@ -110,16 +104,10 @@ pub(crate) fn toast_icons_js() -> String {
         .iter()
         .map(|(name, path, words)| format!("{name:?}: {{ d: {path:?}, label: {words:?} }}"))
         .collect();
-    let ink = ink::ink_color(KEY_COLOR);
-    TOAST_ICONS_JS
-        .replace("__ICONS__", &icons.join(", "))
-        .replace(
-            "__STYLE__",
-            &format!("border-color: var({KEY_COLOR}); color: {ink};"),
-        )
+    TOAST_ICONS_JS.replace("__ICONS__", &icons.join(", "))
 }
 
-/// [`toast_icons_js`] before its icons and key style are filled in.
+/// [`toast_icons_js`] before its icons are filled in.
 #[cfg(feature = "toast")]
 const TOAST_ICONS_JS: &str = r#"
 const icons = { __ICONS__ };
@@ -138,7 +126,6 @@ const draw = () => document.querySelectorAll('[role="alertdialog"] [id$="-label"
         key.className = 'hint-key';
         key.setAttribute('role', 'img');
         key.setAttribute('aria-label', icon.label);
-        key.style.cssText = '__STYLE__';
         key.innerHTML = '<svg class="action-dock-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="' + icon.d + '"></path></svg>';
         title.appendChild(key);
     }
@@ -211,10 +198,7 @@ mod tests {
                 && js.contains("key.setAttribute('aria-label', icon.label)"),
             "reads aloud as its words: {js}"
         );
-        assert!(
-            !js.contains("__ICONS__") && !js.contains("__STYLE__"),
-            "{js}"
-        );
+        assert!(!js.contains("__ICONS__") && !js.contains("style"), "{js}");
     }
 
     #[test]

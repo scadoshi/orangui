@@ -8,7 +8,7 @@ const ALLOWED: [&str; 16] = [
     // The kit's clear, which empties a field.
     ".input-clear-btn",
     ".message-error",
-    ".btn-danger, .btn-action-danger",
+    ".btn-danger, .btn-action-danger, .hint-key-danger",
     // A destructive button's hover and focus: the same red, as a tint.
     r#":is(.btn-danger, .btn-action-danger):not(:disabled, [aria-disabled="true"]):hover"#,
     r#":is(.btn-danger, .btn-action-danger):not(:disabled, [aria-disabled="true"]):focus-visible"#,
