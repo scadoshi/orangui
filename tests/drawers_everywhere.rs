@@ -1,11 +1,5 @@
 //! House rules, No bottom sheets and Motion: every sheet is a drawer at every width, inset along the right edge (or the left, where the host sets its side) and pulled toward it, from its body as well as its handle, with its main action at its bottom, inside it; sheets and their dim open over 240ms on the chip curve and close in 180ms.
 
-#![expect(
-    clippy::string_slice,
-    clippy::arithmetic_side_effects,
-    reason = "a test: the shared helpers walk CSS text by byte offsets they find themselves"
-)]
-
 #[expect(dead_code, reason = "each test uses some of the shared helpers")]
 mod support;
 

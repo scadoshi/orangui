@@ -1,20 +1,11 @@
 //! A drawer floats along the edge its host sets, right or left, and the host may change it while the drawer shows, so a details drawer never covers the card it describes: the sheet's class and its handle follow the side, and a change while open slides the sheet in from its new edge.
 
-#![expect(
-    clippy::string_slice,
-    clippy::arithmetic_side_effects,
-    reason = "a test: the shared helpers walk CSS text by byte offsets they find themselves"
-)]
-
 #[expect(dead_code, reason = "each test uses some of the shared helpers")]
 mod support;
 
 use dioxus::prelude::*;
 use orangui::{BottomSheet, Pull};
 use support::render;
-
-/// A sheet to render.
-type App = fn() -> Element;
 
 fn sheet(open: bool, side: Pull) -> Element {
     let open = use_signal(|| open);
@@ -60,7 +51,7 @@ fn moved_left_and_reopened() -> Element {
 
 #[test]
 fn each_side_carries_its_class_and_handle() {
-    let cases: [(App, &str, &str); 3] = [
+    let cases: [(fn() -> Element, _, _); 3] = [
         (
             || sheet(true, Pull::Right),
             r#"class="bottom-sheet show sheet-pulls sheet-pulls-side""#,

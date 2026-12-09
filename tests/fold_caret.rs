@@ -1,11 +1,5 @@
 //! A fold's caret is the back caret's chevron in a 22px square with a 3px stroke on screen, round caps and joins, pointing right while shut and turned down while open.
 
-#![expect(
-    clippy::string_slice,
-    clippy::arithmetic_side_effects,
-    reason = "a test: the shared helpers walk CSS text by byte offsets they find themselves"
-)]
-
 #[expect(dead_code, reason = "each test uses some of the shared helpers")]
 mod support;
 
@@ -37,5 +31,9 @@ fn the_chevron_is_a_22px_square_stroked_round_turned_by_its_state() {
     assert!(
         path.contains("vector-effect: non-scaling-stroke;"),
         "the path keeps its stroke in screen pixels: {path}"
+    );
+    assert!(
+        COMPONENTS.contains("@media (prefers-reduced-motion: reduce) {\n    .collapse-caret-glyph,\n    .collapse-body {\n        transition: none;"),
+        "the caret turns at once under reduced motion"
     );
 }

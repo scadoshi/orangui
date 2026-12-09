@@ -44,20 +44,18 @@ fn vars(body: &str) -> Vec<(String, String)> {
 pub(crate) fn blocks() -> Vec<Block> {
     let mut out = Vec::new();
     let mut rest = THEMES;
-    while let Some(start) = rest.find(".theme-") {
-        let after = &rest[start + ".theme-".len()..];
-        let Some(brace) = after.find('{') else { break };
-        let name = after[..brace].trim().to_string();
-        let body_start = brace + 1;
-        let Some(end) = after[body_start..].find('}') else {
+    while let Some((_, after)) = rest.split_once(".theme-") {
+        let Some((name, tail)) = after.split_once('{') else {
             break;
         };
-        let body = &after[body_start..body_start + end];
+        let Some((body, next)) = tail.split_once('}') else {
+            break;
+        };
         out.push(Block {
-            name,
+            name: name.trim().to_string(),
             vars: vars(body),
         });
-        rest = &after[body_start + end..];
+        rest = next;
     }
     out
 }
@@ -86,7 +84,7 @@ fn hex(s: &str) -> Option<[f64; 3]> {
     if s.len() != 6 {
         return None;
     }
-    let ch = |i: usize| u8::from_str_radix(s.get(i..i + 2)?, 16).ok();
+    let ch = |i: usize| u8::from_str_radix(s.get(i..i.checked_add(2)?)?, 16).ok();
     Some([
         f64::from(ch(0)?) / 255.0,
         f64::from(ch(2)?) / 255.0,

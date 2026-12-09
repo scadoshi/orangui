@@ -1,11 +1,5 @@
 //! The nav never changes between screens: no kit sheet hides the link, icon square, menu row or menu square of the page on view; each stays in its place, marked as the current one.
 
-#![expect(
-    clippy::string_slice,
-    clippy::arithmetic_side_effects,
-    reason = "a test: the shared helpers walk CSS text by byte offsets they find themselves"
-)]
-
 #[expect(dead_code, reason = "each test uses some of the shared helpers")]
 mod support;
 
