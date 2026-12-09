@@ -813,7 +813,19 @@ if (!window.__oranguiHint) {
                 if (lit) lit.classList.remove('hint-lit');
                 lit = null;
                 const fresh = anchor && anchor.isConnected && performance.now() - at < 1000;
-                const from = fresh && anchor.getBoundingClientRect().height ? anchor : null;
+                let from = fresh && anchor.getBoundingClientRect().height ? anchor : null;
+                // A hint a sheet opens by itself drops from that sheet's own ?, not from
+                // the button that opened the sheet.
+                if (from && !isQuestion(from)) {
+                    const own = [...document.querySelectorAll('.sheet-header .info-button, .sheet-header .page-header-corner')]
+                        .find((el) => {
+                            // The one on top: a sheet under another still has a ? with a size.
+                            const box = el.getBoundingClientRect();
+                            const top = box.height && document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+                            return top && el.contains(top);
+                        });
+                    if (own) from = own;
+                }
                 anchor = null;
                 if (!from) return;
                 put(pop, from);

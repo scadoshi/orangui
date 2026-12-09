@@ -482,6 +482,18 @@
     font-weight: 500;
 }
 
+/* A hint's icon action is a square with an icon large enough to read. */
+.hint-foot > .alert-dialog-icon {
+    width: 2.25rem;
+    padding: 0;
+    justify-content: center;
+}
+
+.hint-foot > .alert-dialog-icon svg {
+    width: 1.375rem;
+    height: 1.375rem;
+}
+
 .hint-foot .external-arrow {
     margin-left: 0;
 }
