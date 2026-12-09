@@ -1,9 +1,7 @@
-//! Whatever opens over the page, a dialog or a sheet shown as a modal or a side drawer, takes the
-//! strong border, `--border-primary`, as toasts and banners do. Their inner rules
-//! stay soft.
+//! A sheet shown as a modal or a side drawer takes the strong border, `--border-primary`. A
+//! confirm dialog floats with no outline (`tests/dialog_sheet.rs`).
 
 const COMPONENTS: &str = include_str!("../assets/components.css");
-const DIALOG: &str = include_str!("../assets/dialog.css");
 
 /// The declarations of the first rule written `selector {`, at any indent.
 fn rule<'css>(sheet: &'css str, selector: &str) -> &'css str {
@@ -15,14 +13,6 @@ fn rule<'css>(sheet: &'css str, selector: &str) -> &'css str {
         .split_once('}')
         .unwrap_or_else(|| panic!("no end for {selector}"));
     body
-}
-
-#[test]
-fn a_dialog_takes_the_strong_border() {
-    assert!(
-        rule(DIALOG, "\n.alert-dialog").contains("border: 1px solid var(--border-primary);"),
-        "the dialog's edge"
-    );
 }
 
 #[test]

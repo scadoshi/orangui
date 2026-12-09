@@ -26,8 +26,142 @@ fn an_app_still_gets_the_dialog_from_app_css() {
     assert!(orangui::APP_CSS.contains(orangui::DIALOG_CSS));
 }
 
+/// The body of the last rule in the dialog sheet whose selector line is exactly `selector`, so a
+/// selector that also closes a grouped list above finds its own rule.
+fn rule(selector: &str) -> &'static str {
+    let head = format!("\n{selector} {{\n");
+    orangui::DIALOG_CSS
+        .rsplit_once(head.as_str())
+        .and_then(|(_, rest)| rest.split_once("\n}"))
+        .map_or("", |(body, _)| body)
+}
+
 #[test]
-fn a_danger_action_leading_the_row_stands_apart() {
-    let rule = ".alert-dialog-actions > .alert-dialog-action-danger:first-child {\n    margin-inline-end: var(--space-3);\n}";
-    assert!(orangui::DIALOG_CSS.contains(rule), "{rule}");
+fn a_confirm_floats_small_and_left_aligned_with_no_outline() {
+    let dialog = rule(".alert-dialog");
+    for want in [
+        "max-width: 24rem;",
+        "border: none;",
+        "background: var(--bg-raised);",
+        "box-shadow: var(--shadow-md);",
+        "text-align: left;",
+    ] {
+        assert!(dialog.contains(want), "{want} in {dialog}");
+    }
+    assert!(!orangui::DIALOG_CSS.contains("alert-dialog-close"), "no ×");
+}
+
+#[test]
+fn a_confirm_s_text_buttons_split_the_row_evenly_and_an_icon_keeps_its_square() {
+    assert!(rule(".alert-dialog-actions").contains("display: flex;"));
+    assert!(rule(".alert-dialog-actions > *").contains("flex: 1 1 0;"));
+    let icon = rule(".alert-dialog-actions > .alert-dialog-icon");
+    assert!(
+        icon.contains("flex: 0 0 auto;") && icon.contains("aspect-ratio: 1;"),
+        "{icon}"
+    );
+}
+
+/// The rule every action button shares.
+fn buttons() -> &'static str {
+    rule(
+        ".alert-dialog-cancel,\n.alert-dialog-action,\n.alert-dialog-action-neutral,\n.alert-dialog-action-danger",
+    )
+}
+
+#[test]
+fn every_action_is_a_filled_squircle_that_grows_with_a_wrapping_label() {
+    let buttons = buttons();
+    assert!(
+        buttons.contains(
+            "background-color: color-mix(in srgb, var(--text-primary) 12%, transparent);"
+        ) && buttons.contains("border: none;"),
+        "{buttons}"
+    );
+    assert!(buttons.contains("min-height: 2.75rem;"), "{buttons}");
+    assert!(
+        !buttons.contains("\n    height:"),
+        "a fixed height clips a second line"
+    );
+}
+
+#[test]
+fn the_confirm_fills_with_the_accent_and_a_destructive_one_with_red_each_with_its_ink() {
+    let confirm = rule(".alert-dialog-action");
+    assert!(
+        confirm.contains("--fill: var(--accent-primary);"),
+        "{confirm}"
+    );
+    assert!(
+        confirm.contains("--on-fill: var(--on-accent-primary"),
+        "{confirm}"
+    );
+    let danger = rule(".alert-dialog-action-danger");
+    assert!(danger.contains("--fill: var(--color-error);"), "{danger}");
+    assert!(
+        danger.contains("--on-fill: var(--on-color-error"),
+        "{danger}"
+    );
+    let filled = rule(".alert-dialog-action,\n.alert-dialog-action-danger");
+    assert!(
+        filled.contains("background-color: var(--fill);")
+            && filled.contains("color: var(--on-fill);"),
+        "{filled}"
+    );
+}
+
+#[test]
+fn a_disabled_action_never_answers_hover_or_press_and_an_enabled_one_does_both() {
+    let css = orangui::DIALOG_CSS;
+    for line in css
+        .lines()
+        .filter(|l| l.contains(":hover") || l.contains(":active"))
+    {
+        if line.contains("alert-dialog-") {
+            assert!(line.contains(":not(:disabled"), "{line}");
+        }
+    }
+    for state in [":hover", ":active"] {
+        for class in [".alert-dialog-cancel", ".alert-dialog-action,"] {
+            assert!(
+                css.lines().any(|l| l.contains(state) && l.contains(class)),
+                "{class} has {state}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_colored_fill_moves_away_from_its_ink_only_where_the_browser_can_say_so() {
+    let css = orangui::DIALOG_CSS;
+    let (_, gated) = css
+        .split_once("@supports (color: rgb(from red calc(255 - r) g b)) {")
+        .unwrap();
+    assert!(
+        gated.contains(
+            "--away: rgb(from var(--on-fill) calc(255 - r) calc(255 - g) calc(255 - b));"
+        )
+    );
+    assert_eq!(css.matches("var(--away)").count(), 2, "hover and press");
+    let before = css.split_once("@supports (color: rgb(from").unwrap().0;
+    assert!(!before.contains("var(--away)"));
+}
+
+#[test]
+fn a_hint_footer_keeps_its_own_hover_because_the_confirm_s_states_stay_in_its_row() {
+    for line in orangui::DIALOG_CSS
+        .lines()
+        .filter(|l| l.contains(":hover") || l.contains(":active"))
+        .filter(|l| l.contains(".alert-dialog-action") || l.contains(".alert-dialog-cancel"))
+    {
+        assert!(
+            line.trim_start().starts_with(".alert-dialog-actions > "),
+            "{line}"
+        );
+    }
+}
+
+#[test]
+fn the_escape_button_never_shows() {
+    assert!(rule(".alert-dialog-escape").contains("display: none;"));
 }

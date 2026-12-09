@@ -138,16 +138,38 @@ fn one_corner_gap_from_the_home_indicator_places_the_dock_the_toasts_and_the_ban
 #[test]
 fn a_screen_s_dock_lifts_the_toasts_clear_of_its_buttons() {
     assert_eq!(
-        value(rule(TOAST, ":root"), "--toast-dock-clear"),
+        value(rule(TOAST, ".toast-container"), "--toast-dock-clear"),
         Some("0px")
     );
-    let lifted = rule(TOAST, ":root:has(.action-dock:not(.sheet-dock))");
+    let lifted = rule(
+        TOAST,
+        ":root:has(.action-dock:not(.sheet-dock)) .toast-container",
+    );
     let clear = value(lifted, "--toast-dock-clear").unwrap_or_default();
     let button = value(rule(COMPONENTS, ":where(.action-dock-btn)"), "height").unwrap_or_default();
     assert!(
         clear.contains(button),
         "the dock button's height and a gap: {clear}"
     );
+}
+
+/// A host sets the dock's size on its theme element as often as on `:root`, so the stack works
+/// its clearance out from the size it inherits, never from `:root`'s.
+#[test]
+fn the_dock_clearance_reads_the_size_where_the_stack_inherits_it() {
+    let top_level = TOAST
+        .lines()
+        .filter(|l| l.trim_end().ends_with('{') && !l.starts_with([' ', '@']));
+    for line in top_level {
+        let selector = line.trim_end().trim_end_matches('{').trim();
+        let body = rule(TOAST, selector);
+        if body.contains("--toast-dock-clear:") {
+            assert!(
+                selector.ends_with(".toast-container"),
+                "{selector} sets the clearance off the stack"
+            );
+        }
+    }
 }
 
 #[test]

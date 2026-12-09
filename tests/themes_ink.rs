@@ -182,3 +182,83 @@ fn the_root_defaults_carry_every_ink() {
         );
     }
 }
+
+/// The filled tones a dialog button takes, each with the ink drawn on it.
+const FILLS: [(&str, &str); 2] = [
+    ("accent-primary", "on-accent-primary"),
+    ("color-error", "on-color-error"),
+];
+
+/// How far a filled button's hover and press move it toward its ink turned inside out, as
+/// `dialog.css` mixes them.
+const MOVES: [f64; 3] = [1.0, 0.88, 0.8];
+
+#[test]
+fn every_filled_tone_has_an_ink_that_reads_at_rest_on_hover_and_pressed() {
+    let blocks = blocks();
+    let mut failures = Vec::new();
+    for block in &blocks {
+        for (fill_name, ink_name) in FILLS {
+            let fill = block.color(fill_name);
+            let ink = block.color(ink_name);
+            let away = ink.map(|c| 1.0 - c);
+            for share in MOVES {
+                let reads = contrast(ink, mix(fill, away, share));
+                if reads < TARGET {
+                    failures.push(format!(
+                        "{} --{ink_name} reads {reads:.2} on --{fill_name} at {share}",
+                        block.name
+                    ));
+                }
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn a_filled_tone_s_ink_is_the_theme_s_own_page_or_text_color_where_that_reads() {
+    let mut failures = Vec::new();
+    for block in &blocks() {
+        for (fill_name, ink_name) in FILLS {
+            let fill = block.color(fill_name);
+            let ink = block.raw(ink_name);
+            let own = ["bg-primary", "text-primary"]
+                .into_iter()
+                .any(|k| block.raw(k).eq_ignore_ascii_case(ink));
+            let reads = |key: &str| {
+                let c = block.color(key);
+                let away = c.map(|v| 1.0 - v);
+                MOVES
+                    .into_iter()
+                    .map(|share| contrast(c, mix(fill, away, share)))
+                    .fold(f64::INFINITY, f64::min)
+            };
+            let theme_reads = reads("bg-primary").max(reads("text-primary")) >= MADE_FOR;
+            if theme_reads && !own {
+                failures.push(format!(
+                    "{} --{ink_name} is {ink}, not its own color",
+                    block.name
+                ));
+            }
+            if !theme_reads && !["#000000", "#ffffff"].contains(&ink) {
+                failures.push(format!(
+                    "{} --{ink_name} is {ink}, not black or white",
+                    block.name
+                ));
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn the_root_defaults_carry_every_filled_tone_s_ink() {
+    let root = CSS
+        .find(":root {")
+        .and_then(|start| CSS[start..].find('}').map(|end| &CSS[start..start + end]))
+        .unwrap_or_default();
+    for (_, ink) in FILLS {
+        assert!(root.contains(&format!("--{ink}:")), ":root has no --{ink}");
+    }
+}

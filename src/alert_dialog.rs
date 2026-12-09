@@ -11,8 +11,8 @@
 //! Closing fades the dim and the dialog out before they leave the DOM. Every
 //! label is the host's: the kit draws the buttons it is given.
 //!
-//! On a keyboard, Escape closes the open dialog the way a click on its dim
-//! does, and Enter runs its first enabled non-danger primary action, if it
+//! A click on the dim does nothing, so a stray tap never drops a confirm. On
+//! a keyboard, Escape closes the open dialog, and Enter runs its first enabled non-danger primary action, if it
 //! has one, unless a button or link inside the dialog has focus and answers
 //! Enter itself. Enter never reaches the page under an open dialog.
 //!
@@ -121,6 +121,16 @@ impl PartialEq for Run {
     }
 }
 
+/// How an [`ActionButton`] with a handler is drawn: the accent fill of the
+/// dialog's confirm, the gray of a secondary choice, or the error fill of an
+/// action that cannot be undone.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Tone {
+    Affirm,
+    Neutral,
+    Danger,
+}
+
 /// A dialog action whose state can change while the dialog shows. Build one
 /// with [`ActionButton::new`] and the methods below, and pass it as
 /// `DialogAction::Button(..)` or `.into()`.
@@ -154,7 +164,7 @@ impl PartialEq for Run {
 pub struct ActionButton {
     label: String,
     live_label: Option<ReadSignal<String>>,
-    danger: bool,
+    tone: Tone,
     disabled: Option<ReadSignal<bool>>,
     run: Option<Run>,
 }
@@ -164,7 +174,7 @@ impl fmt::Debug for ActionButton {
         f.debug_struct("ActionButton")
             .field("label", &self.label)
             .field("live_label", &self.live_label.is_some())
-            .field("danger", &self.danger)
+            .field("tone", &self.tone)
             .field("disabled", &self.disabled.is_some())
             .field("run", &self.run.is_some())
             .finish()
@@ -177,7 +187,7 @@ impl ActionButton {
         ActionButton {
             label: label.into(),
             live_label: None,
-            danger: false,
+            tone: Tone::Affirm,
             disabled: None,
             run: None,
         }
@@ -187,7 +197,28 @@ impl ActionButton {
     /// undone.
     #[must_use]
     pub fn danger(mut self) -> Self {
-        self.danger = true;
+        self.tone = Tone::Danger;
+        self
+    }
+
+    /// Draws a button with a handler in gray, as Cancel is, for a choice
+    /// that is neither the dialog's confirm nor destructive, such as "Keep
+    /// mine" beside "Use theirs". Enter never presses it. A button without a
+    /// handler is gray already.
+    ///
+    /// ```
+    /// # use dioxus::prelude::*;
+    /// # use orangui::{ActionButton, DialogAction};
+    /// # fn _f(mut kept: Signal<bool>) {
+    /// let keep: DialogAction = ActionButton::new("Keep mine")
+    ///     .neutral()
+    ///     .on_click(move || kept.set(true))
+    ///     .into();
+    /// # }
+    /// ```
+    #[must_use]
+    pub fn neutral(mut self) -> Self {
+        self.tone = Tone::Neutral;
         self
     }
 
@@ -258,7 +289,7 @@ impl ActionButton {
     }
 
     /// Runs `work` with the dialog held open: the button shows `busy_label`,
-    /// and every action and the dim are inert until the future finishes (the
+    /// and every action and Escape are inert until the future finishes (the
     /// OS back gesture still closes it). It resolves to `true` to close the
     /// dialog, or `false` to keep it open with its body as it was, for a
     /// request that failed.
@@ -466,8 +497,8 @@ fn link_opens_tab(href: &str) -> bool {
 }
 
 /// The page-wide keys for an open dialog, installed once per page by
-/// [`DialogHostView`]. Escape clicks the open dim, so it closes the dialog as
-/// a tap there does and holds while busy work runs; on an open hint it clicks the hint's ×, and
+/// [`DialogHostView`]. Escape clicks the dialog's hidden escape button, so it
+/// closes the dialog and holds while busy work runs; on an open hint it clicks the hint's ×, and
 /// no other key is the hint's. Enter clicks the first
 /// enabled `.alert-dialog-action`, which is a non-danger `Confirm` or a
 /// non-danger [`ActionButton`] with a handler. With none, and every action
@@ -488,8 +519,7 @@ if (!window.__oranguiDialogKeys) {
             return;
         }
         if (e.key === 'Escape') {
-            const overlay = document.querySelector('.alert-dialog-overlay[data-state="open"]');
-            if (overlay) overlay.click();
+            dialog.querySelector('.alert-dialog-escape').click();
             return;
         }
         if (e.key === 'Tab') {
@@ -554,7 +584,7 @@ pub fn use_hosted_dialog(open: Signal<bool>, build: impl Fn() -> DialogSpec + 's
 
 /// A dialog drawn by the app root's [`DialogHostView`]. `open` is the
 /// caller's, so it keeps the state that drives the dialog; the dialog sets it
-/// false when any action, the dim or the OS back gesture closes it.
+/// false when any action, Escape or the OS back gesture closes it.
 /// `children` is the body. Renders nothing in place.
 #[component]
 pub fn AlertDialog(
@@ -636,17 +666,20 @@ pub fn DialogHostView() -> Element {
     };
     match spec.form {
         DialogForm::Modal => rsx! {
-            div {
-                class: "alert-dialog-overlay",
-                "data-state": state,
-                onclick: move |_| dismiss(),
-            }
+            div { class: "alert-dialog-overlay", "data-state": state }
             div {
                 class: "alert-dialog",
                 role: "dialog",
                 aria_modal: "true",
                 "data-state": state,
                 onanimationend: gone,
+                button {
+                    class: "alert-dialog-escape",
+                    r#type: "button",
+                    hidden: true,
+                    tabindex: "-1",
+                    onclick: move |_| dismiss(),
+                }
                 h2 { class: "alert-dialog-title", "{spec.title}" }
                 div { class: "alert-dialog-description", {spec.body} }
                 div { class: "alert-dialog-actions", {row.actions(spec.actions)} }
@@ -847,10 +880,11 @@ impl Row {
                             Some(_) => Activity::OtherRunning,
                         };
                         let (label, enabled) = button.face(activity);
-                        let class = match (&button.run, button.danger) {
-                            (None, false) => "alert-dialog-cancel",
-                            (_, true) => "alert-dialog-action-danger",
-                            (Some(_), false) => "alert-dialog-action",
+                        let class = match (&button.run, button.tone) {
+                            (_, Tone::Danger) => "alert-dialog-action-danger",
+                            (None, Tone::Affirm | Tone::Neutral) => "alert-dialog-cancel",
+                            (Some(_), Tone::Neutral) => "alert-dialog-action-neutral",
+                            (Some(_), Tone::Affirm) => "alert-dialog-action",
                         };
                         let run = button.run;
                         rsx! {
@@ -988,6 +1022,7 @@ mod tests {
                     ActionButton::new("Save")
                         .busy("Saving...", || async { OUTCOME.with(Cell::get) })
                         .into(),
+                    ActionButton::new("Keep mine").neutral().on_click(|| {}).into(),
                 ],
                 "Body"
             }
@@ -1056,6 +1091,37 @@ mod tests {
         let delete = button(&html, "Delete");
         assert!(!delete.contains("disabled"));
         assert!(delete.contains("alert-dialog-action-danger"));
+    }
+
+    #[test]
+    fn the_confirm_takes_the_accent_and_a_neutral_choice_stays_gray() {
+        let dom = mount();
+        let html = dioxus_ssr::render(&dom);
+        assert!(button(&html, "Save").contains(r#"class="alert-dialog-action""#));
+        assert!(button(&html, "Keep mine").contains(r#"class="alert-dialog-action-neutral""#));
+        assert!(button(&html, "Cancel").contains(r#"class="alert-dialog-cancel""#));
+    }
+
+    #[test]
+    #[expect(
+        clippy::string_slice,
+        reason = "a test over ASCII markup; a bad slice fails the test"
+    )]
+    fn escape_closes_a_confirm_through_its_own_hidden_button_not_the_dim() {
+        let dom = mount();
+        let html = dioxus_ssr::render(&dom);
+        let escape = html.find(r#"class="alert-dialog-escape""#).unwrap();
+        let tag_end = escape + html[escape..].find('>').unwrap();
+        let tag = &html[escape..tag_end];
+        assert!(
+            tag.contains("hidden") && tag.contains(r#"tabindex="-1""#),
+            "{tag}"
+        );
+        assert!(DIALOG_KEYS_JS.contains("dialog.querySelector('.alert-dialog-escape').click()"));
+        assert!(
+            !DIALOG_KEYS_JS.contains("overlay.click()"),
+            "the dim closes nothing"
+        );
     }
 
     #[test]

@@ -1,8 +1,9 @@
-//! Shadow levels shared by every theme, all cast from straight above. `md` is the one shadow of
-//! the kit: everything that floats over the page (dock buttons, toasts, banners, menus, hints,
-//! sheets, drawers, dialogs) casts it, in three layers that grow larger and softer, and `lg`
-//! names the same value for hosts that use it. Nothing of the kit's that sits on the page casts
-//! one; `sm`, smaller and fainter, stays for the hosts. A light theme halves them.
+//! Shadow levels shared by every theme, none cast sideways. `md` is the one shadow of the kit:
+//! everything that floats over the page (dock buttons, toasts, banners, menus, hints, sheets,
+//! drawers, dialogs) casts it, in three layers: a tight contact shadow, a halo with no offset so
+//! the chrome lifts on every side, and a deep drop below. `lg` names the same value for hosts that
+//! use it. Nothing of the kit's that sits on the page casts one; `sm`, smaller and fainter, stays
+//! for the hosts. A light theme's are fainter than a dark one's.
 
 #![expect(
     clippy::string_slice,
@@ -56,16 +57,18 @@ fn token<'body>(body: &'body str, token: &str) -> &'body str {
         .map_or("", str::trim)
 }
 
-/// One layer of a shadow: its offsets and blur in px, and its alpha.
+/// One layer of a shadow: its offsets, blur and spread in px, and its alpha.
 #[derive(Debug)]
 struct Layer {
     x: f64,
     y: f64,
     blur: f64,
+    spread: f64,
     alpha: f64,
 }
 
-/// `value`'s layers, each written `0 2px 4px rgb(0 0 0 / 0.2)`.
+/// `value`'s layers, each written `0 2px 4px rgb(0 0 0 / 0.2)`, with an optional spread after
+/// the blur.
 fn layers(value: &str) -> Vec<Layer> {
     value
         .split("),")
@@ -78,11 +81,15 @@ fn layers(value: &str) -> Vec<Layer> {
             let alpha = color.split_once('/').map_or(f64::NAN, |(_, a)| {
                 a.trim_end_matches(')').trim().parse().unwrap_or(f64::NAN)
             });
-            assert_eq!(px.len(), 3, "x, y and blur: {layer:?}");
+            assert!(
+                px.len() == 3 || px.len() == 4,
+                "x, y, blur and maybe spread: {layer:?}"
+            );
             Layer {
                 x: px[0],
                 y: px[1],
                 blur: px[2],
+                spread: px.get(3).copied().unwrap_or(0.0),
                 alpha,
             }
         })
@@ -121,46 +128,52 @@ fn every_theme_takes_one_shared_scale() {
 }
 
 #[test]
-fn the_float_shadow_is_larger_and_softer_from_one_light() {
+fn the_float_shadow_is_a_contact_shadow_a_halo_and_a_deep_drop() {
     for (mode, body) in [("dark", block(DARK_BLOCK)), ("light", block(LIGHT_BLOCK))] {
         let [sm, md] = scale(body);
-        assert_eq!(md.len(), 3, "{mode}: three layers: {md:?}");
+        let [contact, halo, drop] = md.as_slice() else {
+            panic!("{mode}: three layers: {md:?}");
+        };
         assert!(
-            most(&md, |l| l.y) > most(&sm, |l| l.y)
-                && most(&md, |l| l.blur) > most(&sm, |l| l.blur),
+            contact.y > 0.0 && contact.blur < halo.blur,
+            "{mode}: tight and just below: {contact:?}"
+        );
+        assert!(
+            halo.y == 0.0 && halo.spread == 0.0,
+            "{mode}: lifts on every side: {halo:?}"
+        );
+        assert!(
+            drop.y > contact.y && drop.blur > halo.blur && drop.spread < 0.0,
+            "{mode}: deep below, pulled in at the sides: {drop:?}"
+        );
+        assert!(
+            most(&md, |l| l.blur) > most(&sm, |l| l.blur),
             "{mode}: md is larger than sm: {md:?} against {sm:?}"
         );
-        for pair in md.windows(2) {
-            assert!(
-                pair[1].y > pair[0].y && pair[1].blur > pair[0].blur,
-                "{mode}: each layer larger than the last: {md:?}"
-            );
-        }
         for layer in sm.iter().chain(&md) {
-            assert_eq!(layer.x, 0.0, "{mode}: cast from straight above: {layer:?}");
-            assert!(
-                layer.blur >= layer.y,
-                "{mode}: soft, its blur at least its offset: {layer:?}"
-            );
+            assert_eq!(layer.x, 0.0, "{mode}: never cast sideways: {layer:?}");
         }
     }
 }
 
 #[test]
-fn dark_shadows_stay_soft_and_light_ones_halve() {
+fn the_float_shadow_takes_the_house_values_exactly() {
+    assert_eq!(
+        token(block(DARK_BLOCK), "--shadow-md"),
+        "0 1px 3px rgb(0 0 0 / 0.4), 0 0 18px rgb(0 0 0 / 0.42), 0 12px 30px -4px rgb(0 0 0 / 0.65)"
+    );
+    assert_eq!(
+        token(block(LIGHT_BLOCK), "--shadow-md"),
+        "0 1px 3px rgb(0 0 0 / 0.16), 0 0 18px rgb(0 0 0 / 0.12), 0 12px 30px -4px rgb(0 0 0 / 0.26)"
+    );
+}
+
+#[test]
+fn a_light_theme_s_shadows_are_fainter_layer_for_layer() {
     let dark = scale(block(DARK_BLOCK));
     let light = scale(block(LIGHT_BLOCK));
-    for layer in dark.iter().flatten() {
-        assert!(
-            layer.alpha <= 0.4,
-            "dark: soft on a near-black page: {layer:?}"
-        );
-    }
-    for (d, l) in dark.iter().zip(&light) {
-        assert!(
-            most(l, |x| x.alpha) < most(d, |x| x.alpha),
-            "a light theme needs less to show: {l:?} against {d:?}"
-        );
+    for (d, l) in dark.iter().flatten().zip(light.iter().flatten()) {
+        assert!(l.alpha < d.alpha, "{l:?} against {d:?}");
     }
 }
 
