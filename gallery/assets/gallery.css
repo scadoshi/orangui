@@ -24,7 +24,7 @@ body {
 }
 
 .frame-page {
-    min-height: 0;
+    min-height: 100vh;
 }
 
 .gallery-index {
@@ -42,7 +42,8 @@ body {
 }
 
 .gallery-section {
-    padding: var(--space-6) var(--space-5);
+    --gallery-pad: var(--space-5);
+    padding: var(--space-6) var(--gallery-pad);
     border-bottom: 1px solid var(--border-secondary);
 }
 
@@ -55,6 +56,15 @@ body {
     margin: 0 0 var(--space-5);
     color: var(--text-muted);
     font-size: 0.8rem;
+}
+
+.element-row {
+    margin-bottom: var(--space-6);
+}
+
+.element-row > h3 {
+    margin: 0 0 var(--space-3);
+    font-size: 1rem;
 }
 
 .specimens {
@@ -70,10 +80,12 @@ body {
     gap: var(--space-2);
     min-width: 0;
     max-width: 100%;
+    margin: 0;
 }
 
 .specimen-caption {
     margin: 0;
+    max-width: 22rem;
     font-size: 0.75rem;
     color: var(--text-muted);
 }
@@ -83,33 +95,55 @@ body {
     align-items: center;
     gap: var(--space-2);
     padding: var(--space-3);
-    overflow-x: auto;
     border: 1px dashed var(--border-secondary);
     max-width: 100%;
     box-sizing: border-box;
+    overflow-x: auto;
 }
 
-.specimen-stage.is-bare {
-    overflow-x: auto;
+/* A frame fills its stage, edge to edge. */
+.specimen-bare .specimen-stage {
     padding: 0;
     border-style: solid;
 }
 
-.specimen-stage iframe {
+.specimen-bare iframe {
     display: block;
-    max-width: none;
-    flex-shrink: 0;
+    width: 390px;
+    max-width: 100%;
     border: 0;
 }
 
-.specimen-stage .input-clear-wrap {
-    margin-bottom: 0;
-    width: 18rem;
-    max-width: 100%;
+/* The header and the footer run out to the window's edges, the way their lines do. */
+.specimen-bleed {
+    width: calc(100% + 2 * var(--gallery-pad));
+    max-width: none;
+    margin-inline: calc(-1 * var(--gallery-pad));
 }
 
-.specimen-stage .site-footer {
-    width: 100%;
+.specimen-bleed .specimen-stage {
+    display: block;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+}
+
+.specimen-bleed .specimen-caption {
+    padding-inline: var(--gallery-pad);
+}
+
+/* The sticky bar holds to its own box, so it does not follow the page down. */
+.header-host {
+    position: relative;
+    /* The nav's closed theme sheet waits past the right edge; the host keeps it from
+       widening the page. */
+    overflow-x: clip;
+}
+
+/* A themed cell of its own: the page's wrapper height does not apply. */
+.themed-cell {
+    min-height: 0;
+    padding: var(--space-2);
 }
 
 /* The footer's row, as the portfolio lays it: the copyright and the calls to
@@ -135,8 +169,12 @@ body {
     gap: 0.5rem;
 }
 
-.footer-stage {
-    width: 100%;
+/* The host's link color, as the portfolio sets it: the kit's own links (brand, nav links,
+   icon squares) keep their classes' rules, visited or not. */
+a:where(:not(.link-btn)),
+a:where(:not(.link-btn)):visited {
+    color: var(--palette-1);
+    text-decoration: none;
 }
 
 /* A host's plain link: the accent, no underline. The kit's own links

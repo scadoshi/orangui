@@ -5,14 +5,12 @@
 //! page's frames. Run it with `dx serve --platform web --port 8099` from this folder.
 
 use dioxus::prelude::*;
-use orangui::{
-    APP_CSS, COMPONENTS_CSS, FontFaces, NAV_GLIDE_JS, SITE_CSS, THEMES_CSS, ThemeConfig,
-};
+use orangui::{APP_CSS, COMPONENTS_CSS, FontFaces, NAV_GLIDE_JS, SITE_CSS, THEMES_CSS};
 
 mod header_nav;
 mod host;
 
-use host::{SECTIONS, query};
+use host::{Look, NavCase, SECTIONS, Section};
 
 /// The gallery's own layout, over the kit's sheets.
 const GALLERY_CSS: &str = include_str!("../assets/gallery.css");
@@ -21,20 +19,13 @@ fn main() {
     dioxus::launch(App);
 }
 
-/// The theme and mode the query names, `gruvbox` dark by default.
-fn queried_theme() -> ThemeConfig {
-    ThemeConfig {
-        name: query("theme").unwrap_or_else(|| "gruvbox".to_owned()),
-        is_dark: query("mode").is_none_or(|m| m != "light"),
-    }
-    .resolve()
-}
-
+/// The page: the kit's sheets and fonts, the themed wrapper from the query, then the whole
+/// gallery or, for a `frame` query, one nav case alone.
 #[component]
 fn App() -> Element {
-    let theme = use_signal(queried_theme);
-    let css_class = theme.read().css_class();
-    let frame = query("frame");
+    let look = use_context_provider(Look::from_query);
+    let css_class = look.config().css_class();
+    let frame = host::query("frame").and_then(|slug| NavCase::parse(&slug));
     rsx! {
         document::Meta { name: "viewport", content: "width=device-width, initial-scale=1" }
         FontFaces {}
@@ -45,42 +36,36 @@ fn App() -> Element {
         document::Style { {APP_CSS} }
         document::Style { {GALLERY_CSS} }
         document::Script { {NAV_GLIDE_JS} }
-        if let Some(frame) = frame {
+        if let Some(case) = frame {
             div { class: "theme-wrapper frame-page {css_class}",
-                header_nav::NavFrame { case: frame, theme }
+                header_nav::NavFrame { case }
             }
         } else {
-            div { class: "theme-wrapper {css_class}", Gallery { theme } }
+            div { class: "theme-wrapper {css_class}", Gallery {} }
         }
     }
 }
 
-/// The page: the index of sections, then the sections, or the one `?section=N` names.
+/// The index of sections, then the sections, or the one `?section=N` names.
 #[component]
-fn Gallery(theme: Signal<ThemeConfig>) -> Element {
-    let only: Option<usize> = query("section").and_then(|s| s.parse().ok());
+fn Gallery() -> Element {
+    let look = use_context::<Look>();
+    let only: Option<usize> = host::query("section").and_then(|s| s.parse().ok());
     let shown = |n: usize| only.is_none_or(|o| o == n);
-    let name = theme.read().name.clone();
-    let mode = if theme.read().is_dark {
-        "dark"
-    } else {
-        "light"
-    };
+    let carried = look.query_string();
     rsx! {
         nav { class: "gallery-index",
-            for (n, (id, title)) in SECTIONS.iter().enumerate() {
-                a { key: "{id}", href: "?section={n + 1}&theme={name}&mode={mode}#{id}", "{n + 1} {title}" }
+            for (n, (id, title, _)) in SECTIONS.iter().enumerate() {
+                a { key: "{id}", href: "?section={n + 1}&{carried}#{id}", "{n + 1} {title}" }
             }
-            a { href: "?theme={name}&mode={mode}", "all" }
+            a { href: "?{carried}", "all" }
         }
-        if shown(1) {
-            header_nav::HeaderNav { theme: name.clone(), mode: mode.to_owned() }
-        }
-        for (n, (id, title)) in SECTIONS.iter().enumerate().skip(1) {
+        for n in 0..SECTIONS.len() {
             if shown(n + 1) {
-                section { key: "{id}", class: "gallery-section", id: "{id}",
-                    h2 { "{title}" }
-                    p { class: "gallery-lede", "Not built yet." }
+                if n == 0 {
+                    header_nav::HeaderNav {}
+                } else {
+                    Section { key: "{n}", n }
                 }
             }
         }
