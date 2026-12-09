@@ -14,7 +14,7 @@ src/
 ├── button.rs            # Button, ButtonVariant
 ├── chip.rs              # Chip
 ├── menu_drawer.rs       # MenuDrawer, MenuRow and MenuSquare: an app menu as a side drawer at every width
-├── nav_bar.rs           # NavBar, NavFold, NAV_FOLD_QUERY, NavCtaIcon and BRAND_RESET_JS
+├── nav_bar.rs           # NavBar, NavFold, NavCtaIcon and BRAND_RESET_JS
 ├── nav_dropdown.rs      # NavDropdown
 ├── page_meta.rs         # PageMeta, SiteMeta: title, description, Open Graph and Twitter tags
 ├── panel.rs             # Panel: eyebrow, title or a host title bar, rule, body, actions

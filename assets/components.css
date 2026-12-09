@@ -1891,7 +1891,8 @@ html:has(.bottom-sheet.show) body,
 }
 
 /* The rows take the drawer's height above the icons and scroll on their
-   own; the icons sit at the foot. */
+   own; the icons sit at the foot. The flex-col is BottomSheet's own wrapper
+   round its children, with the drawer body its only child. */
 .sheet-content > .flex-col:has(> .menu-drawer-body) {
     flex: 1 1 auto;
     min-height: 0;

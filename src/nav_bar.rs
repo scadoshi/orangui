@@ -31,6 +31,8 @@
 //!
 //! [`ThemePicker`]: crate::ThemePicker
 
+use std::sync::atomic::Ordering;
+
 use dioxus::prelude::*;
 
 use crate::{MenuDrawer, OverlayLift};
@@ -86,6 +88,9 @@ window.__oranguiNavAway = () => document.removeEventListener('pointerup', away, 
 /// item inside the panel can fold the menu when it raises an overlay of its
 /// own, as [`ThemePicker`] does for its phone-width sheet.
 ///
+/// Inside a [`NavFold::Drawer`]'s trailing item it is a signal of the item's own that nothing
+/// reads, so folding it leaves the drawer open under the item's sheet.
+///
 /// [`ThemePicker`]: crate::ThemePicker
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct NavPanelOpen(pub Signal<bool>);
@@ -97,17 +102,38 @@ pub enum NavFold {
     #[default]
     Panel,
     /// A [`MenuDrawer`] slides in along the right edge: the links as its rows, the trailing
-    /// item at its foot. Above the breakpoint (`fold_query` no longer matches) the links and
-    /// the trailing item sit in the bar as with [`Panel`](Self::Panel). Each is mounted in one
-    /// place at a time, and crossing the breakpoint closes the drawer.
+    /// item at its foot. While the hamburger is hidden the links and the trailing item sit in
+    /// the bar as with [`Panel`](Self::Panel). The bar reads which from the hamburger itself, so
+    /// a host that folds wider with [`NAV_FOLD_CSS`](crate::NAV_FOLD_CSS) needs nothing more.
+    ///
+    /// Each is mounted in one place at a time, and only once the page has answered: off the
+    /// browser, and on the first frame, the bar draws neither. Crossing the breakpoint moves
+    /// them, so what they hold is lost: a sheet or dialog the trailing item has open closes
+    /// with no slide. It also closes the drawer.
     Drawer,
 }
 
-/// Where the bar folds behind its hamburger: the kit's own breakpoint, which
-/// [`COMPONENTS_CSS`](crate::COMPONENTS_CSS) folds at. A host that folds wider
-/// with [`NAV_FOLD_CSS`](crate::NAV_FOLD_CSS) passes its own query as
-/// `fold_query`.
-pub const NAV_FOLD_QUERY: &str = "(max-width: 60rem)";
+/// Sends whether the toggle marked `data-nav-fold="__ID__"` shows, on the first frame it is
+/// found and again on each resize that changes it.
+const FOLD_JS: &str = r"
+let last = null;
+const check = () => {
+    const toggle = document.querySelector('[data-nav-fold=\'__ID__\']');
+    if (!toggle) { requestAnimationFrame(check); return; }
+    const now = getComputedStyle(toggle).display !== 'none';
+    if (now !== last) { last = now; dioxus.send(now); }
+};
+window['__oranguiFold__ID__'] = check;
+requestAnimationFrame(check);
+window.addEventListener('resize', check);
+";
+
+/// Stops one fold listener.
+const FOLD_DROP_JS: &str = r"
+const held = window['__oranguiFold__ID__'];
+if (held) window.removeEventListener('resize', held);
+delete window['__oranguiFold__ID__'];
+";
 
 /// Scrolls the open panel's link list back to its top, now and again once
 /// the panel has finished growing.
@@ -134,40 +160,65 @@ pub fn NavBar(
     /// wrapped in `div.nav-trailing`, which at hamburger widths is the
     /// folded menu's solid footer band, or a [`NavFold::Drawer`]'s icon row.
     trailing: Option<Element>,
-    /// What the hamburger opens: the drop-down panel, or a side drawer.
+    /// What the hamburger opens: the drop-down panel, or a side drawer. Read once, at mount.
     #[props(default)]
     fold: NavFold,
-    /// The media query under which the bar is folded, for a [`NavFold::Drawer`] to tell where
-    /// the links and the trailing item go. The kit's [`NAV_FOLD_QUERY`] by default.
-    #[props(default = NAV_FOLD_QUERY)]
-    fold_query: &'static str,
 ) -> Element {
-    let folded = crate::page_keys::use_media(fold_query);
+    let (folded, toggle) = use_folded(fold);
     nav_bar(NavParts {
         open,
         brand,
         persistent,
         links,
         trailing,
-        drawer: fold == NavFold::Drawer,
+        fold,
         folded,
+        toggle,
     })
 }
 
-/// What [`NavBar`] draws from, with whether the window is folded read once.
+/// Whether the hamburger shows, read from the page: `None` until it answers, and always for a
+/// [`NavFold::Panel`], which never asks. A bar keeps the fold it mounted with. The second value
+/// marks the toggle the page reads.
+fn use_folded(fold: NavFold) -> (Signal<Option<bool>>, Option<u64>) {
+    let mut folded = use_signal(|| None);
+    let id = use_hook(|| {
+        (fold == NavFold::Drawer).then(|| crate::page_keys::NEXT_ID.fetch_add(1, Ordering::Relaxed))
+    });
+    use_hook(move || {
+        if let Some(id) = id {
+            let script = FOLD_JS.replace("__ID__", &id.to_string());
+            spawn(async move {
+                let mut shows = document::eval(&script);
+                while let Ok(now) = shows.recv::<bool>().await {
+                    folded.set(Some(now));
+                }
+            });
+        }
+    });
+    use_drop(move || {
+        if let Some(id) = id {
+            document::eval(&FOLD_DROP_JS.replace("__ID__", &id.to_string()));
+        }
+    });
+    (folded, id)
+}
+
+/// What [`NavBar`] draws from, with whether the hamburger shows read once.
 struct NavParts {
     open: Signal<bool>,
     brand: Element,
     persistent: Option<Element>,
     links: Element,
     trailing: Option<Element>,
-    /// The host asked for [`NavFold::Drawer`].
-    drawer: bool,
-    /// Whether the window matches the fold query.
-    folded: Signal<bool>,
+    fold: NavFold,
+    /// Whether the hamburger shows, `None` until the page answers.
+    folded: Signal<Option<bool>>,
+    /// The `data-nav-fold` mark on the toggle, for a [`NavFold::Drawer`].
+    toggle: Option<u64>,
 }
 
-/// The bar itself, with every hook [`NavBar`] runs past the media query.
+/// The bar itself, with every hook [`NavBar`] runs past the fold reader.
 fn nav_bar(parts: NavParts) -> Element {
     let NavParts {
         open,
@@ -175,9 +226,11 @@ fn nav_bar(parts: NavParts) -> Element {
         persistent,
         links,
         trailing,
-        drawer,
+        fold,
         folded,
+        toggle,
     } = parts;
+    let drawer = fold == NavFold::Drawer;
     let mut open = open;
     use_context_provider(|| NavPanelOpen(open));
     // A sheet inside the nav (the theme picker's) reports its layer here, and
@@ -200,14 +253,15 @@ fn nav_bar(parts: NavParts) -> Element {
     // A drawer left open while the window widens past the fold would hold
     // focus behind a hamburger that is no longer there.
     use_effect(move || {
-        if drawer && !folded() && *open.peek() {
+        if drawer && folded() == Some(false) && *open.peek() {
             open.set(false);
         }
     });
     // A drawer fold opens the drawer, which holds the links and the trailing
     // item while folded; the panel stays shut, so unfolded it is the bar's
-    // inline links and trailing item alone.
-    let in_drawer = drawer && folded();
+    // inline links and trailing item alone. Until the page answers, neither.
+    let in_drawer = drawer && folded() == Some(true);
+    let in_bar = !drawer || folded() == Some(false);
     let panel_class = if open() && !drawer {
         "nav-panel nav-panel-open"
     } else {
@@ -238,6 +292,7 @@ fn nav_bar(parts: NavParts) -> Element {
                     class: "{toggle_class}",
                     aria_label: "Toggle navigation menu",
                     aria_expanded: "{open()}",
+                    "data-nav-fold": toggle.map(|id| id.to_string()),
                     onclick: move |_| {
                         let next = !open();
                         open.set(next);
@@ -248,7 +303,7 @@ fn nav_bar(parts: NavParts) -> Element {
                 }
                 div { class: "{panel_class}",
                     div { class: "nav-panel-inner",
-                        if !in_drawer {
+                        if in_bar {
                             ul { class: "nav-links", "data-nav-glide": "true", {links.clone()} }
                             if let Some(t) = trailing.clone() {
                                 div { class: "nav-trailing", {t} }
@@ -336,33 +391,35 @@ mod tests {
         rsx! { button { class: "trailing-item", "T" } }
     }
 
-    /// The bar, open, as a drawer fold, `folded` or not, with one link and a trailing item that
-    /// folds the nav.
+    /// What a test bar is: whether the page has said the hamburger shows, and whether it has a
+    /// trailing item that folds the nav.
+    #[derive(Debug, Clone, Copy, PartialEq)]
+    struct Case {
+        folded: Option<bool>,
+        trailing: bool,
+    }
+
+    /// The bar, open, as a drawer fold, with one link and maybe a trailing item.
     #[component]
-    fn DrawerBar(folded: bool, with_trailing: bool) -> Element {
+    fn DrawerBar(case: Case) -> Element {
         let open = use_signal(|| true);
-        let folded = use_signal(|| folded);
+        let folded = use_signal(|| case.folded);
         HELD.with(|held| held.set(Some(*open.peek())));
         nav_bar(NavParts {
             open,
             brand: rsx! { a { "Brand" } },
             persistent: None,
             links: rsx! { li { a { href: "/decks", "Decks" } } },
-            trailing: with_trailing.then(|| rsx! { FoldsTheNav {} }),
-            drawer: true,
+            trailing: case.trailing.then(|| rsx! { FoldsTheNav {} }),
+            fold: NavFold::Drawer,
             folded,
+            toggle: Some(7),
         })
     }
 
     /// Renders the bar, lets its effects run, and draws it again.
-    fn render_with(folded: bool, with_trailing: bool) -> String {
-        let mut dom = VirtualDom::new_with_props(
-            DrawerBar,
-            DrawerBarProps {
-                folded,
-                with_trailing,
-            },
-        );
+    fn render(case: Case) -> String {
+        let mut dom = VirtualDom::new_with_props(DrawerBar, DrawerBarProps { case });
         let runtime = tokio::runtime::Builder::new_current_thread()
             .enable_time()
             .build()
@@ -377,13 +434,18 @@ mod tests {
         dioxus_ssr::render(&dom)
     }
 
-    fn render(folded: bool) -> String {
-        render_with(folded, true)
-    }
+    const FOLDED: Case = Case {
+        folded: Some(true),
+        trailing: true,
+    };
+    const UNFOLDED: Case = Case {
+        folded: Some(false),
+        trailing: true,
+    };
 
     #[test]
     fn folded_a_drawer_fold_holds_the_links_and_trailing_item_and_the_panel_stays_shut() {
-        let html = render(true);
+        let html = render(FOLDED);
         assert!(!html.contains("nav-backdrop"), "{html}");
         assert!(!html.contains("nav-panel-open"), "{html}");
         assert!(
@@ -415,7 +477,7 @@ mod tests {
 
     #[test]
     fn unfolded_a_drawer_fold_keeps_the_links_and_trailing_item_in_the_bar() {
-        let html = render(false);
+        let html = render(UNFOLDED);
         assert!(
             html.contains(r#"<ul class="nav-links" data-nav-glide="true"><li><a href="/decks">Decks</a></li></ul><div class="nav-trailing"><button class="trailing-item""#),
             "{html}"
@@ -434,9 +496,22 @@ mod tests {
     }
 
     #[test]
+    fn until_the_page_answers_a_drawer_fold_mounts_its_links_nowhere_and_stays_open() {
+        HELD.with(|held| held.set(None));
+        let html = render(Case {
+            folded: None,
+            trailing: true,
+        });
+        assert!(!html.contains("Decks"), "{html}");
+        assert!(!html.contains("trailing-item"), "{html}");
+        assert!(html.contains(r#"data-nav-fold="7""#), "{html}");
+        assert_eq!(HELD.with(Cell::get), Some(true), "it closed unasked");
+    }
+
+    #[test]
     fn a_sheet_the_trailing_item_opens_leaves_the_drawer_open() {
         HELD.with(|held| held.set(None));
-        let _html = render(true);
+        let _html = render(FOLDED);
         assert_eq!(
             HELD.with(Cell::get),
             Some(true),
@@ -446,11 +521,26 @@ mod tests {
 
     #[test]
     fn a_drawer_open_as_the_window_widens_past_the_fold_closes() {
+        let bare = |folded| Case {
+            folded,
+            trailing: false,
+        };
         HELD.with(|held| held.set(None));
-        let _html = render_with(true, false);
+        let _html = render(bare(Some(true)));
         assert_eq!(HELD.with(Cell::get), Some(true), "folded, it stays open");
-        let _html = render_with(false, false);
+        let _html = render(bare(Some(false)));
         assert_eq!(HELD.with(Cell::get), Some(false), "unfolded, it closes");
+    }
+
+    #[test]
+    fn the_fold_is_read_from_whether_the_marked_toggle_shows() {
+        assert!(
+            FOLD_JS.contains("getComputedStyle(toggle).display !== 'none'"),
+            "{FOLD_JS}"
+        );
+        assert!(FOLD_JS.contains("if (now !== last)"), "only on a change");
+        assert!(FOLD_JS.contains("addEventListener('resize', check)"));
+        assert!(FOLD_DROP_JS.contains("removeEventListener('resize', held)"));
     }
 
     #[test]
