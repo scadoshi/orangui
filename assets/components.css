@@ -3010,47 +3010,8 @@ html:has(.bottom-sheet.show) body,
     initial-value: 0px;
 }
 
-.diagram-scroll,
-.scroll-fade-x {
-    -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade-left), #000 calc(100% - var(--fade-right)), transparent);
-    mask-image: linear-gradient(to right, transparent, #000 var(--fade-left), #000 calc(100% - var(--fade-right)), transparent);
-}
-
-@supports (animation-timeline: scroll()) {
-    .diagram-scroll,
-    .scroll-fade-x {
-        animation: scroll-fade-x linear both;
-        animation-timeline: scroll(self inline);
-    }
-}
-
-@keyframes scroll-fade-x {
-    from {
-        --fade-left: 0px;
-        --fade-right: 1.5rem;
-    }
-
-    8% {
-        --fade-left: 1.5rem;
-    }
-
-    92% {
-        --fade-right: 1.5rem;
-    }
-
-    to {
-        --fade-left: 1.5rem;
-        --fade-right: 0px;
-    }
-}
-
-/* The same for a box that scrolls up and down: the rows dissolve into the
-   edge they are leaving instead of being cut. */
-@property --fade-top {
-    syntax: "<length>";
-    inherits: false;
-    initial-value: 0px;
-}
+/* A row that scrolls sideways has no edge fade: its content meets the edge
+   and clips, and a cut-off item is the sign there is more. */
 
 @property --fade-bottom {
     syntax: "<length>";
