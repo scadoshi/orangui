@@ -37,8 +37,8 @@ pub const ALLOWED_THEMES: &[&str] = &[
 
 /// A section of the theme pickers: a label and the themes under it,
 /// alphabetical. The sections sort by look, warm to cool to neutral, so
-/// someone who has never heard of a theme finds one by the color they want;
-/// a family whose variants differ in look stays together under its flagship.
+/// someone who has never heard of a theme finds one by the color they want.
+/// Variants of one family sit wherever their own look puts them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct ThemeGroup {
     /// The section's heading.
@@ -51,11 +51,16 @@ pub struct ThemeGroup {
 pub const THEME_GROUPS: &[ThemeGroup] = &[
     ThemeGroup {
         label: "Warm & earthy",
-        themes: &["gruvbox", "kanagawa-dragon", "miasma"],
+        themes: &[
+            "gruvbox",
+            "kanagawa-dragon",
+            "miasma",
+            "monokai-pro-ristretto",
+        ],
     },
     ThemeGroup {
         label: "Cool & blue",
-        themes: &["ayu", "kanagawa", "nord", "solarized", "tokyo-night"],
+        themes: &["ayu", "github", "neovim", "nord", "solarized"],
     },
     ThemeGroup {
         label: "Green & teal",
@@ -63,15 +68,17 @@ pub const THEME_GROUPS: &[ThemeGroup] = &[
     },
     ThemeGroup {
         label: "Purple & pink",
-        themes: &["catppuccin", "dracula", "rose-pine"],
+        themes: &[
+            "catppuccin",
+            "dracula",
+            "kanagawa",
+            "rose-pine",
+            "tokyo-night",
+        ],
     },
     ThemeGroup {
         label: "Black & gray",
-        themes: &["github", "matte-black", "neovim", "vantablack", "vscode"],
-    },
-    ThemeGroup {
-        label: "Bright & colorful",
-        themes: &["monokai-pro-ristretto"],
+        themes: &["matte-black", "vantablack", "vscode"],
     },
     ThemeGroup {
         label: "High contrast & color blind",
@@ -386,6 +393,18 @@ mod tests {
             }
         }
         assert_eq!(seen.len(), ALLOWED_THEMES.len());
+    }
+
+    #[test]
+    fn no_group_holds_fewer_than_two_themes() {
+        for group in THEME_GROUPS {
+            assert!(
+                group.themes.len() >= 2,
+                "{} holds {:?}",
+                group.label,
+                group.themes
+            );
+        }
     }
 
     #[test]
