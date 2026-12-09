@@ -135,58 +135,20 @@ pub fn HintBullet(children: Element) -> Element {
     }
 }
 
-/// How a [`HintKey`] draws: as the button it names draws at rest.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
-pub enum KeyLook {
-    /// The gray fill of a plain button, chip or dock button.
-    #[default]
-    Gray,
-    /// The red fill of a danger button, such as Delete.
-    Danger,
-    /// A dock button lit in its action's color: the color tinted over the surface under the text
-    /// color's ink, as a swipe dock button is while a card is dragged its way.
-    Tint(KeyTone),
-}
-
-/// The action colors a [`KeyLook::Tint`] key takes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum KeyTone {
-    /// `--color-success`: adds and right swipes.
-    Success,
-    /// `--color-warning`: the maybeboard, resets and up swipes.
-    Warning,
-    /// `--color-error`: removals, skips and left swipes.
-    Error,
-}
-
-impl KeyLook {
-    /// The key's classes.
-    #[must_use]
-    pub const fn class(self) -> &'static str {
-        match self {
-            Self::Gray => "hint-key",
-            Self::Danger => "hint-key hint-key-danger",
-            Self::Tint(KeyTone::Success) => "hint-key hint-key-success",
-            Self::Tint(KeyTone::Warning) => "hint-key hint-key-warning",
-            Self::Tint(KeyTone::Error) => "hint-key hint-key-error",
-        }
-    }
-}
-
-/// An inert reference to an on-screen button, drawn as the button is (`look`) so the reader
-/// recognizes what to press, and deliberately not tappable since the hint points at the real
-/// button rather than replacing it. A button that is an icon alone is named by its icon: a dock
-/// icon (class `action-dock-icon`) or a mode icon (class `mode-icon`) as the only child draws the
-/// button's own squircle at text height.
+/// An inert reference to an on-screen button, drawn as the button is (the gray fill, or red when
+/// `danger`) so the reader recognizes what to press, and deliberately not tappable since the hint
+/// points at the real button rather than replacing it. A button that is an icon alone is named by
+/// its icon: a dock icon (class `action-dock-icon`) or a mode icon (class `mode-icon`) as the only
+/// child draws the button's own squircle at text height.
 #[component]
 pub fn HintKey(
-    /// How the button it names draws: gray unless it says otherwise.
+    /// Drawn as a danger button, such as Delete.
     #[props(default)]
-    look: KeyLook,
+    danger: bool,
     children: Element,
 ) -> Element {
     rsx! {
-        span { class: look.class(), {children} }
+        span { class: if danger { "hint-key hint-key-danger" } else { "hint-key" }, {children} }
     }
 }
 

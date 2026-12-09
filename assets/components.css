@@ -365,20 +365,6 @@ a.stat-chip {
     --on-fill: var(--on-color-error, var(--bg-primary));
 }
 
-/* A hint's key for a dock button lit in its action's color: the color tinted
-   over the surface, the text color's ink on it, as the swipe dock draws it. */
-.hint-key-success {
-    --fill: color-mix(in srgb, var(--color-success) 10%, transparent);
-}
-
-.hint-key-warning {
-    --fill: color-mix(in srgb, var(--color-warning) 10%, transparent);
-}
-
-.hint-key-error {
-    --fill: color-mix(in srgb, var(--color-error) 10%, transparent);
-}
-
 /* The gray's hover and press. */
 @media (hover: hover) {
     :is(.btn, .btn-xs, .btn-action, .chip, .stepper-btn):not(:disabled, [aria-disabled="true"], .disabled, .selected, .active, .btn-primary, .btn-danger, .btn-action-danger):hover {
