@@ -1625,14 +1625,12 @@ html:has(.bottom-sheet.show) body,
 }
 
 /* ---- Sheet handle (orangui::SheetHandle) ----
-   Where a sheet is dragged from: a short upright bar on its inner edge, with a little
+   Where a sheet is dragged from: an unmarked strip on its inner edge, with a little
    room around it to grab. A pointer that hovers sees grab over it and the
    title bar, and grabbing while it pulls. */
 .sheet-handle {
     position: absolute;
     z-index: 2;
-    border-radius: 999px;
-    background: var(--border-secondary);
     touch-action: none;
 }
 
@@ -1640,6 +1638,11 @@ html:has(.bottom-sheet.show) body,
     content: "";
     position: absolute;
     inset: -0.5rem;
+}
+
+/* The menu drawer is as tall as its rows and its foot, not the window. */
+.sheet-form-side > .bottom-sheet:has(.menu-drawer-body) {
+    bottom: auto;
 }
 
 .sheet-handle-right {
@@ -2014,9 +2017,11 @@ html:has(.bottom-sheet.show) body,
     max-height: none;
     border: 0;
     border-radius: var(--panel-radius);
-    background: var(--bg-raised);
+    /* Every drawer sits on the page color; its shadow and the dimmed page
+       behind set it apart. */
+    background: var(--bg-primary);
     /* The fill again, for a bar inside that sticks over the scroll. */
-    --sheet-fill: var(--bg-raised);
+    --sheet-fill: var(--bg-primary);
     box-shadow: var(--shadow-md);
     transform: translateX(calc(100% + var(--sheet-side-inset)));
 }
@@ -2110,12 +2115,18 @@ html:has(.bottom-sheet.show) body,
     white-space: nowrap;
 }
 
-.menu-row.on,
-.menu-square.on,
-.menu-rows > ul > li > a[aria-current="page"],
-.menu-rows > ul > li > button[aria-current="page"] {
+.menu-square.on {
     background: var(--accent-primary);
     color: var(--on-accent-primary);
+}
+
+/* The current page reads as the bar marks it on a wide window: the accent
+   as the text over a faint fill, here the accent tint. */
+.menu-row.on,
+.menu-rows > ul > li > a[aria-current="page"],
+.menu-rows > ul > li > button[aria-current="page"] {
+    background: color-mix(in srgb, var(--accent-primary) 12%, transparent);
+    color: var(--ink-accent-primary, var(--accent-primary));
     font-weight: 700;
 }
 
