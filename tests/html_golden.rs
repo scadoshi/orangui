@@ -284,7 +284,7 @@ fn theme_sheet_app(open: bool) -> Element {
     let stack = use_overlay_back_stack();
     use_context_provider(|| stack);
     let theme = use_signal(|| ThemeConfig {
-        name: "darcula".to_string(),
+        name: "nord".to_string(),
         is_dark: true,
     });
     let follow = use_theme_follow(theme, ".app-shell");

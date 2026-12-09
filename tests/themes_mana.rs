@@ -91,7 +91,7 @@ fn distance(a: [f64; 3], b: [f64; 3]) -> f64 {
 fn every_theme_has_five_distinct_mana_colors() {
     let blocks = blocks();
     assert!(
-        blocks.len() >= 61,
+        blocks.len() >= 2 * orangui::ALLOWED_THEMES.len(),
         "expected the theme blocks and :root, found {}",
         blocks.len()
     );
