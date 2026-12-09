@@ -48,7 +48,7 @@ Variables tune it from your own sheet:
 
 `ThemeSheet` lists every theme for the app's theme by default. To pick something else with it, such as an app icon, hand it your own signal as `theme`, draw each row's preview with `thumb` (it gets the row's theme and renders inside a `.theme-thumb` carrying that theme's class), put a row of your own above the themes with `leading`, controls in the header with `trailing`, and your Save as `children`. `title` names the sheet ("Themes" by default). A `theme` whose name no row has lights no row.
 
-`MenuDrawer` is an app menu as a raised drawer along the right edge at every width: your rows (`MenuRow`, or a `ul` of links, the one with `aria-current="page"` lit) over a row of `MenuSquare` icons. `NavBar { fold: NavFold::Drawer }` opens one of its links from the hamburger in place of the drop-down panel.
+`MenuDrawer` is an app menu as a raised drawer along the right edge at every width: your rows (`MenuRow`, or a `ul` of links, the one with `aria-current="page"` lit) over a row of `MenuSquare` icons. With `NavBar { fold: NavFold::Drawer }`, the hamburger opens a `MenuDrawer` of the bar's links and trailing item in place of the drop-down panel; above the fold they sit in the bar. A host that folds wider than the kit passes its query as `fold_query`.
 
 In a confirm dialog the one affirmative action takes the accent fill, a destructive one is red and Cancel is gray. Mark any other choice gray with `ActionButton::neutral()`. A click on the dim never closes a confirm; Escape does.
 

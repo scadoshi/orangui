@@ -97,11 +97,17 @@ pub enum NavFold {
     #[default]
     Panel,
     /// A [`MenuDrawer`] slides in along the right edge: the links as its rows, the trailing
-    /// item at its foot. Above the breakpoint the links sit in the bar as with
-    /// [`Panel`](Self::Panel); the trailing item stays in the drawer at every width, so a host
-    /// that shows the bar unfolded keeps it in the links or the `persistent` slot instead.
+    /// item at its foot. Above the breakpoint (`fold_query` no longer matches) the links and
+    /// the trailing item sit in the bar as with [`Panel`](Self::Panel). Each is mounted in one
+    /// place at a time, and crossing the breakpoint closes the drawer.
     Drawer,
 }
+
+/// Where the bar folds behind its hamburger: the kit's own breakpoint, which
+/// [`COMPONENTS_CSS`](crate::COMPONENTS_CSS) folds at. A host that folds wider
+/// with [`NAV_FOLD_CSS`](crate::NAV_FOLD_CSS) passes its own query as
+/// `fold_query`.
+pub const NAV_FOLD_QUERY: &str = "(max-width: 60rem)";
 
 /// Scrolls the open panel's link list back to its top, now and again once
 /// the panel has finished growing.
@@ -131,7 +137,47 @@ pub fn NavBar(
     /// What the hamburger opens: the drop-down panel, or a side drawer.
     #[props(default)]
     fold: NavFold,
+    /// The media query under which the bar is folded, for a [`NavFold::Drawer`] to tell where
+    /// the links and the trailing item go. The kit's [`NAV_FOLD_QUERY`] by default.
+    #[props(default = NAV_FOLD_QUERY)]
+    fold_query: &'static str,
 ) -> Element {
+    let folded = crate::page_keys::use_media(fold_query);
+    nav_bar(NavParts {
+        open,
+        brand,
+        persistent,
+        links,
+        trailing,
+        drawer: fold == NavFold::Drawer,
+        folded,
+    })
+}
+
+/// What [`NavBar`] draws from, with whether the window is folded read once.
+struct NavParts {
+    open: Signal<bool>,
+    brand: Element,
+    persistent: Option<Element>,
+    links: Element,
+    trailing: Option<Element>,
+    /// The host asked for [`NavFold::Drawer`].
+    drawer: bool,
+    /// Whether the window matches the fold query.
+    folded: Signal<bool>,
+}
+
+/// The bar itself, with every hook [`NavBar`] runs past the media query.
+fn nav_bar(parts: NavParts) -> Element {
+    let NavParts {
+        open,
+        brand,
+        persistent,
+        links,
+        trailing,
+        drawer,
+        folded,
+    } = parts;
     let mut open = open;
     use_context_provider(|| NavPanelOpen(open));
     // A sheet inside the nav (the theme picker's) reports its layer here, and
@@ -151,9 +197,17 @@ pub fn NavBar(
             document::eval(LIST_TOP_JS);
         }
     });
-    let drawer = fold == NavFold::Drawer;
-    // A drawer fold opens the drawer; the panel stays shut, so above the
-    // breakpoint it is the bar's inline links alone.
+    // A drawer left open while the window widens past the fold would hold
+    // focus behind a hamburger that is no longer there.
+    use_effect(move || {
+        if drawer && !folded() && *open.peek() {
+            open.set(false);
+        }
+    });
+    // A drawer fold opens the drawer, which holds the links and the trailing
+    // item while folded; the panel stays shut, so unfolded it is the bar's
+    // inline links and trailing item alone.
+    let in_drawer = drawer && folded();
     let panel_class = if open() && !drawer {
         "nav-panel nav-panel-open"
     } else {
@@ -172,7 +226,7 @@ pub fn NavBar(
             div { class: "nav-backdrop", onclick: move |_| open.set(false) }
         }
         div {
-            class: if drawer { "nav-wrapper nav-fold-drawer" } else { "nav-wrapper" },
+            class: "nav-wrapper",
             style: lifted().map(|z| format!("z-index: {z};")),
             nav {
                 {brand}
@@ -194,10 +248,8 @@ pub fn NavBar(
                 }
                 div { class: "{panel_class}",
                     div { class: "nav-panel-inner",
-                        ul { class: "nav-links", "data-nav-glide": "true", {links.clone()} }
-                        // A drawer fold draws the trailing item once, in the drawer: it may
-                        // hold dialogs and sheets of its own.
-                        if !drawer {
+                        if !in_drawer {
+                            ul { class: "nav-links", "data-nav-glide": "true", {links.clone()} }
                             if let Some(t) = trailing.clone() {
                                 div { class: "nav-trailing", {t} }
                             }
@@ -209,11 +261,28 @@ pub fn NavBar(
         // Outside the wrapper, so the drawer is fixed to the window whatever
         // the bar does to its own box.
         if drawer {
-            MenuDrawer { open, icons: trailing,
-                ul { class: "menu-links", {links} }
+            MenuDrawer {
+                open,
+                icons: trailing
+                    .filter(|_| in_drawer)
+                    .map(|t| rsx! {
+                        DrawerTrailing { {t} }
+                    }),
+                if in_drawer {
+                    ul { {links} }
+                }
             }
         }
     }
+}
+
+/// The trailing item inside the drawer. A sheet it opens (a [`ThemePicker`](crate::ThemePicker)'s)
+/// folds the nav through [`NavPanelOpen`]; here that signal is the item's own, so the drawer
+/// stays open under the sheet and is there again when the sheet closes.
+#[component]
+fn DrawerTrailing(children: Element) -> Element {
+    use_context_provider(|| NavPanelOpen(Signal::new(true)));
+    children
 }
 
 /// An icon-only `a.nav-cta` pill: one filled 24-unit `path` inside, `label`
@@ -249,46 +318,72 @@ pub fn NavCtaIcon(
 
 #[cfg(test)]
 mod tests {
+    use std::cell::Cell;
+
     use super::*;
 
-    /// The bar, open, folded `fold`, with one link and a trailing item.
-    fn open_bar(fold: NavFold) -> String {
+    thread_local! {
+        /// Whether the drawer was still open after a nested sheet folded the nav.
+        static HELD: Cell<Option<bool>> = const { Cell::new(None) };
+    }
+
+    /// A trailing item that does what a theme picker does as its sheet opens: folds the nav.
+    #[component]
+    fn FoldsTheNav() -> Element {
+        if let Some(NavPanelOpen(mut nav)) = try_use_context::<NavPanelOpen>() {
+            use_hook(move || nav.set(false));
+        }
+        rsx! { button { class: "trailing-item", "T" } }
+    }
+
+    /// The bar, open, as a drawer fold, `folded` or not, with one link and a trailing item that
+    /// folds the nav.
+    #[component]
+    fn DrawerBar(folded: bool, with_trailing: bool) -> Element {
+        let open = use_signal(|| true);
+        let folded = use_signal(|| folded);
+        HELD.with(|held| held.set(Some(*open.peek())));
+        nav_bar(NavParts {
+            open,
+            brand: rsx! { a { "Brand" } },
+            persistent: None,
+            links: rsx! { li { a { href: "/decks", "Decks" } } },
+            trailing: with_trailing.then(|| rsx! { FoldsTheNav {} }),
+            drawer: true,
+            folded,
+        })
+    }
+
+    /// Renders the bar, lets its effects run, and draws it again.
+    fn render_with(folded: bool, with_trailing: bool) -> String {
         let mut dom = VirtualDom::new_with_props(
-            |fold: NavFold| {
-                let open = use_signal(|| true);
-                rsx! {
-                    NavBar { open, fold,
-                        brand: rsx! { a { "Brand" } },
-                        links: rsx! { li { a { href: "/decks", "Decks" } } },
-                        trailing: rsx! { button { class: "trailing-item", "T" } },
-                    }
-                }
+            DrawerBar,
+            DrawerBarProps {
+                folded,
+                with_trailing,
             },
-            fold,
         );
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_time()
+            .build()
+            .unwrap();
+        let _entered = runtime.enter();
         dom.rebuild_in_place();
+        for _ in 0..4 {
+            dom.process_events();
+            dom.mark_dirty(ScopeId::APP);
+            dom.render_immediate(&mut dioxus::dioxus_core::NoOpMutations);
+        }
         dioxus_ssr::render(&dom)
     }
 
-    #[test]
-    fn a_panel_fold_opens_the_panel_over_its_backdrop() {
-        let html = open_bar(NavFold::Panel);
-        assert!(html.contains("nav-backdrop"), "{html}");
-        assert!(html.contains("nav-panel nav-panel-open"), "{html}");
-        assert!(!html.contains("menu-rows"), "{html}");
-        assert!(
-            html.contains(r#"<div class="nav-trailing"><button class="trailing-item""#),
-            "{html}"
-        );
+    fn render(folded: bool) -> String {
+        render_with(folded, true)
     }
 
     #[test]
-    fn a_drawer_fold_opens_a_menu_drawer_of_the_links_and_leaves_the_panel_shut() {
-        let html = open_bar(NavFold::Drawer);
-        assert!(
-            html.contains(r#"class="nav-wrapper nav-fold-drawer""#),
-            "{html}"
-        );
+    fn folded_a_drawer_fold_holds_the_links_and_trailing_item_and_the_panel_stays_shut() {
+        let html = render(true);
         assert!(!html.contains("nav-backdrop"), "{html}");
         assert!(!html.contains("nav-panel-open"), "{html}");
         assert!(
@@ -296,18 +391,66 @@ mod tests {
             "{html}"
         );
         assert!(
-            html.contains(r#"<nav class="menu-rows"><ul class="menu-links"><li><a href="/decks">Decks</a></li></ul></nav>"#),
+            html.contains(
+                r#"<nav class="menu-rows"><ul><li><a href="/decks">Decks</a></li></ul></nav>"#
+            ),
             "{html}"
         );
-        assert_eq!(html.matches("trailing-item").count(), 1, "{html}");
         assert!(
             html.contains(r#"<div class="menu-icons"><button class="trailing-item""#),
             "{html}"
         );
-        assert!(
-            html.contains(r#"<ul class="nav-links" data-nav-glide="true"><li><a href="/decks">Decks</a></li></ul>"#),
-            "the bar keeps its inline links: {html}"
+        assert_eq!(
+            html.matches("Decks").count(),
+            1,
+            "the links mount once: {html}"
         );
+        assert_eq!(
+            html.matches("trailing-item").count(),
+            1,
+            "the trailing item mounts once: {html}"
+        );
+        assert!(!html.contains("nav-links"), "{html}");
+    }
+
+    #[test]
+    fn unfolded_a_drawer_fold_keeps_the_links_and_trailing_item_in_the_bar() {
+        let html = render(false);
+        assert!(
+            html.contains(r#"<ul class="nav-links" data-nav-glide="true"><li><a href="/decks">Decks</a></li></ul><div class="nav-trailing"><button class="trailing-item""#),
+            "{html}"
+        );
+        assert_eq!(
+            html.matches("Decks").count(),
+            1,
+            "the links mount once: {html}"
+        );
+        assert_eq!(
+            html.matches("trailing-item").count(),
+            1,
+            "the trailing item mounts once: {html}"
+        );
+        assert!(!html.contains("menu-icons"), "{html}");
+    }
+
+    #[test]
+    fn a_sheet_the_trailing_item_opens_leaves_the_drawer_open() {
+        HELD.with(|held| held.set(None));
+        let _html = render(true);
+        assert_eq!(
+            HELD.with(Cell::get),
+            Some(true),
+            "the drawer folded with the sheet"
+        );
+    }
+
+    #[test]
+    fn a_drawer_open_as_the_window_widens_past_the_fold_closes() {
+        HELD.with(|held| held.set(None));
+        let _html = render_with(true, false);
+        assert_eq!(HELD.with(Cell::get), Some(true), "folded, it stays open");
+        let _html = render_with(false, false);
+        assert_eq!(HELD.with(Cell::get), Some(false), "unfolded, it closes");
     }
 
     #[test]
