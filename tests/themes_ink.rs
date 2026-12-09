@@ -294,3 +294,31 @@ fn a_dialog_s_body_text_reads_on_its_raised_fill_in_every_theme() {
         .collect();
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
+
+/// The neutral fill of a dock or gray button and where it sits, as a share of `--text-primary`
+/// over that ground: 12% at rest on the page or a raised sheet or dialog, 18% on hover on the page.
+const NEUTRAL: [(&str, f64); 3] = [("page", 0.12), ("raised", 0.12), ("page", 0.18)];
+
+#[test]
+fn a_neutral_button_s_text_reads_on_its_gray_in_every_theme() {
+    let blocks = blocks();
+    assert!(blocks.len() >= 100, "found {} theme blocks", blocks.len());
+    let failures: Vec<String> = blocks
+        .iter()
+        .flat_map(|block| {
+            let text = block.color("text-primary");
+            let page = block.color("bg-primary");
+            NEUTRAL.into_iter().filter_map(move |(on, share)| {
+                // `--bg-raised` is the text 6% over the page.
+                let ground = if on == "raised" {
+                    mix(text, page, 0.06)
+                } else {
+                    page
+                };
+                let reads = contrast(text, mix(text, ground, share));
+                (reads < TARGET).then(|| format!("{} {on} at {share}: {reads:.2}", block.name))
+            })
+        })
+        .collect();
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
