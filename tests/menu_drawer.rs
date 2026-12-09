@@ -16,7 +16,7 @@ fn a_side_drawer_floats_inset_along_the_right_edge_at_every_width() {
     let sheet = rule(".sheet-form-side > .bottom-sheet");
     for line in [
         "left: auto;",
-        "right: var(--sheet-side-inset);",
+        "right: calc(env(safe-area-inset-right, 0px) + var(--sheet-side-inset));",
         "max-height: none;",
         "border: 0;",
         "transform: translateX(calc(100% + var(--sheet-side-inset)));",
@@ -62,4 +62,33 @@ fn menu_rows_sit_separate_a_small_gap_apart() {
     );
     assert!(lit.contains("background: var(--accent-primary);"), "{lit}");
     assert!(lit.contains("color: var(--on-accent-primary);"), "{lit}");
+}
+
+#[test]
+fn a_shown_side_drawer_has_no_transform_so_a_sheet_inside_it_is_fixed_to_the_window() {
+    assert!(rule(".sheet-form-side > .bottom-sheet.show").contains("transform: none;"));
+}
+
+#[test]
+fn a_menu_square_takes_a_44px_tap_and_rows_and_squares_ring_on_keyboard_focus() {
+    let square = rule(".menu-square::before");
+    assert!(square.contains("position: absolute;"), "{square}");
+    assert!(square.contains("inset: -4px;"), "{square}");
+    assert!(rule(".menu-square").contains("position: relative;"));
+    let ring = rule(
+        ".menu-row:focus-visible,\n.menu-square:focus-visible,\n.menu-rows > ul > li > a:focus-visible,\n.menu-rows > ul > li > button:focus-visible",
+    );
+    assert!(
+        ring.contains("outline: 2px solid var(--accent-primary);"),
+        "{ring}"
+    );
+}
+
+#[test]
+fn a_link_row_takes_the_squircle_mask_on_ios_as_a_button_row_does() {
+    let mask = CSS
+        .lines()
+        .find(|line| line.contains(":is(button, a.alert-dialog-cancel"))
+        .unwrap_or_default();
+    assert!(mask.contains(".menu-rows li > a"), "{mask}");
 }

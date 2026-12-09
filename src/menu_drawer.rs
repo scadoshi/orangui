@@ -5,7 +5,8 @@
 //! The host keeps what the menu holds: its routes, which row stands for the screen on view, and
 //! what each square does. [`MenuRow`] and [`MenuSquare`] are the row and square drawn the menu's
 //! way; a host's own list of links (`ul > li > a`, as [`NavBar`](crate::NavBar) takes) draws as
-//! rows too, the one marked `aria-current="page"` lit.
+//! rows too, the one marked `aria-current="page"` lit. A square's tap area is 44px around its
+//! 36px box, and a keyboard's focus rings a row or square in the accent.
 
 use dioxus::prelude::*;
 
@@ -44,10 +45,12 @@ pub fn MenuDrawer(
 /// ellipsis, lit in the accent and marked the current page when `lit`.
 #[component]
 pub fn MenuRow(
+    /// The row's text, one line.
     label: String,
     /// Whether the row stands for the screen on view.
     #[props(default)]
     lit: bool,
+    /// Runs on a tap or click: the host navigates, or closes the drawer on its own screen.
     onclick: EventHandler<()>,
 ) -> Element {
     rsx! {
@@ -66,9 +69,14 @@ pub fn MenuRow(
 /// presses it by (`"themes"` for [`THEMES_ACTION`](crate::THEMES_ACTION)).
 #[component]
 pub fn MenuSquare(
+    /// Its accessible name and tooltip, since the square shows only an icon.
     label: String,
+    /// Runs on a tap or click.
     onclick: EventHandler<()>,
-    #[props(default)] action: Option<String>,
+    /// The `data-action` a page key presses it by, if any.
+    #[props(default)]
+    action: Option<String>,
+    /// The icon.
     children: Element,
 ) -> Element {
     rsx! {
