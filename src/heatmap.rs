@@ -27,6 +27,10 @@ pub const HEATMAP_PARTS: HeatScrollParts = HeatScrollParts {
     month: ".heat-month",
 };
 
+/// A scroll offset past the end of any heatmap at any `--heat-pitch`, for opening on the
+/// newest week; the browser clamps it to the grid's end.
+const PAST_THE_END: f64 = 1.0e6;
+
 /// Where a chip naming a day sits: its text, and its left and top as percentages of the plot.
 #[derive(Debug, Clone, PartialEq)]
 struct Chip {
@@ -120,11 +124,12 @@ pub fn Heatmap(
         div {
             class: "chart-scroll scroll-fade-x heat-scroll",
             onmounted: move |event| async move {
-                // A scroll that fails is dropped: the open-on-newest script scrolls the grid to
+                // Past any pitch's width: the browser stops the scroll at the grid's end. A
+                // scroll that fails is dropped: the open-on-newest script scrolls the grid to
                 // its newest week a beat later either way, and settles a cut month.
                 let _ = event
                     .data()
-                    .scroll(PixelsVector2D::new(width, 0.0), ScrollBehavior::Instant)
+                    .scroll(PixelsVector2D::new(PAST_THE_END, 0.0), ScrollBehavior::Instant)
                     .await;
             },
             div {
@@ -191,5 +196,16 @@ pub fn HeatGhost(columns: usize) -> Element {
         div { class: "chart-scroll heat-scroll",
             div { class: "heat-plot", style: "width:{scaled(width)};aspect-ratio:{width} / {height};" }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_mount_scroll_reaches_past_a_full_year_at_any_sane_pitch() {
+        // 54 columns covers a year starting on any weekday; 10x the default pitch is 130px.
+        assert!(PAST_THE_END > plot_width(54) * 10.0);
     }
 }
