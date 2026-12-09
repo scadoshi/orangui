@@ -727,7 +727,16 @@ if (!window.__oranguiHint) {
     let lit = null;
     let queued = false;
     let floor = 8;
-    const margin = 8;
+    // The kit's --space-2, measured in the card on each open, since a host may scale it.
+    let margin = 8;
+    const space = (pop) => {
+        const probe = document.createElement('div');
+        probe.style.cssText = 'position:absolute;visibility:hidden;width:var(--space-2)';
+        pop.appendChild(probe);
+        const width = probe.getBoundingClientRect().width;
+        probe.remove();
+        return width || 8;
+    };
     // A hint drops from whatever opened it: the button or link clicked just before it opens.
     document.addEventListener('click', (e) => {
         const hit = e.target.closest && e.target.closest('[data-hint-anchor], button, a, [role="button"]');
@@ -761,14 +770,22 @@ if (!window.__oranguiHint) {
         pop.style.setProperty('--hint-y', `${y}px`);
         pop.classList.add('hint-anchored');
     };
-    // The card follows its ? as the page scrolls or the window resizes, once a frame.
+    // The card follows its ? as the page scrolls or the window resizes, once a frame, and
+    // closes once the ? has left the window.
     const follow = () => {
         if (!lit || queued) return;
         queued = true;
         requestAnimationFrame(() => {
             queued = false;
             const pop = open();
-            if (pop && lit && lit.isConnected) put(pop, lit);
+            if (!pop || !lit || !lit.isConnected) return;
+            const box = lit.getBoundingClientRect();
+            if (box.bottom <= 0 || box.top >= innerHeight) {
+                const close = pop.querySelector('.hint-close');
+                if (close) close.click();
+                return;
+            }
+            put(pop, lit);
         });
     };
     addEventListener('scroll', follow, { capture: true, passive: true });
@@ -782,6 +799,7 @@ if (!window.__oranguiHint) {
                 pop.classList.remove('hint-anchored');
                 pop.style.removeProperty('--hint-x');
                 pop.style.removeProperty('--hint-y');
+                margin = space(pop);
                 // Under the status bar (dialog.css's --hint-floor, a step over the default spot)
                 // and under the header.
                 floor = Math.max(pop.offsetTop - margin, headerBottom() + margin);
@@ -1364,6 +1382,32 @@ mod tests {
                 DIALOG_KEYS_JS.contains(".alert-dialog-actions > :not(.alert-dialog-icon)"),
                 "{DIALOG_KEYS_JS}"
             );
+        }
+    }
+
+    #[test]
+    fn a_hint_drops_from_its_question_mark_and_stays_in_the_window() {
+        for part in [
+            // Under the ?, else over it, else as low as it fits whole.
+            "let y = Math.max(floor, box.bottom + margin);",
+            "const above = box.top - margin - h;",
+            "Math.max(floor, innerHeight - h - margin)",
+            // Across from the ?'s left edge, inside the window.
+            "Math.max(margin, Math.min(box.left, innerWidth - pop.offsetWidth - margin))",
+            // Never under the header.
+            "headerBottom() + margin",
+            // Its step is the kit's --space-2, measured.
+            "width:var(--space-2)",
+            "margin = space(pop);",
+            // It follows on scroll and resize, and closes once its ? leaves the window.
+            "addEventListener('scroll', follow, { capture: true, passive: true });",
+            "addEventListener('resize', follow);",
+            "if (box.bottom <= 0 || box.top >= innerHeight) {",
+            "pop.querySelector('.hint-close')",
+            // A card reused for a second hint starts over.
+            "pop.classList.remove('hint-anchored');",
+        ] {
+            assert!(HINT_PLACE_JS.contains(part), "{part}");
         }
     }
 }

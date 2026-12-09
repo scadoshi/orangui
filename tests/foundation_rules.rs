@@ -181,3 +181,15 @@ fn a_sheet_header_s_question_mark_is_filled_like_every_other() {
         assert!(rule.contains(line), "{line} in {rule}");
     }
 }
+
+#[test]
+fn a_ghost_box_hides_its_letters_whatever_color_a_host_gives_it() {
+    let rule = orangui::COMPONENTS_CSS
+        .split_once("\n.ghost-box {")
+        .and_then(|(_, rest)| rest.split_once('}'))
+        .map_or("", |(body, _)| body);
+    assert!(
+        rule.contains("-webkit-text-fill-color: transparent;"),
+        "{rule}"
+    );
+}
