@@ -1858,8 +1858,7 @@ html:has(.bottom-sheet.show) body,
     color: var(--ink-text-muted, var(--text-muted));
 }
 
-/* The groups, each under a small heading. On a wide window the sheet widens
-   and the groups, each kept whole, fill two columns. */
+/* The groups, each under a small heading, in one column in the ordinary drawer at every width. */
 .shortcut-groups {
     display: flex;
     flex-direction: column;
@@ -1871,29 +1870,6 @@ html:has(.bottom-sheet.show) body,
     margin: 0 0 var(--space-2);
     font-size: inherit;
     font-weight: inherit;
-}
-
-@media (min-width: 60rem) {
-    .shortcuts-layer .sheet-form-modal > .bottom-sheet {
-        width: min(52rem, calc(100vw - 4rem));
-    }
-
-    .shortcut-groups {
-        columns: 2;
-        column-gap: var(--space-6);
-        display: block;
-    }
-
-    .shortcut-group {
-        break-inside: avoid;
-        margin-bottom: var(--space-3);
-    }
-
-    /* Two columns hold more rows at once, a little closer, so a screen
-       with many keys (the deck page) fits a laptop's window. */
-    .shortcut-groups .shortcuts {
-        row-gap: var(--space-1);
-    }
 }
 
 .shortcuts-layer .sheet-backdrop {
@@ -1910,8 +1886,9 @@ html:has(.bottom-sheet.show) body,
    raised by --sheet-drawer-floor, 0 unless the host sets it (to a footer's
    height in view, say). On a wide window it sits under the bar,
    --sheet-drawer-top from the top (a host sets it to its bar's height plus
-   the page gutter), the page gutter from the right and from its floor; its
-   dock floats inside its bottom right corner, so it rises with the floor. */
+   the page gutter), the page gutter from the right and from its floor. Its
+   dock sits inside its bottom right corner at every width (.sheet-dock),
+   so it rises with the floor. */
 .sheet-form {
     display: contents;
 }
@@ -1933,11 +1910,6 @@ html:has(.bottom-sheet.show) body,
         right: auto;
     }
 
-    .sheet-form-drawer > .bottom-sheet .sheet-dock {
-        position: absolute;
-        right: 1rem;
-        bottom: 1rem;
-    }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2138,13 +2110,11 @@ html:has(.bottom-sheet.show) body,
     color: var(--text-primary);
 }
 
-/* A sheet's dock (.action-dock.sheet-dock) floats over the sheet's content,
-   which ends with room to scroll its last row clear of it: the dock's height
-   and gap, the safe area and the keyboard's inset. The room is the content
-   column's padding inside the scroller, not the scroller's own, which iOS
-   WebKit can leave out of the scroll height once the content grows. */
+/* A sheet's dock (.action-dock.sheet-dock) is anchored inside the drawer's bottom right corner at every width (house rules, main action at the drawer's bottom), never at the window's, so it slides and rises with the drawer and lifts over the keyboard. It floats over the sheet's content, which ends with room to scroll its last row clear of it: the dock's height and gap, the safe area and the keyboard's inset. The room is the content column's padding inside the scroller, not the scroller's own, which iOS WebKit can leave out of the scroll height once the content grows. */
 .bottom-sheet .sheet-dock {
-    position: fixed;
+    position: absolute;
+    right: 1rem;
+    bottom: calc(1rem + var(--keyboard-inset, 0px));
     z-index: 2;
 }
 

@@ -1,5 +1,4 @@
-//! The wide-window drawer stops at a floor the host can raise, such as the
-//! top of a footer scrolled into view, and its dock rides inside it.
+//! The wide-window drawer stops at a floor the host can raise, such as the top of a footer scrolled into view, and its dock rides inside it.
 
 const COMPONENTS: &str = include_str!("../assets/components.css");
 
@@ -25,8 +24,7 @@ fn the_drawer_floor_is_the_hosts_to_raise() {
         "the drawer's bottom rises with the host's floor: {bottom}"
     );
 
-    let dock =
-        body(COMPONENTS, ".sheet-form-drawer > .bottom-sheet .sheet-dock").expect("the dock rule");
+    let dock = body(COMPONENTS, "\n.bottom-sheet .sheet-dock").expect("the dock rule");
     assert!(
         dock.contains("position: absolute"),
         "the dock sits inside the drawer, so it rises with it"

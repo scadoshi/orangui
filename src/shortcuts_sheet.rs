@@ -1,7 +1,7 @@
 //! The keyboard shortcuts sheet: the keys in groups under heading chips, each row its keys in
 //! the hint's key style at the left and what they do after them, closed from a `Got it` bar at its
-//! foot as a hint is, above every overlay. On a wide window the groups, each kept whole, fill two
-//! columns. Focus moves to `Got it` as it opens and back as it closes. A host lists its groups as
+//! foot as a hint is, above every overlay. It is the ordinary drawer, its groups in one column at
+//! every width. Focus moves to `Got it` as it opens and back as it closes. A host lists its groups as
 //! [`ShortcutGroup`]s of [`ShortcutRow`]s, or the page keys' own with [`PageShortcuts`].
 
 use dioxus::prelude::*;
@@ -148,26 +148,17 @@ mod tests {
     }
 
     #[test]
-    fn whole_groups_fill_two_columns_only_on_a_wide_window() {
+    fn the_sheet_is_the_ordinary_drawer_with_one_column() {
         let css = crate::COMPONENTS_CSS;
-        let wide = css
-            .find("@media (min-width: 60rem) {\n    .shortcuts-layer")
-            .expect("the wide rule");
-        let rule = css
-            .get(wide..)
-            .and_then(|rest| rest.get(..700))
-            .unwrap_or_default();
         assert!(
-            rule.contains(".shortcut-groups {\n        columns: 2;"),
-            "{rule}"
+            !css.contains(".shortcuts-layer .sheet-form-modal > .bottom-sheet"),
+            "no width of its own: the drawer's 25rem"
         );
+        assert!(!css.contains("columns: 2;"), "one column at every width");
+        let groups = rule(".shortcut-groups");
         assert!(
-            rule.contains("break-inside: avoid;"),
-            "a group stays whole: {rule}"
-        );
-        assert!(
-            rule.contains("width: min(52rem, calc(100vw - 4rem));"),
-            "{rule}"
+            groups.contains("display: flex;") && groups.contains("flex-direction: column;"),
+            "{groups}"
         );
     }
 

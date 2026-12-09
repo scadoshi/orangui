@@ -22,7 +22,7 @@ pub enum DockPlace {
     /// A screen's bottom right corner.
     #[default]
     Right,
-    /// A sheet's bottom right corner, over the sheet's content.
+    /// Inside a sheet's bottom right corner at every width, over the sheet's content.
     Sheet,
     /// Centered along the bottom edge.
     Center,

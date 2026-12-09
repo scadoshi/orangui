@@ -1,6 +1,4 @@
-//! House rules, No bottom sheets and Motion: every sheet is a drawer at every width, inset along
-//! the right edge and pulled right, from its body as well as its handle; sheets and their dim
-//! open over 240ms on the chip curve and close in 180ms.
+//! House rules, No bottom sheets and Motion: every sheet is a drawer at every width, inset along the right edge and pulled right, from its body as well as its handle, with its main action at its bottom, inside it; sheets and their dim open over 240ms on the chip curve and close in 180ms.
 
 const COMPONENTS: &str = include_str!("../assets/components.css");
 const BOTTOM_SHEET: &str = include_str!("../src/bottom_sheet.rs");
@@ -89,4 +87,29 @@ fn a_sideways_drawer_s_body_arms_the_pull_and_leaves_vertical_moves_to_scroll() 
         "\n.bottom-sheet.sheet-pulls-side > .sheet-content {",
     );
     assert!(body.contains("touch-action: pan-y;"), "{body}");
+}
+
+#[test]
+fn a_drawer_s_actions_sit_at_its_bottom_inside_it_at_every_width() {
+    let dock = rule(COMPONENTS, "\n.bottom-sheet .sheet-dock {");
+    for want in [
+        "position: absolute;",
+        "right: 1rem;",
+        "bottom: calc(1rem + var(--keyboard-inset, 0px));",
+    ] {
+        assert!(dock.contains(want), "{want} in {dock}");
+    }
+    assert!(
+        !COMPONENTS.contains(".sheet-form-drawer > .bottom-sheet .sheet-dock"),
+        "no width moves the dock elsewhere"
+    );
+    // The action bar follows the growing content in the drawer's column, so it ends the drawer.
+    let content = rule(COMPONENTS, "\n.sheet-content {");
+    assert!(content.contains("flex: 1;"), "{content}");
+    assert!(BOTTOM_SHEET.contains("ActionBar { {f} }"));
+    let bar = rule(COMPONENTS, "\n.action-bar {");
+    assert!(
+        !bar.contains("position: fixed") && !bar.contains("position: absolute"),
+        "{bar}"
+    );
 }
