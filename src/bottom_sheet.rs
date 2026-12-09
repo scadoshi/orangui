@@ -294,8 +294,9 @@ impl SheetDrag {
 /// A bottom sheet with backdrop, title, content slot, and footer.
 ///
 /// `footer` overrides the default single "Close" button (e.g. a Back/Save
-/// pair). `closable` puts a small × in the title bar's left corner instead,
-/// and with no `footer` the sheet then has no action bar at all.
+/// pair). `closable` puts a plain × at the title bar's right end instead,
+/// and with no `footer` the sheet then has no action bar at all. The title
+/// leads the bar on the left, with `trailing` and the "?" after it.
 /// `on_dismiss` fires when the backdrop is tapped, the × is pressed, a drag
 /// lets go past its threshold or the OS back gesture lands, and owns the
 /// close: a sheet that sets it closes itself, which lets the theme sheet
@@ -329,9 +330,9 @@ pub fn BottomSheet(
     #[props(default)]
     hidden: bool,
     /// A hint's open signal. Given one, the sheet's header carries the same
-    /// "?" the page headers do; without one, the corner stays empty.
+    /// "?" the page headers do, right after its title.
     hint: Option<Signal<bool>>,
-    /// An action in the title bar's right corner, before the "?": a chip
+    /// An action in the title bar after the title, before the "?": a chip
     /// that opens a sibling flow, such as a sheet's Forgot password.
     #[props(default)]
     trailing: Option<Element>,
@@ -484,16 +485,6 @@ pub fn BottomSheet(
                         drag.start(&evt);
                     }
                 },
-                if closable {
-                    button {
-                        r#type: "button",
-                        class: "sheet-close",
-                        aria_label: "Close",
-                        onpointerdown: move |evt| evt.stop_propagation(),
-                        onclick: move |_| dismiss.call(()),
-                        "\u{00d7}"
-                    }
-                }
                 span { class: "sheet-title", "{title}" }
                 {trailing}
                 if let Some(mut hint) = hint {
@@ -502,6 +493,16 @@ pub fn BottomSheet(
                         class: "page-header-corner",
                         onclick: move |_| hint.set(true),
                         "?"
+                    }
+                }
+                if closable {
+                    button {
+                        r#type: "button",
+                        class: "sheet-close",
+                        aria_label: "Close",
+                        onpointerdown: move |evt| evt.stop_propagation(),
+                        onclick: move |_| dismiss.call(()),
+                        "\u{00d7}"
                     }
                 }
             }
