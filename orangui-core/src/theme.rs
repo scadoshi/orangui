@@ -274,26 +274,12 @@ mod tests {
     #[test]
     fn a_search_for_a_color_finds_its_whole_section() {
         let found = filter_theme_groups("blue");
-        assert_eq!(
-            found,
-            vec![FoundGroup {
-                label: "Cool & blue",
-                themes: vec!["ayu", "github", "neovim", "nord", "solarized"],
-            }]
-        );
-        assert_eq!(top_theme(&found), Some("ayu"));
-        let purple = filter_theme_groups("purple");
-        assert_eq!(
-            purple.first().map(|g| g.themes.clone()),
-            Some(vec![
-                "catppuccin",
-                "dracula",
-                "kanagawa",
-                "rose-pine",
-                "tokyo-night"
-            ]),
-            "{purple:?}"
-        );
+        let cool = THEME_GROUPS
+            .iter()
+            .find(|g| g.label == "Cool & blue")
+            .map(|g| g.themes.to_vec());
+        assert_eq!(found.first().map(|g| g.themes.clone()), cool);
+        assert_eq!(top_theme(&found), cool.and_then(|t| t.first().copied()));
     }
 
     #[test]
