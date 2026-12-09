@@ -145,3 +145,19 @@ fn a_modal_s_backdrop_dims_toward_the_page_and_blurs_it() {
         );
     }
 }
+
+#[test]
+fn one_variable_sizes_the_dock_buttons_and_the_toasts_clear_them_by_it() {
+    let button = rule(COMPONENTS, ":where(.action-dock-btn)");
+    for side in ["width", "height"] {
+        assert!(
+            button.contains(&format!("{side}: var(--dock-button-size, 2.4rem);")),
+            "{button}"
+        );
+    }
+    assert!(
+        include_str!("../assets/toast.css").contains(
+            "--toast-dock-clear: calc(var(--dock-button-size, 2.4rem) + var(--space-2));"
+        )
+    );
+}

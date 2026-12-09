@@ -15,7 +15,7 @@
 }
 
 :root:has(.action-dock:not(.sheet-dock)) {
-    --toast-dock-clear: calc(2.4rem + var(--space-2));
+    --toast-dock-clear: calc(var(--dock-button-size, 2.4rem) + var(--space-2));
 }
 
 .toast-container {

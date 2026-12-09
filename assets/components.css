@@ -1171,9 +1171,11 @@ a.nav-dropdown-item.active:visited {
 }
 
 /* Soft: a button's size and radius. */
+/* An app sizes its dock's buttons with --dock-button-size (default 2.4rem);
+   the toasts clear the dock by the same size. */
 :where(.action-dock-btn) {
-    width: 2.4rem;
-    height: 2.4rem;
+    width: var(--dock-button-size, 2.4rem);
+    height: var(--dock-button-size, 2.4rem);
     border-radius: var(--chip-radius);
 }
 
@@ -3305,7 +3307,7 @@ html[data-wipe="left"]::view-transition-new(root) {
         background: color-mix(in srgb, var(--text-primary) 18%, var(--bg-primary));
     }
 
-    :is(.btn-danger, .btn-action-danger, .alert-dialog-action-danger):not(:disabled, [aria-disabled="true"]):hover {
+    :is(.btn-danger, .btn-action-danger):not(:disabled, [aria-disabled="true"]):hover {
         background-color: color-mix(in srgb, var(--color-error) 12%, transparent);
     }
 
@@ -3343,7 +3345,7 @@ html[data-wipe="left"]::view-transition-new(root) {
     background: color-mix(in srgb, var(--text-primary) 18%, var(--bg-primary));
 }
 
-:is(.btn-danger, .btn-action-danger, .alert-dialog-action-danger):not(:disabled, [aria-disabled="true"]):focus-visible {
+:is(.btn-danger, .btn-action-danger):not(:disabled, [aria-disabled="true"]):focus-visible {
     background-color: color-mix(in srgb, var(--color-error) 12%, transparent);
 }
 
