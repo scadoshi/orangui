@@ -139,6 +139,31 @@ mod tests {
         );
     }
 
+    /// The CSS stretches the sheet's wrapper by `:has(> .menu-drawer-body)`, so the body has to
+    /// be the wrapper's only child.
+    #[test]
+    fn the_drawer_body_is_the_only_child_of_the_sheet_s_wrapper() {
+        let html = render(|| {
+            let open = use_signal(|| true);
+            rsx! {
+                MenuDrawer { open,
+                    MenuRow { label: "Home", onclick: |()| {} }
+                }
+            }
+        });
+        assert!(
+            html.contains(r#"<div class="sheet-content"><div class="flex-col" style="gap: 0.5rem;"><div class="menu-drawer-body">"#),
+            "{html}"
+        );
+        assert!(
+            html.contains("</nav></div></div></div>"),
+            "the wrapper closes right after the body: {html}"
+        );
+        assert!(
+            crate::COMPONENTS_CSS.contains(".sheet-content > .flex-col:has(> .menu-drawer-body) {")
+        );
+    }
+
     #[test]
     fn a_menu_with_no_icons_draws_no_icon_row() {
         let html = render(|| {

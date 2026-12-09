@@ -64,7 +64,7 @@ pub struct PageKeys {
 }
 
 /// The next registration's key among the page's listeners, unique across instances.
-static NEXT_ID: AtomicU64 = AtomicU64::new(0);
+pub(crate) static NEXT_ID: AtomicU64 = AtomicU64::new(0);
 
 /// Registers the page keys under `__ID__`: the newest registration answers. It listens on the
 /// window after the page's own listeners, at any width, sends `[key, after_g, held, in_overlay]` for a page key under the

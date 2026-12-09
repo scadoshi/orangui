@@ -90,5 +90,5 @@ fn a_link_row_takes_the_squircle_mask_on_ios_as_a_button_row_does() {
         .lines()
         .find(|line| line.contains(":is(button, a.alert-dialog-cancel"))
         .unwrap_or_default();
-    assert!(mask.contains(".menu-rows li > a"), "{mask}");
+    assert!(mask.contains(".menu-rows > ul > li > a"), "{mask}");
 }
