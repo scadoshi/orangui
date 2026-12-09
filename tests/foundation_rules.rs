@@ -167,3 +167,17 @@ fn one_variable_sizes_the_dock_buttons_and_the_toasts_clear_them_by_it() {
         )
     );
 }
+
+#[test]
+fn a_sheet_header_s_question_mark_is_filled_like_every_other() {
+    let rule = orangui::COMPONENTS_CSS
+        .split_once(".bottom-sheet .sheet-header > .page-header-corner {")
+        .and_then(|(_, rest)| rest.split_once('}'))
+        .map_or("", |(body, _)| body);
+    for line in [
+        "opacity: 1;",
+        "background: color-mix(in srgb, var(--text-primary) 12%, transparent);",
+    ] {
+        assert!(rule.contains(line), "{line} in {rule}");
+    }
+}
