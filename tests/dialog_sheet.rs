@@ -40,7 +40,8 @@ fn rule(selector: &str) -> &'static str {
 fn a_confirm_floats_small_and_left_aligned_with_no_outline() {
     let dialog = rule(".alert-dialog");
     for want in [
-        "max-width: 24rem;",
+        "width: max-content;",
+        "min-width: min(24rem, 100% - var(--space-7));",
         "border: none;",
         "background: var(--bg-raised);",
         "box-shadow: var(--shadow-md);",
@@ -49,12 +50,22 @@ fn a_confirm_floats_small_and_left_aligned_with_no_outline() {
         assert!(dialog.contains(want), "{want} in {dialog}");
     }
     assert!(!orangui::DIALOG_CSS.contains("alert-dialog-close"), "no ×");
+    let text = rule(".alert-dialog-title,\n.alert-dialog-description");
+    assert!(
+        text.contains("contain: inline-size;"),
+        "the action row sets the width, not the text: {text}"
+    );
 }
 
 #[test]
 fn a_confirm_s_text_buttons_split_the_row_evenly_and_an_icon_keeps_its_square() {
     assert!(rule(".alert-dialog-actions").contains("display: flex;"));
-    assert!(rule(".alert-dialog-actions > *").contains("flex: 1 1 0;"));
+    let button = rule(".alert-dialog-actions > *");
+    assert!(button.contains("flex: 1 1 0;"), "{button}");
+    assert!(
+        !button.contains("min-width: 0"),
+        "a button never shrinks under its one-line label: {button}"
+    );
     let icon = rule(".alert-dialog-actions > .alert-dialog-icon");
     assert!(
         icon.contains("flex: 0 0 auto;") && icon.contains("aspect-ratio: 1;"),
