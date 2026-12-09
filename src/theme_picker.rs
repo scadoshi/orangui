@@ -215,7 +215,7 @@ pub fn ThemePicker(
                             on_change.call(picked);
                         }
                     },
-                    trailing: rsx! { ModePair { theme, shown, on_change } },
+                    shown: Some(shown.into()),
                 }
             }
         }

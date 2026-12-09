@@ -10,6 +10,7 @@
 use dioxus::prelude::*;
 
 use crate::ClearWrap;
+use crate::icons::SearchGlass;
 
 /// The field's Escape, installed once per page: with the search field in focus, Escape leaves it
 /// for the top theme shown (the filtered list's first), where the theme cursor's keys carry on, or
@@ -53,8 +54,8 @@ pub(crate) fn enter_press(query: &str, top: Option<&'static str>) -> EnterPress 
     }
 }
 
-/// The search field, its `Search` label chip on its left. `query` holds what is typed;
-/// `on_enter` runs as Enter is pressed in it.
+/// The search field, its `Search` label on its left and the glass inside it at its left edge.
+/// `query` holds what is typed; `on_enter` runs as Enter is pressed in it.
 #[component]
 pub(crate) fn ThemeSearch(mut query: Signal<String>, on_enter: EventHandler<()>) -> Element {
     use_effect(|| {
@@ -63,39 +64,42 @@ pub(crate) fn ThemeSearch(mut query: Signal<String>, on_enter: EventHandler<()>)
     rsx! {
         // The bar holds the field at the top of the sheet's scroll as the themes pass under it.
         div { class: "theme-search-bar",
-            // The row is the field's label, so a click on the chip focuses the field.
+            // The row is the field's label, so a click on the word focuses the field. The label
+            // names the field, so the field holds no placeholder repeating it.
             label { class: "theme-search-row",
-            span { class: "theme-search-label", "Search" }
-            ClearWrap {
-                filled: !query().is_empty(),
-                label: "Clear search".to_string(),
-                on_clear: move |()| {
-                    query.set(String::new());
-                    document::eval(FOCUS_FIELD_JS);
-                },
-                input {
-                    class: "theme-search",
-                    r#type: "text",
-                    role: "searchbox",
-                    enterkeyhint: "search",
-                    placeholder: "Search themes",
-                    "aria-label": "Search themes",
-                    autocomplete: "off",
-                    spellcheck: "false",
-                    value: "{query}",
-                    oninput: move |e| query.set(e.value()),
-                    onkeydown: move |e| {
-                        let key = e.key();
-                        if key == Key::Enter {
-                            e.prevent_default();
-                            on_enter.call(());
-                        } else if key == Key::ArrowDown {
-                            e.prevent_default();
-                            document::eval(FOCUS_FIRST_JS);
-                        }
+                span { class: "theme-search-label", "Search" }
+                ClearWrap {
+                    filled: !query().is_empty(),
+                    label: "Clear search".to_string(),
+                    on_clear: move |()| {
+                        query.set(String::new());
+                        document::eval(FOCUS_FIELD_JS);
                     },
+                    span { class: "theme-search-field",
+                        SearchGlass {}
+                        input {
+                            class: "theme-search",
+                            r#type: "text",
+                            role: "searchbox",
+                            enterkeyhint: "search",
+                            "aria-label": "Search themes",
+                            autocomplete: "off",
+                            spellcheck: "false",
+                            value: "{query}",
+                            oninput: move |e| query.set(e.value()),
+                            onkeydown: move |e| {
+                                let key = e.key();
+                                if key == Key::Enter {
+                                    e.prevent_default();
+                                    on_enter.call(());
+                                } else if key == Key::ArrowDown {
+                                    e.prevent_default();
+                                    document::eval(FOCUS_FIRST_JS);
+                                }
+                            },
+                        }
+                    }
                 }
-            }
             }
         }
     }

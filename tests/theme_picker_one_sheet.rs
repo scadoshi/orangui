@@ -1,6 +1,6 @@
 //! One theme sheet on every host: the sites' `ThemePicker` opens the same sheet body the apps'
-//! `ThemeSheet` draws (its search, plain clear, group chips, rows and empty state), styled by one set
-//! of rules.
+//! `ThemeSheet` draws (its search, plain clear, group headings, light and dark, rows and empty
+//! state), styled by one set of rules.
 
 use dioxus::dioxus_core::NoOpMutations;
 use dioxus::prelude::*;
@@ -172,16 +172,35 @@ fn the_theme_in_use_is_filled() {
 }
 
 #[test]
-fn a_group_s_name_is_a_small_muted_heading_on_the_left() {
+fn a_group_s_name_is_a_bold_h2_on_the_left_in_the_text_color() {
     let label = rule(".theme-group-label");
     assert!(label.contains("justify-content: flex-start;"), "{label}");
-    let name = COMPONENTS
-        .split_once(".theme-search-label,\n.theme-group-name {")
-        .and_then(|(_, rest)| rest.split_once('}'))
-        .map_or("", |(body, _)| body);
-    assert!(
-        name.contains("color: var(--ink-text-muted, var(--text-muted));"),
-        "{name}"
-    );
-    assert!(name.contains("font-size: 0.75rem;"), "{name}");
+    for want in [
+        "font-size: 1.125rem;",
+        "font-weight: 700;",
+        "color: var(--text-primary);",
+    ] {
+        assert!(label.contains(want), "{want} in {label}");
+    }
+}
+
+#[test]
+fn the_site_picker_carries_one_mode_pair_after_the_help() {
+    fn site() -> Element {
+        let stack = use_overlay_back_stack();
+        use_context_provider(|| stack);
+        let theme = use_signal(nord);
+        let open = use_signal(|| true);
+        let hint = use_signal(|| false);
+        rsx! { ThemePicker { theme, open, hint } }
+    }
+    let html = render(site);
+    assert_eq!(html.matches(r#"class="mode-pair""#).count(), 1, "{html}");
+    let header = html
+        .split_once(r#"<div class="sheet-header">"#)
+        .and_then(|(_, rest)| rest.split_once(r#"<div class="sheet-content""#))
+        .map_or("", |(header, _)| header);
+    let help = header.find("page-header-corner");
+    let pair = header.find("mode-pair");
+    assert!(help.is_some() && help < pair, "after the ?: {header}");
 }

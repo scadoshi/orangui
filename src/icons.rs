@@ -86,6 +86,9 @@ pub const ARROW_UP_RIGHT: &str = "M7 17L17 7M8 7h9v9";
 /// that changes a setting.
 pub const PENCIL: &str = "M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4zM13.5 6.5l4 4";
 
+/// The search glass: a lens and a short handle, drawn by [`SearchGlass`].
+pub const SEARCH: &str = "M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 1 0 0-13M20 20l-4.8-4.8";
+
 /// One stroke icon drawn from a single SVG path, one of the constants here.
 #[component]
 pub fn DockIcon(path: &'static str) -> Element {
@@ -113,6 +116,22 @@ pub fn ExternalArrow() -> Element {
             xmlns: "http://www.w3.org/2000/svg",
             "aria-hidden": "true",
             path { d: ARROW_UP_RIGHT }
+        }
+    }
+}
+
+/// The magnifying glass inside a search field at its left edge, in the field's muted ink: a heavier
+/// stroke than the other icons, with round caps and joins, so the lens reads at its small size.
+/// Hidden from screen readers; the field's label names it.
+#[component]
+pub fn SearchGlass() -> Element {
+    rsx! {
+        svg {
+            class: "search-glass",
+            view_box: "0 0 24 24",
+            xmlns: "http://www.w3.org/2000/svg",
+            "aria-hidden": "true",
+            path { d: SEARCH }
         }
     }
 }

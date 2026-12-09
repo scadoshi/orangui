@@ -1064,10 +1064,11 @@ a.nav-dropdown-item.active:visited {
     color: var(--on-accent-primary, var(--bg-primary));
 }
 
-/* Light and dark in the theme sheet's header: two icon squares, 2px apart. */
+/* Light and dark in the theme sheet's header, after the "?": two separate
+   icon squares, close together (house rules: no joined groups). */
 .mode-pair {
     display: flex;
-    gap: 2px;
+    gap: var(--space-2);
 }
 
 .pref-row-inner {
@@ -1086,8 +1087,6 @@ a.nav-dropdown-item.active:visited {
     margin: var(--space-3) 0 var(--space-2);
 }
 
-/* A theme group's name, a chip centered over its rows; the first sits
-   right under the title bar. */
 /* Soft: how far the palette square sits from the logo squares before it,
    at bar widths: one 2px gap across every icon square (house rules, Nav).
    The folded menu lays the trailing slot out on its own. */
@@ -1095,12 +1094,17 @@ a.nav-dropdown-item.active:visited {
     margin-left: calc(2px - var(--space-3));
 }
 
-/* A group's name is a small muted heading on the rows' left edge (house
-   rules: labels and headings sit left). */
+/* A group's name is an h2 on the rows' left edge, at the type scale's h2:
+   bold, in the text color (house rules: headings and type scale). */
 .theme-group-label {
     display: flex;
     justify-content: flex-start;
-    margin: var(--space-2) 0 0.1rem;
+    margin: var(--space-3) 0 0;
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: 0;
+    color: var(--text-primary);
 }
 
 .theme-group-label:first-child {
@@ -1110,7 +1114,7 @@ a.nav-dropdown-item.active:visited {
 /* The theme sheets' search field, a theme row's size, over the themes in a
    bar that stays at the top of the sheet's scroll. The bar spans the sheet body's padding in
    the sheet's own fill, which its body shows, so the themes pass under it; the first group's
-   chip sits under it as it would under the title bar. */
+   heading sits under it as it would under the title bar. */
 /* The theme sheet's scroller keeps the search bar's height clear at its top, so a row the
    cursor brings into view, and the group heading above it, land below the bar. */
 .sheet-content:has(.theme-search-bar) {
@@ -1156,20 +1160,49 @@ a.nav-dropdown-item.active:visited {
     --clear-size: 2.25rem;
 }
 
-/* The field's Search label chip sits on its left, on its center line. */
+/* The field's Search label sits on its left, on its center line. */
 .theme-search-row {
     display: flex;
     align-items: center;
     gap: var(--space-2);
 }
 
-/* Labels, not chips (house rules): plain muted text the size of the text
-   beside them. */
-.theme-search-label,
-.theme-group-name {
-    color: var(--ink-text-muted, var(--text-muted));
-    font-size: 0.75rem;
+/* The label is plain text in the text color, on the field's left (house
+   rules, Forms). */
+.theme-search-label {
+    color: var(--text-primary);
+    font-size: 0.875rem;
     white-space: nowrap;
+}
+
+/* The glass sits inside the field at its left edge, the text starting clear
+   of it (house rules, Search glass). */
+.theme-search-field {
+    position: relative;
+    display: block;
+}
+
+.theme-search-field > .theme-search {
+    padding-left: 2.2rem;
+}
+
+.theme-search-field > .search-glass {
+    position: absolute;
+    top: 50%;
+    left: calc((2.2rem - 1.25rem) / 2);
+    width: 1.25rem;
+    height: 1.25rem;
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+/* The glass: a heavy round stroke in the muted ink. */
+.search-glass {
+    fill: none;
+    stroke: var(--ink-text-muted, var(--text-muted));
+    stroke-width: 2.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
 .theme-search:focus {
@@ -1181,10 +1214,6 @@ a.nav-dropdown-item.active:visited {
     .theme-search:not(:focus):hover {
         border-color: var(--text-primary);
     }
-}
-
-.theme-search::placeholder {
-    color: var(--ink-text-muted, var(--text-muted));
 }
 
 .theme-search-bar + .theme-group-label,

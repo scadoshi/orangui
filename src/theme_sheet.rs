@@ -14,7 +14,8 @@ use dioxus::prelude::*;
 
 use crate::theme_search::{EnterPress, NoThemeMatch, ThemeSearch, enter_press};
 use crate::{
-    BottomSheet, SheetDim, ThemeConfig, display_theme_name, filter_theme_groups, top_theme,
+    BottomSheet, ModePair, SheetDim, ThemeConfig, display_theme_name, filter_theme_groups,
+    top_theme,
 };
 
 /// The sheet's Enter, installed once per page by [`ThemeSheet`]: with no
@@ -98,8 +99,9 @@ fn ThemeRow(
 
 /// Bottom sheet for picking a theme. A tap draws the app in the pick by
 /// setting `theme`, the app's live theme, and hands it to `on_save` at
-/// once; the sheet stays open to keep browsing, and the ×, a drag down and
-/// the backdrop only close it. Undoing a pick is a tap on the row before.
+/// once, as a press on the header's light or dark ([`ModePair`]) does; the
+/// sheet stays open to keep browsing, and the ×, a drag down and the
+/// backdrop only close it. Undoing a pick is a tap on the row before.
 ///
 /// On a keyboard the theme cursor walks the rows, Enter picks, and Enter with no row in focus closes (see the module
 /// docs). With `search` off the sheet is the rows alone. Registers with the [`OverlayBackStack`](crate::OverlayBackStack)
@@ -126,9 +128,14 @@ pub fn ThemeSheet(
     /// The sheet's title.
     #[props(default = "Themes".to_string())]
     title: String,
-    /// Drawn in the header after the title, such as light and dark.
+    /// Drawn in the header after the title, in place of the kit's light and dark ([`ModePair`],
+    /// after the "?"), for a host with a mode control of its own.
     #[props(default)]
     trailing: Option<Element>,
+    /// What the light and dark pair shows as current when that should lag behind `theme`, as
+    /// during a wipe. Defaults to `theme`.
+    #[props(default)]
+    shown: Option<ReadSignal<ThemeConfig>>,
     /// What each row shows at its right, drawn inside the row's theme class. The swatch dots
     /// when `None`.
     #[props(default)]
@@ -156,6 +163,11 @@ pub fn ThemeSheet(
         }
     });
 
+    // Light and dark sit after the "?" on every sheet, unless the host draws its own.
+    let shown = shown.unwrap_or_else(|| theme.into());
+    let modes = trailing
+        .is_none()
+        .then(|| rsx! { ModePair { theme, shown, on_change: on_save } });
     let mode = (if dark() { "dark" } else { "light" }).to_string();
     let found = filter_theme_groups(&query());
     let top = top_theme(&found);
@@ -185,6 +197,7 @@ pub fn ThemeSheet(
             dim: SheetDim::Phone,
             hint,
             trailing,
+            after_hint: modes,
             closable: true,
             on_dismiss: move |()| open.set(false),
             if search {
@@ -195,7 +208,7 @@ pub fn ThemeSheet(
             }
             {leading}
             for group in found {
-                div { class: "theme-group-label",
+                h2 { class: "theme-group-label",
                     span { class: "theme-group-name", "{group.label}" }
                 }
                 for t in group.themes {
@@ -243,14 +256,120 @@ mod tests {
         );
         assert!(!html.contains(r#"type="search""#), "{html}");
         assert!(
-            html.contains(r#"<div class="theme-search-bar"><label class="theme-search-row"><span class="theme-search-label">Search</span><div class="input-clear-wrap"><input class="theme-search""#),
-            "in its sticky bar, its Search chip on its left in the field's label, with the kit's clear: {html}"
+            html.contains(r#"<div class="theme-search-bar"><label class="theme-search-row"><span class="theme-search-label">Search</span><div class="input-clear-wrap"><span class="theme-search-field"><svg class="search-glass""#),
+            "in its sticky bar, its Search label on its left in the field's label, with the kit's clear: {html}"
         );
         assert!(
             html.contains(r#"class="input-clear-btn""#) && !html.contains("has-text"),
             "the clear waits, hidden, for text: {html}"
         );
-        assert!(html.contains(r#"placeholder="Search themes""#), "{html}");
+    }
+
+    #[test]
+    fn the_glass_sits_inside_the_field_at_its_left_edge() {
+        fn app() -> Element {
+            let open = use_signal(|| true);
+            let theme = use_signal(ThemeConfig::default);
+            rsx! { ThemeSheet { open, theme, on_save: |_| {} } }
+        }
+        let html = render(app);
+        let field = html.find(r#"<span class="theme-search-field">"#);
+        let glass = html.find(r#"<svg class="search-glass""#);
+        let input = html.find(r#"<input class="theme-search""#);
+        assert!(
+            field.is_some() && field < glass && glass < input,
+            "the field's box holds the glass before its text: {html}"
+        );
+        let css = include_str!("../assets/components.css");
+        for want in [
+            ".theme-search-field > .search-glass {\n    position: absolute;",
+            "left: calc((2.2rem - 1.25rem) / 2);",
+            ".theme-search-field > .theme-search {\n    padding-left: 2.2rem;",
+        ] {
+            assert!(css.contains(want), "{want}");
+        }
+    }
+
+    #[test]
+    fn the_field_has_a_label_and_no_placeholder_repeating_it() {
+        fn app() -> Element {
+            let open = use_signal(|| true);
+            let theme = use_signal(ThemeConfig::default);
+            rsx! { ThemeSheet { open, theme, on_save: |_| {} } }
+        }
+        let html = render(app);
+        assert!(
+            html.contains(r#"<span class="theme-search-label">Search</span>"#),
+            "{html}"
+        );
+        assert!(!html.contains("placeholder="), "{html}");
+        let css = include_str!("../assets/components.css");
+        let label = css
+            .split_once(".theme-search-label {")
+            .and_then(|(_, rest)| rest.split_once('}'))
+            .map_or("", |(body, _)| body);
+        assert!(
+            label.contains("color: var(--text-primary);"),
+            "in the text color: {label}"
+        );
+    }
+
+    #[test]
+    fn each_group_is_an_h2_and_a_search_keeps_them() {
+        fn app() -> Element {
+            let open = use_signal(|| true);
+            let theme = use_signal(ThemeConfig::default);
+            rsx! { ThemeSheet { open, theme, on_save: |_| {} } }
+        }
+        let html = render(app);
+        let groups = crate::THEME_GROUPS.len();
+        assert_eq!(
+            html.matches(r#"<h2 class="theme-group-label">"#).count(),
+            groups,
+            "{html}"
+        );
+        assert!(
+            !html.contains(r#"<div class="theme-group-label">"#),
+            "{html}"
+        );
+        let css = include_str!("../assets/components.css");
+        let heading = css
+            .split_once("\n.theme-group-label {")
+            .and_then(|(_, rest)| rest.split_once('}'))
+            .map_or("", |(body, _)| body);
+        for want in [
+            "font-size: 1.125rem;",
+            "font-weight: 700;",
+            "color: var(--text-primary);",
+        ] {
+            assert!(heading.contains(want), "{want} in {heading}");
+        }
+    }
+
+    #[test]
+    fn light_and_dark_sit_after_the_help_unless_the_host_draws_its_own() {
+        fn app() -> Element {
+            let open = use_signal(|| true);
+            let theme = use_signal(ThemeConfig::default);
+            let hint = use_signal(|| false);
+            rsx! { ThemeSheet { open, theme, hint, on_save: |_| {} } }
+        }
+        let html = render(app);
+        let help = html.find(r#"class="btn-action page-header-corner""#);
+        let pair = html.find(r#"<div class="mode-pair""#);
+        let close = html.find(r#"class="sheet-close""#);
+        let content = html.find(r#"class="sheet-content""#);
+        assert!(
+            help.is_some() && help < pair && pair < close && close < content,
+            "in the header, after the ? and before the x: {html}"
+        );
+        assert_eq!(html.matches(r#"aria-label="Light""#).count(), 1, "{html}");
+        assert_eq!(html.matches(r#"aria-label="Dark""#).count(), 1, "{html}");
+        let css = include_str!("../assets/components.css");
+        assert!(
+            css.contains(".mode-pair {\n    display: flex;\n    gap: var(--space-2);"),
+            "two separate squares, not joined"
+        );
     }
 
     #[test]
@@ -286,6 +405,10 @@ mod tests {
             "{html}"
         );
         assert!(!html.contains("theme-swatches"), "{html}");
+        assert!(
+            !html.contains("mode-pair"),
+            "the host's own modes stand in for the kit's: {html}"
+        );
         let leading = html.find("Match theme");
         assert!(
             leading.is_some() && leading < html.find("theme-group-label"),
