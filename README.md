@@ -39,4 +39,11 @@ Three markers tune the kit's behavior from your own markup:
 - `data-hint-floor` marks a header bar the hint card must stay below. The kit's `.app-nav` and `.nav-wrapper` and a `.screen`'s `header` count already.
 - `.round` keeps a round button round on iOS, where the kit masks buttons and chips to a squircle.
 
+Two variables do the same from your own sheet:
+
+- `--dock-button-size` sizes the dock's buttons (2.4rem by default). Set it on `:root` or an element around both your screens and the `ToastStack`, so the toasts clear the dock by the same size.
+- `--on-accent-primary` and `--on-color-error`, in every theme, are the ink for text on a filled accent or error button. Reuse them for your own filled buttons.
+
+In a confirm dialog the one affirmative action takes the accent fill, a destructive one is red and Cancel is gray. Mark any other choice gray with `ActionButton::neutral()`. A click on the dim never closes a confirm; Escape does.
+
 Your own sheet can load before or after them. The rules the kit sticks to, and the tests that check them, are in [context/](context/).

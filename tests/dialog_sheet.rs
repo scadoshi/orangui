@@ -52,18 +52,97 @@ fn a_confirm_floats_small_and_left_aligned_with_no_outline() {
 }
 
 #[test]
-fn a_confirm_s_buttons_split_the_row_evenly_and_only_danger_is_red() {
-    let row = rule(".alert-dialog-actions");
-    assert!(row.contains("grid-auto-columns: minmax(0, 1fr);"), "{row}");
-    let buttons = rule(".alert-dialog-cancel,\n.alert-dialog-action,\n.alert-dialog-action-danger");
+fn a_confirm_s_text_buttons_split_the_row_evenly_and_an_icon_keeps_its_square() {
+    assert!(rule(".alert-dialog-actions").contains("display: flex;"));
+    assert!(rule(".alert-dialog-actions > *").contains("flex: 1 1 0;"));
+    let icon = rule(".alert-dialog-actions > .alert-dialog-icon");
+    assert!(
+        icon.contains("flex: 0 0 auto;") && icon.contains("aspect-ratio: 1;"),
+        "{icon}"
+    );
+}
+
+/// The rule every action button shares.
+fn buttons() -> &'static str {
+    rule(
+        ".alert-dialog-cancel,\n.alert-dialog-action,\n.alert-dialog-action-neutral,\n.alert-dialog-action-danger",
+    )
+}
+
+#[test]
+fn every_action_is_a_filled_squircle_that_grows_with_a_wrapping_label() {
+    let buttons = buttons();
     assert!(
         buttons.contains(
             "background-color: color-mix(in srgb, var(--text-primary) 12%, transparent);"
         ) && buttons.contains("border: none;"),
-        "each a filled neutral squircle: {buttons}"
+        "{buttons}"
+    );
+    assert!(buttons.contains("min-height: 2.75rem;"), "{buttons}");
+    assert!(
+        !buttons.contains("\n    height:"),
+        "a fixed height clips a second line"
+    );
+}
+
+#[test]
+fn the_confirm_fills_with_the_accent_and_a_destructive_one_with_red_each_with_its_ink() {
+    let confirm = rule(".alert-dialog-action");
+    assert!(
+        confirm.contains("--fill: var(--accent-primary);"),
+        "{confirm}"
     );
     assert!(
-        rule(".alert-dialog-action-danger").contains("background-color: var(--color-error);"),
-        "a destructive confirm fills red"
+        confirm.contains("--on-fill: var(--on-accent-primary"),
+        "{confirm}"
     );
+    let danger = rule(".alert-dialog-action-danger");
+    assert!(danger.contains("--fill: var(--color-error);"), "{danger}");
+    assert!(
+        danger.contains("--on-fill: var(--on-color-error"),
+        "{danger}"
+    );
+    let filled = rule(".alert-dialog-action,\n.alert-dialog-action-danger");
+    assert!(
+        filled.contains("background-color: var(--fill);")
+            && filled.contains("color: var(--on-fill);"),
+        "{filled}"
+    );
+}
+
+#[test]
+fn a_disabled_action_never_answers_hover_or_press_and_an_enabled_one_does_both() {
+    let css = orangui::DIALOG_CSS;
+    for line in css
+        .lines()
+        .filter(|l| l.contains(":hover") || l.contains(":active"))
+    {
+        if line.contains("alert-dialog-") {
+            assert!(line.contains(":not(:disabled"), "{line}");
+        }
+    }
+    for state in [":hover", ":active"] {
+        for class in [".alert-dialog-cancel", ".alert-dialog-action,"] {
+            assert!(
+                css.lines().any(|l| l.contains(state) && l.contains(class)),
+                "{class} has {state}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_colored_fill_moves_away_from_its_ink_only_where_the_browser_can_say_so() {
+    let css = orangui::DIALOG_CSS;
+    let (_, gated) = css
+        .split_once("@supports (color: rgb(from red r g b)) {")
+        .unwrap();
+    assert!(
+        gated.contains(
+            "--away: rgb(from var(--on-fill) calc(255 - r) calc(255 - g) calc(255 - b));"
+        )
+    );
+    assert_eq!(css.matches("var(--away)").count(), 2, "hover and press");
+    let before = css.split_once("@supports (color: rgb(from").unwrap().0;
+    assert!(!before.contains("var(--away)"));
 }
