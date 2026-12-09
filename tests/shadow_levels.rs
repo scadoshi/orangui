@@ -1,5 +1,5 @@
 //! Shadow levels shared by every theme, all cast from straight above. `md` is the one shadow of
-//! the kit: everything that floats over the page (toasts, banners, menus, hints,
+//! the kit: everything that floats over the page (dock buttons, toasts, banners, menus, hints,
 //! sheets, drawers, dialogs) casts it, in three layers that grow larger and softer, and `lg`
 //! names the same value for hosts that use it. Nothing of the kit's that sits on the page casts
 //! one; `sm`, smaller and fainter, stays for the hosts. A light theme halves them.
@@ -166,7 +166,8 @@ fn dark_shadows_stay_soft_and_light_ones_halve() {
 
 #[test]
 fn each_floating_surface_casts_the_float_shadow() {
-    let surfaces: [(&str, &'static str, &str); 7] = [
+    let surfaces: [(&str, &'static str, &str); 8] = [
+        ("components", COMPONENTS, ".action-dock-btn"),
         ("toast", TOAST, ".toast-container [role=\"alertdialog\"]"),
         ("components", COMPONENTS, ".banner"),
         ("components", COMPONENTS, ".nav-dropdown-content"),
@@ -206,4 +207,9 @@ fn nothing_on_the_page_casts_a_shadow() {
             "{name}: only md, and only on what floats"
         );
     }
+}
+
+#[test]
+fn a_dock_inside_a_sheet_casts_nothing_since_the_sheet_floats() {
+    assert!(rule(COMPONENTS, ".sheet-dock .action-dock-btn").contains("box-shadow: none;"));
 }

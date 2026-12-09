@@ -1122,8 +1122,8 @@ a.nav-dropdown-item.active:visited {
 /* ---- Action dock (.action-dock) ----
    A screen's icon actions floating just above the bottom edge: no bar
    behind them, each action its own solid squircle (the text color mixed
-   into the page, since it floats over cards), the buttons a gap apart and
-   groups twice that. The content scrolls under it. --keyboard-inset, set by
+   into the page, since it floats over cards) with the float shadow, the
+   buttons a gap apart and groups twice that. The content scrolls under it. --keyboard-inset, set by
    KEYBOARD_INSET_JS, lifts it over the keyboard. Inside a BottomSheet the
    sheet's transform is its containing block, so it floats at the sheet's
    bottom; .sheet-dock marks that one. */
@@ -1176,8 +1176,14 @@ a.nav-dropdown-item.active:visited {
     padding: 0;
     border: none;
     background: color-mix(in srgb, var(--text-primary) 12%, var(--bg-primary));
+    box-shadow: var(--shadow-md);
     color: var(--text-primary);
     cursor: pointer;
+}
+
+/* Inside a sheet the sheet floats, so its dock's buttons cast nothing. */
+.sheet-dock .action-dock-btn {
+    box-shadow: none;
 }
 
 /* A dock toggle while it is on: the accent mixed into the fill, the icon
@@ -1212,6 +1218,41 @@ a.nav-dropdown-item.active:visited {
     stroke: currentColor;
     stroke-linecap: round;
     stroke-linejoin: round;
+}
+
+/* A link that leaves, drawn as a button (orangui::LinkButton): the neutral
+   fill of every secondary button, its words then the arrow, at the compact
+   36px height. */
+/* Soft: its height, padding and gap. */
+:where(.link-btn) {
+    height: 2.25rem;
+    padding: 0 var(--space-3);
+    gap: var(--space-2);
+}
+
+.link-btn {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    border-radius: var(--chip-radius);
+    background: color-mix(in srgb, var(--text-primary) 12%, transparent);
+    color: var(--text-primary);
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.link-btn .external-arrow {
+    margin-left: 0;
+}
+
+@media (hover: hover) {
+    .link-btn:hover {
+        background: color-mix(in srgb, var(--text-primary) 18%, transparent);
+    }
+}
+
+.link-btn:focus-visible {
+    background: color-mix(in srgb, var(--text-primary) 18%, transparent);
 }
 
 /* Soft: the icon's size and stroke. */
