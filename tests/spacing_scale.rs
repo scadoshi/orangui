@@ -32,10 +32,9 @@ const STEPS: [(&str, &str); 7] = [
 ];
 
 /// The custom properties that hold a spacing step for a rule to use.
-const SPACING_TOKENS: [&str; 10] = [
+const SPACING_TOKENS: [&str; 9] = [
     "--panel-gap",
     "--dialog-pad-x",
-    "--dock-inset",
     "--nav-pad",
     "--nav-row-pad",
     "--nav-row-gap",
