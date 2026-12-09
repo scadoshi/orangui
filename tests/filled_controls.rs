@@ -2,7 +2,8 @@
 //! label reads at 4.5:1 on its fill in every theme, at rest, under a mouse and pressed, on the page
 //! and on a raised surface. The fills and their steps are read from the stylesheet and the colors
 //! from each theme, so a change to either that loses contrast fails here. A sheet's header leads
-//! with its title and ends on a plain ×, the same × a field clears on; a label sits left.
+//! with its title and ends on a plain ×; a field's clear is the one outlined button, red and
+//! squared; a label sits left.
 
 #![expect(
     clippy::string_slice,
@@ -259,6 +260,7 @@ fn every_button_and_chip_draws_its_fill_with_no_outline() {
         (".chip", "padding"),
         (".stepper-btn", "padding"),
         (".hint-key", "white-space"),
+        // Not `.input-clear-btn`: the outlined exception, tested on its own below.
     ] {
         let body = rule(COMPONENTS, class, holding);
         assert_eq!(value(body, "background-color"), "var(--fill)", "{class}");
@@ -295,49 +297,73 @@ fn px(rem: &str) -> f64 {
 }
 
 #[test]
-fn a_sheet_s_close_and_a_field_s_clear_are_one_plain_x_that_reads_and_reaches_44px() {
-    let inset = value(
-        rule(
-            COMPONENTS,
-            ".sheet-close::before,\n.input-clear-btn::before",
-            "inset",
+fn a_sheet_s_close_is_a_plain_x_that_reads_and_reaches_44px() {
+    let close = rule(COMPONENTS, ".sheet-close", "order");
+    assert_eq!(value(close, "background"), "none");
+    assert_eq!(value(close, "border"), "none");
+    let inset = value(rule(COMPONENTS, ".sheet-close::before", "inset"), "inset");
+    let reach = px(inset.trim_start_matches('-')) * 2.0;
+    let width = px(value(
+        rule(COMPONENTS, ":where(.sheet-close)", "width"),
+        "width",
+    ));
+    assert!(width + reach >= 44.0, "{width}px + {reach}px");
+    let ink = first_var(value(close, "color"));
+    let failures: Vec<String> = blocks_with_root()
+        .iter()
+        .flat_map(|block| {
+            [Surface::Page, Surface::Raised].map(|surface| {
+                let reads = contrast(block.color(ink), surface.color(block));
+                (reads < TARGET).then(|| format!("{} {surface:?}: {reads:.2}", block.name))
+            })
+        })
+        .flatten()
+        .collect();
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+/// The one outlined button, left out of the filled, no-outline rule by name: a field's clear keeps
+/// its squared red look (Scotty, 2026-12-08), so it says "empties this" apart from every gray
+/// action. Its corners are square and the iOS squircle mask leaves it out, so the outline draws
+/// whole; it reaches 44px each way.
+#[test]
+fn a_field_s_clear_is_red_squared_whole_and_reaches_44px() {
+    let clear = rule(COMPONENTS, ".input-clear-btn", "font-size");
+    assert_eq!(
+        value(clear, "border"),
+        "1px solid var(--ink-color-error, var(--color-error))"
+    );
+    assert_eq!(value(clear, "border-radius"), "0");
+    assert_eq!(value(clear, "background-color"), "var(--bg-primary)");
+    assert!(
+        COMPONENTS.contains(
+            ":not(.action-dock-btn, .gallery-nav, .round, .input-clear-btn, :focus-visible)"
         ),
+        "the squircle mask would cut its outline"
+    );
+    let inset = value(
+        rule(COMPONENTS, ".input-clear-btn::before", "inset"),
         "inset",
     );
-    let reach = px(inset.trim_start_matches('-')) * 2.0;
-    let shown = rule(
-        COMPONENTS,
-        ".input-clear-wrap.has-text > .input-clear-btn",
-        "width",
-    );
-    let xs = [
-        (
-            rule(COMPONENTS, ".sheet-close", "order"),
-            rule(COMPONENTS, ":where(.sheet-close)", "width"),
-        ),
-        (rule(COMPONENTS, ".input-clear-btn", "font-size"), shown),
-    ];
+    assert_eq!(inset, "calc((100% - 2.75rem) / 2)", "44px whatever the box");
+    assert!(px("2.75rem") >= 44.0);
+
+    // Its red ink sits on its own page-colored fill, on the page or a raised surface alike, and its
+    // red outline stands off either surface at the 3:1 a control's edge needs.
+    let ink = first_var(value(clear, "color"));
     let mut failures = Vec::new();
-    for (body, sized) in xs {
-        assert_eq!(value(body, "background"), "none", "{body}");
-        assert_eq!(value(body, "border"), "none", "{body}");
-        assert_eq!(value(body, "position"), "relative", "{body}");
-        let width = px(value(sized, "width"));
-        assert!(width + reach >= 44.0, "{width}px + {reach}px");
-        let ink = first_var(value(body, "color"));
-        for block in &blocks_with_root() {
-            for surface in [Surface::Page, Surface::Raised] {
-                let reads = contrast(block.color(ink), surface.color(block));
-                if reads < TARGET {
-                    failures.push(format!("{} {surface:?}: {reads:.2}", block.name));
-                }
+    for block in &blocks_with_root() {
+        let reads = contrast(block.color(ink), block.color("bg-primary"));
+        if reads < TARGET {
+            failures.push(format!("{} ink: {reads:.2}", block.name));
+        }
+        for surface in [Surface::Page, Surface::Raised] {
+            let edge = contrast(block.color(ink), surface.color(block));
+            if edge < 3.0 {
+                failures.push(format!("{} outline {surface:?}: {edge:.2}", block.name));
             }
         }
     }
-    let clear = rule(COMPONENTS, ".input-clear-btn", "font-size");
-    assert!(px(value(clear, "height")) + reach >= 44.0);
-    assert!(COMPONENTS.contains("    .sheet-close:hover,\n    .input-clear-btn:hover {"));
-    assert!(COMPONENTS.contains("\n.sheet-close:active,\n.input-clear-btn:active {"));
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
