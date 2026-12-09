@@ -25,8 +25,8 @@ pub fn ClearWrap(
                 class: "input-clear-btn",
                 tabindex: if filled { "0" } else { "-1" },
                 aria_label: label.unwrap_or_else(|| "Clear".to_string()),
-                // The field keeps focus through the press: WebKit focuses no button, so the field
-                // would blur and a layout that follows focus could move the × before the click.
+                // Keeps focus in the field through the press, since WebKit focuses no button and a
+                // layout that follows focus would move the × before the click.
                 onmousedown: |evt| evt.prevent_default(),
                 onclick: move |evt| {
                     evt.stop_propagation();
@@ -68,7 +68,7 @@ mod tests {
     }
 
     #[test]
-    fn a_press_on_the_clear_leaves_focus_in_the_field_and_the_click_clears() {
+    fn the_press_prevents_its_default_and_the_click_clears() {
         fn app() -> Element {
             rsx! {
                 ClearWrap { filled: true, on_clear: |()| CLEARED.with(|c| c.set(true)), input { class: "input", value: "a" } }

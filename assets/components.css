@@ -1153,11 +1153,6 @@ a.nav-dropdown-item.active:visited {
     margin-bottom: 0;
 }
 
-/* Its clear is as wide as the search is tall. */
-.theme-search-bar .input-clear-btn {
-    --clear-size: 2.25rem;
-}
-
 /* The field's Search label chip sits on its left, on its center line. */
 .theme-search-row {
     display: flex;
@@ -2736,43 +2731,42 @@ html:has(.bottom-sheet.show) body,
    The × beside a field's right end while it holds something: the field
    gives up the button's width as it slides in and takes it back when the
    field empties. The wrap carries the field's bottom margin so the row
-   centers on the box, not the box and its margin. */
+   centers on the box, not the box and its margin. A grid, not a flex row:
+   only there do Chrome and WebKit size the stretched button's width from
+   its height through aspect-ratio. */
 .input-clear-wrap {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     width: 100%;
     margin-bottom: var(--space-4);
 }
 
 .input-clear-wrap > :first-child {
-    flex: 1 1 auto;
+    width: auto;
     min-width: 0;
     margin: 0;
 }
 
-/* The button is a plain × in a filled square as tall as the field, in the
-   neutral button fill and the field's own corner: no outline, not red. It
-   slides in from no width as the field fills. */
-/* Soft: its width, the field's height. A default field is its text line
-   (the button's own line at 1.1rem, scaled back to 1rem in the same face),
-   its padding and its border. */
-:where(.input-clear-btn) {
-    --clear-size: calc(1lh / 1.1 + 2 * var(--space-3) + 2px);
-}
-
+/* The button is a plain × in a filled square exactly as tall as the field,
+   in the neutral button fill and the field's own corner: no outline, not
+   red. It slides in from no width as the field fills; past 3rem (a tall
+   box of chips) it stops growing wider. */
 .input-clear-btn {
-    flex: 0 0 auto;
     align-self: stretch;
+    aspect-ratio: 1;
     display: flex;
     align-items: center;
     justify-content: center;
     box-sizing: border-box;
     position: relative;
-    width: 0;
+    max-width: 0;
     margin: 0;
     padding: 0;
     opacity: 0;
     pointer-events: none;
+    /* Empty, its × stays inside its zero width. */
+    overflow: hidden;
     cursor: pointer;
     text-align: center;
     font-family: var(--font-ui, "JetBrains Mono", monospace);
@@ -2783,17 +2777,18 @@ html:has(.bottom-sheet.show) body,
     border: none;
     border-radius: var(--chip-radius);
     transition:
-        width 0.2s ease,
+        max-width 0.2s ease,
         margin-left 0.2s ease,
         opacity 0.2s ease;
 }
 
-/* Its hit area reaches 44px each way past the box, whatever the box's size,
-   only while it shows, so an empty field's clear adds no width. */
+/* While it shows, its hit area reaches 44px each way past the box,
+   whatever the box's size, growing left over the gap and never right, so
+   a field flush with a scroller's edge adds no width. */
 .input-clear-wrap.has-text > .input-clear-btn::before {
     content: "";
     position: absolute;
-    inset: calc((100% - 2.75rem) / 2);
+    inset: calc((100% - 2.75rem) / 2) 0 calc((100% - 2.75rem) / 2) min(0px, 100% - 2.75rem);
 }
 
 /* Under reduced motion the field gives up the button's width at once and
@@ -2805,8 +2800,9 @@ html:has(.bottom-sheet.show) body,
 }
 
 .input-clear-wrap.has-text > .input-clear-btn {
-    width: var(--clear-size);
+    max-width: 3rem;
     margin-left: var(--space-2);
+    overflow: visible;
     opacity: 1;
     pointer-events: auto;
 }

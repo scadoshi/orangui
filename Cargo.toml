@@ -26,7 +26,7 @@ dioxus-primitives = { git = "https://github.com/DioxusLabs/components", rev = "0
 dioxus-ssr = "0.7"
 # A runtime for the timers the bottom sheet starts in the HTML tests.
 tokio = { version = "1.47", features = ["rt", "time"] }
-# Fires DOM events at a VirtualDom in the unit tests, as a renderer would.
+# Turns on serialize so the unit tests can build mouse events (src/test_dom.rs).
 dioxus-html = { version = "0.7", features = ["serialize"] }
 
 [features]
