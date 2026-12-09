@@ -2090,11 +2090,12 @@ html:has(.bottom-sheet.show) body,
     inset: -4px;
 }
 
-/* A keyboard's focus rings the row or square in the accent. */
+/* A keyboard's focus rings the row, the square or a group heading's toggle in the accent. */
 .menu-row:focus-visible,
 .menu-square:focus-visible,
 .menu-rows > ul > li > a:focus-visible,
-.menu-rows > ul > li > button:focus-visible {
+.menu-rows > ul > li > button:focus-visible,
+.group-toggle:focus-visible {
     outline: 2px solid var(--accent-primary);
     outline-offset: 2px;
 }
@@ -2672,9 +2673,8 @@ html:has(.bottom-sheet.show) body,
     cursor: pointer;
 }
 
-/* The caret's chevron: the back caret's drawing at its weight, round caps and joins, turned to point right while shut and down while open. */
-.fold-caret,
-.collapse-caret-glyph {
+/* The fold caret's chevron: the back caret's drawing at its weight, round caps and joins, pointing right while shut and down inside anything marked aria-expanded="true". */
+.fold-caret {
     display: block;
     flex: none;
     width: 1.125rem;
@@ -2688,8 +2688,7 @@ html:has(.bottom-sheet.show) body,
     transition: transform 0.2s ease;
 }
 
-[aria-expanded="true"] > .fold-caret,
-.collapse-caret[aria-expanded="true"] .collapse-caret-glyph {
+[aria-expanded="true"] .fold-caret {
     transform: rotate(270deg);
 }
 
@@ -2711,20 +2710,25 @@ html:has(.bottom-sheet.show) body,
 
 @media (prefers-reduced-motion: reduce) {
     .fold-caret,
-    .collapse-caret-glyph,
-    .collapse-body {
+    .collapse-body,
+    .group-toggle,
+    .list-row {
         transition: none;
     }
 }
 
 /* ---- GroupHeading (orangui::GroupHeading, FoldCaret) ----
    A fold group's head: the heading, sized to its toggle (caret, title,
-   muted count) on the page color with no fill, then the accessory's blocks
+   muted count) on the page color with no fill, then the trailing blocks
    8px apart. The blocks wrap under the heading in a narrow column. */
 
-/* Soft: the caret's ink. */
+/* Soft: the caret's ink, muted, or its button's color inside a CollapseCaret. */
 :where(.fold-caret) {
     color: var(--ink-text-muted, var(--text-muted));
+}
+
+:where(.collapse-caret .fold-caret) {
+    color: inherit;
 }
 
 .group-head {
@@ -2759,16 +2763,15 @@ html:has(.bottom-sheet.show) body,
     gap: var(--space-2);
     min-width: 0;
     padding: var(--space-1) var(--space-2);
+    border: none;
     border-radius: var(--chip-radius);
     background: none;
+    font: inherit;
+    color: inherit;
+    text-align: start;
     cursor: pointer;
     user-select: none;
     transition: background-color 0.15s ease;
-}
-
-.group-toggle:focus-visible {
-    outline: 2px solid var(--accent-primary);
-    outline-offset: 2px;
 }
 
 :where(.group-count) {
@@ -2777,7 +2780,7 @@ html:has(.bottom-sheet.show) body,
     font-weight: 400;
 }
 
-.group-accessory {
+.group-trailing {
     display: flex;
     flex: none;
     align-items: stretch;
@@ -2786,7 +2789,7 @@ html:has(.bottom-sheet.show) body,
 
 @media (hover: hover) {
     .group-toggle:hover {
-        background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
+        background-color: var(--nav-faint);
     }
 }
 
@@ -2796,28 +2799,21 @@ html:has(.bottom-sheet.show) body,
    transform so its neighbors stay put. A loading ghost (.list-row-ghost or
    aria-hidden) stays still. */
 .list-row {
-    background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
+    background-color: var(--nav-faint);
     transition:
         background-color 200ms cubic-bezier(0.2, 0.8, 0.3, 1),
         transform 200ms cubic-bezier(0.2, 0.8, 0.3, 1);
 }
 
 @media (hover: hover) {
-    .list-row:not(.list-row-ghost, [aria-hidden="true"]):hover {
+    .list-row:where(:not(.list-row-ghost, [aria-hidden="true"])):hover {
         background-color: color-mix(in srgb, var(--accent-primary) 8%, var(--bg-primary));
     }
 }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    .list-row:not(.list-row-ghost, [aria-hidden="true"]):hover {
+    .list-row:where(:not(.list-row-ghost, [aria-hidden="true"])):hover {
         transform: scale(1.01);
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .group-toggle,
-    .list-row {
-        transition: none;
     }
 }
 

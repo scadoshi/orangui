@@ -76,7 +76,7 @@ fn a_menu_square_takes_a_44px_tap_and_rows_and_squares_ring_on_keyboard_focus() 
     assert!(square.contains("inset: -4px;"), "{square}");
     assert!(rule(".menu-square").contains("position: relative;"));
     let ring = rule(
-        ".menu-row:focus-visible,\n.menu-square:focus-visible,\n.menu-rows > ul > li > a:focus-visible,\n.menu-rows > ul > li > button:focus-visible",
+        ".menu-row:focus-visible,\n.menu-square:focus-visible,\n.menu-rows > ul > li > a:focus-visible,\n.menu-rows > ul > li > button:focus-visible,\n.group-toggle:focus-visible",
     );
     assert!(
         ring.contains("outline: 2px solid var(--accent-primary);"),

@@ -1,62 +1,18 @@
 //! Under `prefers-reduced-motion: reduce`, the kit's moving parts hold still: the action dock rides the keyboard without easing, a banner rises in and leaves without sliding or folding, a toast is simply there with no rise, a field's clear button shows without the field giving up its width over time, a chart tip jumps to its point, and a fold's caret turns at once. A banner's leave still runs, for 1ms, because the banner leaves the page when it ends.
 
+#[path = "support/css.rs"]
+mod css;
+
+use css::bodies;
+
 const COMPONENTS: &str = include_str!("../assets/components.css");
 const TOAST: &str = include_str!("../assets/toast.css");
 
-/// `sheet` without its comments.
-fn uncommented(sheet: &str) -> String {
-    let mut out = String::with_capacity(sheet.len());
-    let mut rest = sheet;
-    while let Some(start) = rest.find("/*") {
-        let (before, after) = rest.split_at(start);
-        out.push_str(before);
-        let end = after
-            .find("*/")
-            .map_or(after.len(), |e| e.saturating_add(2));
-        rest = after.split_at(end).1;
-    }
-    out.push_str(rest);
-    out
-}
-
-/// The rules inside `sheet`'s reduced-motion blocks, as (selectors, declarations), whitespace
-/// collapsed.
-fn reduced_rules(sheet: &str) -> Vec<(String, String)> {
-    let sheet = uncommented(sheet);
-    let mut found = Vec::new();
-    let mut open: Vec<String> = Vec::new();
-    let mut text = String::new();
-    for ch in sheet.chars() {
-        match ch {
-            '{' => {
-                open.push(text.split_whitespace().collect::<Vec<_>>().join(" "));
-                text.clear();
-            }
-            '}' => {
-                let prelude = open.pop().unwrap_or_default();
-                if open
-                    .iter()
-                    .any(|p| p.contains("prefers-reduced-motion: reduce"))
-                {
-                    found.push((
-                        prelude,
-                        text.split_whitespace().collect::<Vec<_>>().join(" "),
-                    ));
-                }
-                text.clear();
-            }
-            ';' if open.is_empty() => text.clear(),
-            _ => text.push(ch),
-        }
-    }
-    found
-}
-
 /// Whether a reduced-motion rule in `sheet` names `selector` and declares `declaration`.
 fn stills(sheet: &str, selector: &str, declaration: &str) -> bool {
-    reduced_rules(sheet).iter().any(|(selectors, body)| {
-        selectors.split(',').any(|s| s.trim() == selector) && body.contains(declaration)
-    })
+    bodies(sheet, selector, "prefers-reduced-motion: reduce")
+        .iter()
+        .any(|body| body.contains(declaration))
 }
 
 #[test]
@@ -102,9 +58,11 @@ fn a_chart_tip_jumps_to_its_point() {
 
 #[test]
 fn a_fold_caret_turns_at_once() {
-    assert!(stills(
-        COMPONENTS,
-        ".collapse-caret-glyph",
-        "transition: none;"
-    ));
+    assert!(stills(COMPONENTS, ".fold-caret", "transition: none;"));
+}
+
+#[test]
+fn a_group_heading_and_a_list_row_change_at_once() {
+    assert!(stills(COMPONENTS, ".group-toggle", "transition: none;"));
+    assert!(stills(COMPONENTS, ".list-row", "transition: none;"));
 }

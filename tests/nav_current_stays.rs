@@ -7,59 +7,23 @@ const SHEETS: [(&str, &str); 4] = [
     ("site.css", include_str!("../assets/site.css")),
 ];
 
-/// `css` without its comments.
-fn uncommented(css: &str) -> String {
-    let mut out = String::with_capacity(css.len());
-    let mut rest = css;
-    while let Some(start) = rest.find("/*") {
-        let (before, after) = rest.split_at(start);
-        out.push_str(before);
-        let end = after
-            .find("*/")
-            .map_or(after.len(), |e| e.saturating_add(2));
-        rest = after.split_at(end).1;
-    }
-    out.push_str(rest);
-    out
-}
+#[path = "support/css.rs"]
+mod css;
 
-/// Every innermost rule in `css`, as (selector, declarations), whitespace collapsed.
-fn rules(css: &str) -> Vec<(String, String)> {
-    let mut found = Vec::new();
-    let mut text = String::new();
-    let mut head = String::new();
-    for ch in uncommented(css).chars() {
-        match ch {
-            '{' => {
-                head = text.split_whitespace().collect::<Vec<_>>().join(" ");
-                text.clear();
-            }
-            '}' => {
-                found.push((
-                    head.clone(),
-                    text.split_whitespace().collect::<Vec<_>>().join(" "),
-                ));
-                text.clear();
-            }
-            ';' if head.is_empty() => text.clear(),
-            _ => text.push(ch),
-        }
-    }
-    found
-}
+use css::{bodies, rules};
 
 /// The declarations of the rule whose selector is exactly `selector` in components.css.
 fn body(selector: &str) -> String {
-    rules(SHEETS[0].1)
+    bodies(SHEETS[0].1, selector, "")
         .into_iter()
-        .find(|(head, _)| head == selector)
-        .map_or_else(String::new, |(_, body)| body)
+        .next()
+        .unwrap_or_default()
 }
 
 #[test]
 fn no_sheet_hides_the_current_item() {
     for (name, css) in SHEETS {
-        for (head, decls) in rules(css) {
+        for (head, decls, _) in rules(css) {
             let marks_current = [
                 ".active",
                 "aria-current",

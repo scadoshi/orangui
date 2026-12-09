@@ -38,18 +38,20 @@ pub enum HeadingLevel {
 }
 
 /// A fold group's head: a heading sized to its content holding one toggle
-/// (the [`FoldCaret`], `children` as the title, then `count` muted), on the
-/// page color with no fill until a mouse is over it. A click, Enter or Space
-/// on the toggle calls `on_toggle`; `open` sets its `aria-expanded`. The
-/// `accessory` (a price, a button) follows the heading as its own blocks.
-/// `class` adds the host's classes after `group-head`.
+/// button (the [`FoldCaret`], `children` as the title, then `count` muted),
+/// on the page color with no fill until a mouse is over it. The button calls
+/// `on_toggle`; `open` sets its `aria-expanded`. The `trailing` blocks (a
+/// price, a button) follow the heading. `class` adds the host's classes
+/// after `group-head`. For a list group whose host holds the fold state; a
+/// section a [`crate::CollapseSet`] owns, toggled from its whole row, is a
+/// [`crate::CollapseHeader`].
 #[component]
 pub fn GroupHeading(
     open: bool,
     on_toggle: EventHandler<()>,
     #[props(default)] count: Option<String>,
     #[props(default)] level: HeadingLevel,
-    #[props(default)] accessory: Option<Element>,
+    #[props(default)] trailing: Option<Element>,
     #[props(default)] class: Option<String>,
     children: Element,
 ) -> Element {
@@ -58,18 +60,11 @@ pub fn GroupHeading(
         None => "group-head".to_owned(),
     };
     let toggle = rsx! {
-        span {
+        button {
+            r#type: "button",
             class: "group-toggle",
-            role: "button",
-            tabindex: "0",
             "aria-expanded": "{open}",
             onclick: move |_| on_toggle(()),
-            onkeydown: move |evt: KeyboardEvent| {
-                if evt.key() == Key::Enter || evt.key() == Key::Character(" ".into()) {
-                    evt.prevent_default();
-                    on_toggle(());
-                }
-            },
             FoldCaret {}
             {children}
             if let Some(count) = count {
@@ -79,13 +74,16 @@ pub fn GroupHeading(
     };
     rsx! {
         div { class,
-            if level == HeadingLevel::H3 {
-                h3 { class: "group-heading", {toggle} }
-            } else {
-                h2 { class: "group-heading", {toggle} }
+            match level {
+                HeadingLevel::H2 => rsx! {
+                    h2 { class: "group-heading", {toggle} }
+                },
+                HeadingLevel::H3 => rsx! {
+                    h3 { class: "group-heading", {toggle} }
+                },
             }
-            if let Some(accessory) = accessory {
-                div { class: "group-accessory", {accessory} }
+            if let Some(trailing) = trailing {
+                div { class: "group-trailing", {trailing} }
             }
         }
     }

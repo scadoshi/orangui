@@ -18,7 +18,7 @@ fn body<'css>(css: &'css str, selector: &str) -> Option<&'css str> {
 fn the_caret_draws_the_back_chevron() {
     assert!(
         GOLDEN.contains(&format!(
-            "<svg class=\"collapse-caret-glyph\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\" aria-hidden=\"true\"><path d=\"{CHEVRON_LEFT}\"></path></svg>"
+            "<svg class=\"fold-caret\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\" aria-hidden=\"true\"><path d=\"{CHEVRON_LEFT}\"></path></svg>"
         )),
         "{GOLDEN}"
     );
@@ -26,7 +26,7 @@ fn the_caret_draws_the_back_chevron() {
 
 #[test]
 fn the_chevron_is_stroked_round_at_the_back_carets_weight() {
-    let glyph = body(COMPONENTS, ".collapse-caret-glyph").expect("the glyph's rule");
+    let glyph = body(COMPONENTS, ".fold-caret").expect("the glyph's rule");
     for part in [
         "width: 1.125rem;",
         "height: 1.125rem;",
@@ -42,12 +42,9 @@ fn the_chevron_is_stroked_round_at_the_back_carets_weight() {
 
 #[test]
 fn the_chevron_points_right_while_shut_and_down_while_open() {
-    let shut = body(COMPONENTS, ".collapse-caret-glyph").expect("the glyph's rule");
+    let shut = body(COMPONENTS, ".fold-caret").expect("the glyph's rule");
     assert!(shut.contains("transform: rotate(180deg);"), "{shut}");
-    let open = body(
-        COMPONENTS,
-        ".collapse-caret[aria-expanded=\"true\"] .collapse-caret-glyph",
-    )
-    .expect("the open glyph's rule");
+    let open =
+        body(COMPONENTS, "[aria-expanded=\"true\"] .fold-caret").expect("the open glyph's rule");
     assert!(open.contains("transform: rotate(270deg);"), "{open}");
 }
