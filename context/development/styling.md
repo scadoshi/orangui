@@ -65,6 +65,15 @@ A theme is a `.theme-{name}-dark` block and a `.theme-{name}-light` block in `as
 - Five mana colors, `--mana-white`, `--mana-blue`, `--mana-black`, `--mana-red` and `--mana-green`, for zwipe's mana pips (the named exception in `CLAUDE.md`). Each comes from the theme: a color already in its block, or one from the upstream palette it is named after, never an invented one; the colorblind themes stay inside their own block. Stand-ins stay in the theme: blue may be a teal or aqua, black a dark gray, purple or blue-black, red an orange, green an olive, white a cream or pale yellow. On a light theme white may be the background (zwipe outlines the pip); on a dark theme black takes a border or muted gray rather than the background. The five should sit about 8 apart in OKLab; achromatopsia uses five gray steps. A `/* mana: ... */` comment above them names any pick that is not obvious.
 - Three more are derived from them at the end of the sheet, on whichever element carries the theme class: `--bg-sink` (the background under the panels, darkened on a dark theme and lifted toward white on a light one), and `--grid-line` and `--grid-size` (the grid drawn on the sink).
 
+## Host variables
+
+A host tunes these from its own sheet, on `:root` or any element around the component:
+
+- `--dock-button-size`: the dock's buttons, and how far toasts clear them (2.4rem).
+- `--heat-color`: the color a heatmap's cells fill toward (`--accent-primary`). Point it at a theme variable so it follows the theme.
+- `--heat-pitch`: a unitless pixel count from one heatmap cell to the next (13). `.heat-scroll` turns it into `--heat-scale`, which the grid, the axis and the ghost multiply their pixel sizes by, so a cell stays 11/13 of the pitch. It is unitless because dividing one CSS length by another does not work on iOS WebKit.
+- `.theme-thumb`: the box a `ThemeSheet` row's `thumb` renders into, carrying the row's theme class so the preview draws in that theme. The kit only lines it up at the row's right edge; the host sizes what it draws.
+
 ## The gates
 
 - `tests/themes_palette.rs`: every theme block carries `--palette-1` to `--palette-6`, `--color-money` and `--color-stat`, each slot reads on the block's `--bg-primary` at 3:1 or better, and `--color-stat` follows its rule above. Pairs closer than 15 in OKLab are printed, never failed, since published colors stay as published. The accessibility themes are the exception: their six are built, so every pair must stay 8 apart under the deficiency they are built for.
