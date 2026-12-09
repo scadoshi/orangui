@@ -1,4 +1,4 @@
-//! House rules, No bottom sheets and Motion: every sheet is a drawer at every width, inset along the right edge and pulled right, from its body as well as its handle, with its main action at its bottom, inside it; sheets and their dim open over 240ms on the chip curve and close in 180ms.
+//! House rules, No bottom sheets and Motion: every sheet is a drawer at every width, inset along the right edge (or the left, where the host sets its side) and pulled toward it, from its body as well as its handle, with its main action at its bottom, inside it; sheets and their dim open over 240ms on the chip curve and close in 180ms.
 
 const COMPONENTS: &str = include_str!("../assets/components.css");
 const BOTTOM_SHEET: &str = include_str!("../src/bottom_sheet.rs");
@@ -47,10 +47,14 @@ fn every_sheet_floats_inset_on_the_right_at_every_width() {
 }
 
 #[test]
-fn every_form_pulls_right_from_its_handle_header_and_body() {
-    assert!(BOTTOM_SHEET.contains("use_sheet_drag_toward(open.into(), dismiss, Pull::Right)"));
-    assert!(BOTTOM_SHEET.contains("SheetHandle { toward: Pull::Right, drag }"));
-    assert!(BOTTOM_SHEET.contains("\"bottom-sheet show sheet-pulls sheet-pulls-side{pulled}\""));
+fn every_form_pulls_toward_its_side_from_its_handle_header_and_body() {
+    assert!(
+        BOTTOM_SHEET.contains("use_sheet_drag_toward(open.into(), dismiss, side).toward(side)")
+    );
+    assert!(BOTTOM_SHEET.contains("SheetHandle { toward: side, drag }"));
+    assert!(BOTTOM_SHEET.contains(
+        "\"bottom-sheet{side_class} show sheet-pulls sheet-pulls-side{swap_class}{pulled}\""
+    ));
 }
 
 #[test]

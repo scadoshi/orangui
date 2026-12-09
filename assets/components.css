@@ -1488,9 +1488,10 @@ a.nav-dropdown-item.active:visited {
 /* ---- Sheet (orangui::BottomSheet) ----
    Shared by the apps and the sites: the sites' ThemePicker opens one. Every
    sheet is a drawer at every width (house rules, No bottom sheets): an inset
-   panel floating along the right edge, never touching the window's edges,
-   a sliver of page beside it on a phone, sliding in from the right and
-   pulled right to close. A sheet on an overlay stack draws at its place there
+   panel floating along the right edge, or the left one with `drawer-left`
+   (BottomSheet's `side`), never touching the window's edges, a sliver of
+   page beside it on a phone, sliding in from its edge and pulled toward it
+   to close. A sheet on an overlay stack draws at its place there
    (`--overlay-z`, the backdrop's; the sheet one above), so the one opened
    last is on top; with no stack, as on a site, every sheet is 200/201. */
 
@@ -1673,6 +1674,27 @@ html:has(.bottom-sheet.show) body,
 
 .bottom-sheet.drawer-left.show {
     transform: none;
+}
+
+/* A shown sheet whose side changed (`drawer-swap`) slides in from its new edge on the open's motion, each side's own animation so every change replays it. A pull's transform outranks it. */
+.bottom-sheet.show.drawer-swap {
+    animation: drawer-swap-right 240ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.bottom-sheet.drawer-left.show.drawer-swap {
+    animation-name: drawer-swap-left;
+}
+
+@keyframes drawer-swap-right {
+    from {
+        transform: translateX(calc(100% + var(--space-4)));
+    }
+}
+
+@keyframes drawer-swap-left {
+    from {
+        transform: translateX(calc(-100% - var(--space-4)));
+    }
 }
 
 /* A sheet pulled sideways from anywhere on its body leaves vertical moves
@@ -1916,6 +1938,11 @@ html:has(.bottom-sheet.show) body,
     .bottom-sheet,
     .bottom-sheet.show {
         transition: none;
+    }
+
+    .bottom-sheet.show.drawer-swap,
+    .bottom-sheet.drawer-left.show.drawer-swap {
+        animation: none;
     }
 }
 
