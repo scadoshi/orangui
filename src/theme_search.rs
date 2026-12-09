@@ -78,7 +78,6 @@ pub(crate) fn ThemeSearch(mut query: Signal<String>, on_enter: EventHandler<()>)
                     r#type: "text",
                     role: "searchbox",
                     enterkeyhint: "search",
-                    placeholder: "Search themes",
                     "aria-label": "Search themes",
                     autocomplete: "off",
                     spellcheck: "false",
