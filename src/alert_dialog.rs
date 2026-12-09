@@ -691,6 +691,7 @@ if (!window.__oranguiHint) {
     let at = 0;
     let lit = null;
     let queued = false;
+    let floor = 8;
     const margin = 8;
     document.addEventListener('click', (e) => {
         const hit = e.target.closest && e.target.closest('.info-button, .page-header-corner, [data-hint-anchor]');
@@ -698,15 +699,16 @@ if (!window.__oranguiHint) {
     }, true);
     const open = () => document.querySelector('.hint-popover[data-state="open"]');
     // Below the ? when the card fits there, above it when it fits there, else as low as the
-    // window lets it sit whole; across, from the ?'s left edge, kept inside the window.
+    // window lets it sit whole, never higher than the floor under the status bar and the
+    // header; across, from the ?'s left edge, kept inside the window.
     const put = (pop, from) => {
         const box = from.getBoundingClientRect();
         const h = pop.offsetHeight;
         const x = Math.max(margin, Math.min(box.left, innerWidth - pop.offsetWidth - margin));
-        let y = box.bottom + margin;
+        let y = Math.max(floor, box.bottom + margin);
         if (y + h > innerHeight - margin) {
             const above = box.top - margin - h;
-            y = above >= margin ? above : Math.max(margin, innerHeight - h - margin);
+            y = above >= floor ? above : Math.max(floor, innerHeight - h - margin);
         }
         pop.style.setProperty('--hint-x', `${x}px`);
         pop.style.setProperty('--hint-y', `${y}px`);
@@ -733,6 +735,8 @@ if (!window.__oranguiHint) {
                 pop.classList.remove('hint-anchored');
                 pop.style.removeProperty('--hint-x');
                 pop.style.removeProperty('--hint-y');
+                // The default spot sits a step under the floor (dialog.css's --hint-floor).
+                floor = pop.offsetTop - margin;
                 if (lit) lit.classList.remove('hint-lit');
                 lit = null;
                 const from = anchor && anchor.isConnected && performance.now() - at < 1000 ? anchor : null;
