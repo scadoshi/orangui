@@ -165,3 +165,11 @@ fn a_hint_footer_keeps_its_own_hover_because_the_confirm_s_states_stay_in_its_ro
 fn the_escape_button_never_shows() {
     assert!(rule(".alert-dialog-escape").contains("display: none;"));
 }
+
+#[test]
+fn a_dialog_s_paragraphs_sit_a_small_gap_apart() {
+    assert!(rule(":where(.alert-dialog-description > p)").contains("margin: 0;"));
+    assert!(
+        rule(":where(.alert-dialog-description > p + p)").contains("margin-top: var(--space-2);")
+    );
+}

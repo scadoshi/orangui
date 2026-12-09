@@ -125,6 +125,16 @@
     font-weight: 400;
 }
 
+/* Paragraphs in a dialog's body sit a small gap apart, whatever a host's
+   reset does to their margins. */
+:where(.alert-dialog-description > p) {
+    margin: 0;
+}
+
+:where(.alert-dialog-description > p + p) {
+    margin-top: var(--space-2);
+}
+
 /* A field in a dialog's body sits a line below the text above it. */
 .alert-dialog-description > .input,
 .alert-dialog-description > .password-input-wrapper {
