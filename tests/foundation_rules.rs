@@ -56,6 +56,12 @@ fn masked_class(class: &str) -> bool {
 }
 
 #[test]
+fn the_ios_mask_takes_a_dialog_link_drawn_as_a_button() {
+    let (selector, _) = mask();
+    assert!(selector.contains("a.alert-dialog-cancel"), "{selector}");
+}
+
+#[test]
 fn the_ios_mask_takes_chips_but_never_a_row_of_them() {
     for chip in [
         "chip",

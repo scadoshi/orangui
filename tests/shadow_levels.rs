@@ -157,6 +157,18 @@ fn the_float_shadow_is_a_contact_shadow_a_halo_and_a_deep_drop() {
 }
 
 #[test]
+fn the_float_shadow_takes_the_house_values_exactly() {
+    assert_eq!(
+        token(block(DARK_BLOCK), "--shadow-md"),
+        "0 1px 3px rgb(0 0 0 / 0.4), 0 0 18px rgb(0 0 0 / 0.42), 0 12px 30px -4px rgb(0 0 0 / 0.65)"
+    );
+    assert_eq!(
+        token(block(LIGHT_BLOCK), "--shadow-md"),
+        "0 1px 3px rgb(0 0 0 / 0.16), 0 0 18px rgb(0 0 0 / 0.12), 0 12px 30px -4px rgb(0 0 0 / 0.26)"
+    );
+}
+
+#[test]
 fn a_light_theme_s_shadows_are_fainter_layer_for_layer() {
     let dark = scale(block(DARK_BLOCK));
     let light = scale(block(LIGHT_BLOCK));
