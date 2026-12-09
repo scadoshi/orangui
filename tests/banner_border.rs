@@ -1,5 +1,5 @@
-//! A banner floats over the page in the toasts' corner, so it takes the strong border that
-//! panels and toasts take, `--border-primary`.
+//! A banner floats over the page in the toasts' corner, so it reads as floating chrome as a toast
+//! does: a filled block with no outline.
 
 const COMPONENTS: &str = include_str!("../assets/components.css");
 const TOAST: &str = include_str!("../assets/toast.css");
@@ -17,14 +17,18 @@ fn rule<'css>(sheet: &'css str, selector: &str) -> &'css str {
 }
 
 #[test]
-fn a_banner_takes_the_toast_s_strong_border() {
-    let strong = "border: 1px solid var(--border-primary);";
-    assert!(
-        rule(TOAST, ".toast-container [role=\"alertdialog\"]").contains(strong),
-        "a toast's border is the strong one"
-    );
-    assert!(
-        rule(COMPONENTS, ".banner").contains(strong),
-        "a banner's border matches a toast's"
-    );
+fn a_banner_and_a_toast_are_filled_with_no_outline() {
+    for (name, body) in [
+        (
+            "toast",
+            rule(TOAST, ".toast-container [role=\"alertdialog\"]"),
+        ),
+        ("banner", rule(COMPONENTS, ".banner")),
+    ] {
+        assert!(
+            !body.contains("border:"),
+            "a {name} has no outline: {body:?}"
+        );
+        assert!(body.contains("background:"), "a {name} is filled: {body:?}");
+    }
 }

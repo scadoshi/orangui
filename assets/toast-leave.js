@@ -1,8 +1,7 @@
 // A toast leaving drifts up a little from where it sat and fades out, like a puff of smoke, by
 // transform and opacity alone; under reduced motion it only fades. The toast library takes a
 // toast's element out of the page outright, with no closing state, so this keeps each shown
-// toast's last box and, as one goes, fades a copy of it from there. A timed toast that already
-// faded by its own keyframes is let go without one.
+// toast's last box and, as one goes, fades a copy of it from there.
 //
 // The copy keeps the leaving toast's place in the stack's order for its whole leave: it sits
 // beside the live toasts' container, in the same stacking context, so an app shell that isolates
@@ -13,17 +12,14 @@
     window.__oranguiToastLeave = true;
     const seen = new Map();
     let frame = 0;
-    // Each shown toast's box and whether it has already faded out, every frame while any is up:
-    // only the box it last had is left to fade from once the library removes it.
+    // Each shown toast's box, every frame while any is up: only the box it last had is left to
+    // fade from once the library removes it.
     const measure = () => {
         const items = [...document.querySelectorAll('.toast-container:not(.toast-ghost) li')];
         items.forEach((li) => {
             const toast = li.querySelector('[role="alertdialog"]');
             if (!toast) return;
-            const box = toast.getBoundingClientRect();
-            const style = getComputedStyle(toast);
-            const gone = style.animationName.startsWith('toast-life') && Number(style.opacity) <= 0.02;
-            seen.set(li, { box, gone });
+            seen.set(li, toast.getBoundingClientRect());
         });
         frame = items.length ? requestAnimationFrame(measure) : 0;
     };
@@ -38,10 +34,9 @@
         return false;
     };
     const fade = (li, container, front) => {
-        const last = seen.get(li);
+        const box = seen.get(li);
         seen.delete(li);
-        if (!last || last.gone || !container || !container.parentNode) return;
-        const { box } = last;
+        if (!box || !container || !container.parentNode) return;
         const holder = document.createElement('div');
         holder.className = 'toast-container toast-ghost';
         holder.setAttribute('aria-hidden', 'true');

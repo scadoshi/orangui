@@ -213,10 +213,6 @@ fn containers_take_the_panel_radius_and_padding() {
         value(&toast, "border-radius").as_deref(),
         Some("var(--panel-radius)")
     );
-    assert_eq!(
-        value(&toast, "padding").as_deref(),
-        Some("var(--panel-pad)")
-    );
 }
 
 #[test]

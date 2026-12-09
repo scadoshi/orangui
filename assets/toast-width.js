@@ -1,6 +1,5 @@
-// The collapsed stack takes the newest toast's width, so a toast arriving or leaving changes
-// every toast's width at once, and tapping the stack open lets each one hug its own message.
-// This eases each toast from the width it had to the one it now takes instead of jumping there.
+// A toast hugs its message, so a keyed toast's new text changes its width. This eases each toast
+// from the width it had to the one it now takes instead of jumping there.
 // Widths are layout widths (offsetWidth), so the arrival's scale never reads as a change.
 (() => {
     if (window.__oranguiToastWidth) return;

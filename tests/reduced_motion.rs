@@ -1,6 +1,6 @@
 //! Under `prefers-reduced-motion: reduce`, the kit's moving parts hold still: the action dock
 //! rides the keyboard without easing, a banner rises in and leaves without sliding or folding,
-//! the toast stack expands and collapses at once, a field's clear button shows without the field
+//! a toast is simply there with no rise, a field's clear button shows without the field
 //! giving up its width over time, and a chart tip jumps to its point. A banner's leave still
 //! runs, for 1ms, because the banner leaves the page when it ends.
 
@@ -82,16 +82,11 @@ fn a_banner_rises_in_and_leaves_without_sliding_or_folding() {
 }
 
 #[test]
-fn the_toast_stack_expands_and_collapses_at_once() {
+fn a_toast_is_simply_there() {
     assert!(stills(
         TOAST,
-        ".toast-container.animating li",
-        "transition: none;"
-    ));
-    assert!(stills(
-        TOAST,
-        ".toast-container.animating ol",
-        "transition: none;"
+        ".toast-container [role=\"alertdialog\"]",
+        "animation: none;"
     ));
 }
 

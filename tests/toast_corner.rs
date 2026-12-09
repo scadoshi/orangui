@@ -2,10 +2,10 @@
 //! bottom-right one: as far from the screen's side edge as from its bottom edge, measured from
 //! the physical edges, on a phone with a home indicator and on the web alike. One gap,
 //! `--corner-gap`, places all three, so they sit on the same 45 degree line from their corners.
-//! A toast is a container, so it rounds at the panel radius with the panel padding inside.
+//! A screen's dock lifts the toasts clear of its buttons. A toast rounds at the panel radius.
 //!
-//! A toast rises in from below the bottom edge and drops back below it as it leaves, moving by
-//! translate only. Stacked, the older toasts line up behind the newest, which stays in front.
+//! A toast rises in from below the bottom edge by translate only, and drifts up as it fades when
+//! it leaves. Toasts stack in a column, a gap apart, none over another.
 
 #![expect(
     clippy::float_arithmetic,
@@ -62,6 +62,7 @@ fn px(expr: &str, bottom_inset: f64) -> f64 {
     let resolved = expr
         .replace("var(--corner-gap)", gap)
         .replace("var(--keyboard-inset, 0px)", "0px")
+        .replace("var(--toast-dock-clear)", "0px")
         .replace("var(--space-2)", "0.5rem")
         .replace(
             "env(safe-area-inset-bottom, 0px)",
@@ -103,7 +104,18 @@ fn one_corner_gap_from_the_home_indicator_places_the_dock_the_toasts_and_the_ban
         value(rule(COMPONENTS, ".action-dock"), "--dock-gap"),
         Some("var(--corner-gap)")
     );
-    for (css, selector) in [(TOAST, ".toast-container"), (COMPONENTS, ".banner-stack")] {
+    for (css, selector, bottom) in [
+        (
+            TOAST,
+            ".toast-container",
+            "calc(var(--corner-gap) + var(--toast-dock-clear) + var(--keyboard-inset, 0px))",
+        ),
+        (
+            COMPONENTS,
+            ".banner-stack",
+            "calc(var(--corner-gap) + var(--keyboard-inset, 0px))",
+        ),
+    ] {
         let stack = rule(css, selector);
         assert_eq!(
             value(stack, "left"),
@@ -112,7 +124,7 @@ fn one_corner_gap_from_the_home_indicator_places_the_dock_the_toasts_and_the_ban
         );
         assert_eq!(
             value(stack, "bottom"),
-            Some("calc(var(--corner-gap) + var(--keyboard-inset, 0px))"),
+            Some(bottom),
             "{selector}: rides the keyboard, as the dock does"
         );
         assert_eq!(
@@ -121,6 +133,21 @@ fn one_corner_gap_from_the_home_indicator_places_the_dock_the_toasts_and_the_ban
             "nothing anchors {selector} to the top"
         );
     }
+}
+
+#[test]
+fn a_screen_s_dock_lifts_the_toasts_clear_of_its_buttons() {
+    assert_eq!(
+        value(rule(TOAST, ":root"), "--toast-dock-clear"),
+        Some("0px")
+    );
+    let lifted = rule(TOAST, ":root:has(.action-dock:not(.sheet-dock))");
+    let clear = value(lifted, "--toast-dock-clear").unwrap_or_default();
+    let button = value(rule(COMPONENTS, ":where(.action-dock-btn)"), "height").unwrap_or_default();
+    assert!(
+        clear.contains(button),
+        "the dock button's height and a gap: {clear}"
+    );
 }
 
 #[test]
@@ -145,17 +172,49 @@ fn the_toast_s_side_and_bottom_gaps_match_with_and_without_a_home_indicator() {
 }
 
 #[test]
-fn the_toast_takes_the_panel_corner_and_the_close_button_nests_inside_it() {
+fn the_toast_takes_the_panel_corner_and_a_plain_close() {
     let toast = rule(TOAST, ".toast-container [role=\"alertdialog\"]");
     assert_eq!(value(toast, "border-radius"), Some("var(--panel-radius)"));
-    assert_eq!(value(toast, "padding"), Some("var(--panel-pad)"));
-    // The × sits var(--space-2) in from the toast's edge: its padding less its negative margin.
+    let close = rule(TOAST, ".toast-container [role=\"alertdialog\"] button");
+    assert_eq!(value(close, "background"), Some("transparent"), "no fill");
+    assert_eq!(value(close, "border"), Some("none"), "no square");
+}
+
+#[test]
+fn toasts_stack_in_a_column_none_over_another() {
+    let list = rule(TOAST, ".toast-container ol");
     assert_eq!(
-        value(
-            rule(TOAST, ".toast-container [role=\"alertdialog\"] button"),
-            "border-radius"
-        ),
-        Some("max(0.15rem, calc(var(--panel-radius) - 1px - var(--space-2)))")
+        value(list, "flex-direction"),
+        Some("column-reverse"),
+        "the newest at the bottom"
+    );
+    assert_eq!(value(list, "gap"), Some("var(--space-2)"));
+    assert!(
+        !TOAST.contains("margin-bottom: -"),
+        "no toast pulled over another"
+    );
+    assert_eq!(
+        value(rule(TOAST, ".toast-container"), "max-width"),
+        Some("min(28rem, calc(100vw - 2 * var(--corner-gap)))")
+    );
+}
+
+#[test]
+fn a_toast_s_life_pauses_while_the_pointer_rests_on_it() {
+    let clock = rule(TOAST, ".toast-clock");
+    assert_eq!(
+        value(clock, "animation"),
+        Some("toast-clock var(--toast-life) linear forwards")
+    );
+    assert!(TOAST.contains(
+        ".toast-container li:hover .toast-clock {\n        animation-play-state: paused;"
+    ));
+    assert!(TOAST.contains(
+        ".toast-container li:focus-within .toast-clock {\n    animation-play-state: paused;"
+    ));
+    assert!(
+        TOAST_STACK.contains("onanimationend: move |_| close(on_close)"),
+        "the clock's end closes the toast"
     );
 }
 
@@ -172,45 +231,6 @@ fn a_toast_rises_from_below_the_bottom_edge_by_translate_alone() {
 
 /// Where a leaving toast drifts to as it fades: a little way up from its spot.
 const DRIFT: &str = "translateY(-0.75rem)";
-
-/// The same drift as the timed keyframes write it.
-const DRIFT_TRANSLATE: &str = "0 -0.75rem";
-
-#[test]
-fn a_timed_toast_rises_from_below_and_leaves_drifting_up_as_it_fades() {
-    for (name, held) in [("toast-life-3000", "92%"), ("toast-life-5000", "95%")] {
-        assert_eq!(
-            value(keyframe(TOAST, name, "0%"), "translate"),
-            Some(BELOW_THE_EDGE),
-            "{name} rises from below"
-        );
-        let up = keyframe(TOAST, name, held);
-        assert_eq!(value(up, "translate"), Some("0"), "{name} {held}");
-        assert_eq!(value(up, "opacity"), Some("1"), "{name} {held}");
-        let gone = keyframe(TOAST, name, "100%");
-        assert_eq!(
-            value(gone, "translate"),
-            Some(DRIFT_TRANSLATE),
-            "{name} drifts up"
-        );
-        assert_eq!(value(gone, "opacity"), Some("0"), "{name} fades out");
-    }
-}
-
-#[test]
-fn under_reduced_motion_a_timed_toast_only_fades_out() {
-    for (name, held) in [("toast-still-3000", "92%"), ("toast-still-5000", "95%")] {
-        assert_eq!(
-            value(keyframe(TOAST, name, held), "opacity"),
-            Some("1"),
-            "{name}"
-        );
-        let gone = keyframe(TOAST, name, "100%");
-        assert_eq!(value(gone, "opacity"), Some("0"), "{name}");
-        assert_eq!(value(gone, "transform"), None, "{name} never moves");
-        assert_eq!(value(gone, "translate"), None, "{name} never moves");
-    }
-}
 
 #[test]
 fn a_toast_that_leaves_drifts_up_and_fades_out() {
@@ -229,47 +249,13 @@ fn a_toast_that_leaves_drifts_up_and_fades_out() {
         "it no longer falls below the edge: {js}"
     );
     assert!(
-        js.contains("animationName.startsWith('toast-life')"),
-        "a timed toast that already faded by its own keyframes is not faded again: {js}"
-    );
-    assert!(
         TOAST_STACK.contains("document::eval(crate::TOAST_LEAVE_JS)"),
         "ToastStack installs it"
     );
 }
 
 #[test]
-fn stacked_toasts_line_up_behind_the_newest_which_stays_in_front() {
-    // Collapsed, an older toast adds nothing to the stack's width and takes the newest's.
-    let older = rule(
-        TOAST,
-        ".toast-container:not(.expanded) li:not(:first-child)",
-    );
-    assert_eq!(value(older, "width"), Some("0"));
-    assert_eq!(value(older, "min-width"), Some("100%"));
-    let stretched = rule(
-        TOAST,
-        ".toast-container:not(.expanded) li:not(:first-child) [role=\"alertdialog\"]",
-    );
-    assert_eq!(value(stretched, "width"), Some("100%"));
-    // The library renders the newest first, and the first paints over the rest.
-    let z = |n: u8| {
-        value(
-            rule(TOAST, &format!(".toast-container li:nth-child({n})")),
-            "z-index",
-        )
-        .and_then(|v| v.parse::<u8>().ok())
-        .unwrap_or(0)
-    };
-    assert!(z(1) > z(2) && z(2) > z(3), "the newest is in front");
-    assert!(
-        orangui::TOAST_LEAVE_JS.contains("front ? '10000' : '9998'"),
-        "a leaving newest fades in front of the rest, an older one behind them"
-    );
-}
-
-#[test]
-fn a_width_change_eases_and_older_toasts_keep_to_one_line() {
+fn a_width_change_eases_holding_a_one_line_message_to_one_line() {
     let js = orangui::TOAST_WIDTH_JS;
     assert!(js.contains("toast.animate([{ width:"), "{js}");
     assert!(
@@ -285,9 +271,9 @@ fn a_width_change_eases_and_older_toasts_keep_to_one_line() {
         "ToastStack installs it"
     );
     let older = TOAST
-        .split(".toast-container:not(.expanded) li:not(:first-child) [id$=\"-label\"],")
+        .split(".toast-container .toast-easing [id$=\"-label\"],")
         .nth(1)
-        .expect("older toasts' label rule");
+        .expect("an easing toast's label rule");
     let rule = older.split('}').next().expect("rule ends");
     assert!(rule.contains("white-space: nowrap"), "{rule}");
     assert!(rule.contains("text-overflow: ellipsis"), "{rule}");

@@ -166,7 +166,7 @@ pub use orangui_core::theme::{
 };
 #[doc(inline)]
 pub use orangui_core::toast::{
-    CARRY_MARK as TOAST_CARRY_MARK, LONG as TOAST_LONG, NORMAL as TOAST_NORMAL,
+    CARRY_MARK as TOAST_CARRY_MARK, LIFE as TOAST_LIFE, LONG as TOAST_LONG, NORMAL as TOAST_NORMAL,
     QUICK as TOAST_QUICK, carry_title,
 };
 pub use os_back::{fill_window, use_os_back};

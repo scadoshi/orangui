@@ -7,13 +7,13 @@
 //! long in one app as another. Nothing but `std::time::Duration` is involved,
 //! so this costs consumers no dependency.
 //!
-//! **If a host's stylesheet drives the toast lifecycle, these are load-bearing.**
-//! With the shared `toast.css` the library removes the toast and a band can
-//! change here alone. A host whose own sheet animates the whole life keyed on
-//! `data-type` has to change there too, or a toast fades out while it is
-//! still up, or sits invisible waiting its turn.
+//! A toast that names no band stays [`LIFE`], long enough to read whatever it
+//! says, since toasts are kept for what nothing on screen can say.
 
 use std::time::Duration;
+
+/// A toast's life when its call names no band.
+pub const LIFE: Duration = Duration::from_secs(10);
 
 /// Routine confirmations: saved, copied, added.
 pub const QUICK: Duration = Duration::from_secs(3);
