@@ -11,6 +11,11 @@
    The space between stacked panels on every screen of every app and site.
    The entrance curve and length an opening surface shares: a soft ease-out
    that starts quick and settles. */
+:where(:root) {
+    /* The words' face for a host that reads var(--font-ui) with no face class set. */
+    --font-ui: "JetBrains Mono", monospace;
+}
+
 :root {
     --space-1: 0.25rem;
     --space-2: 0.5rem;
@@ -1545,8 +1550,8 @@ a.nav-dropdown-item.active:visited {
 .bottom-sheet {
     position: fixed;
     top: calc(env(safe-area-inset-top, 0px) + var(--space-3));
-    bottom: calc(env(safe-area-inset-bottom, 0px) + var(--space-4));
-    right: calc(env(safe-area-inset-right, 0px) + var(--space-4));
+    bottom: calc(env(safe-area-inset-bottom, 0px) + var(--space-3));
+    right: calc(env(safe-area-inset-right, 0px) + var(--space-3));
     background: var(--bg-primary);
     /* Floating chrome lifts by its shadow alone, with no outline. */
     border: 0;
@@ -1689,7 +1694,7 @@ html:has(.bottom-sheet.show) body,
 /* A sheet along the left edge (`drawer-left`): the same inset from the
    left, sliding in from the left and pulled left. */
 .bottom-sheet.drawer-left {
-    left: calc(env(safe-area-inset-left, 0px) + var(--space-4));
+    left: calc(env(safe-area-inset-left, 0px) + var(--space-3));
     right: auto;
     transform: translateX(calc(-100% - var(--space-4)));
 }
@@ -1739,21 +1744,26 @@ html:has(.bottom-sheet.show) body,
     transition: none;
 }
 
-/* A drawer's action row sits inside the drawer's padding at its sides and foot, with no rule above it and no strip under it: a button's own bottom margin goes. */
+/* A drawer's action row sits inside the drawer's padding at its sides and foot, rising over the keyboard as the docks do, with no rule above it and no strip under it. A button's own bottom margin goes, and a long label wraps inside the row. */
 .bottom-sheet > .action-bar {
     border-top: none;
-    padding: 0 var(--panel-pad) var(--panel-pad);
+    padding: 0 var(--panel-pad) calc(var(--panel-pad) + var(--keyboard-inset, 0px));
 }
 
 .bottom-sheet > .action-bar > * {
     margin-bottom: 0;
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 
 /* One header for every sheet: the title on the left in bold, what the host
    adds and the "?" right after it, a plain × alone at the right end, no
    rule under it. */
 .sheet-header {
-    padding: var(--space-5) var(--space-5) 0;
+    /* The title lines up with the content's left edge. */
+    padding: var(--space-5) var(--panel-pad) 0;
     display: flex;
     justify-content: flex-start;
     align-items: center;
@@ -1946,7 +1956,7 @@ html:has(.bottom-sheet.show) body,
 }
 
 .sheet-form-drawer > .bottom-sheet {
-    bottom: calc(env(safe-area-inset-bottom, 0px) + var(--space-4) + var(--sheet-drawer-floor, 0px));
+    bottom: calc(env(safe-area-inset-bottom, 0px) + var(--space-3) + var(--sheet-drawer-floor, 0px));
 }
 
 @media (min-width: 60rem) {
@@ -1962,6 +1972,17 @@ html:has(.bottom-sheet.show) body,
         right: auto;
     }
 
+    /* Dimmed, the drawer is a task: it runs the window's height over the bar, 12px in. */
+    .sheet-form-drawer > .sheet-backdrop:not(.sheet-dim-phone) + .bottom-sheet {
+        top: var(--space-3);
+        bottom: calc(var(--space-3) + var(--sheet-drawer-floor, 0px));
+        right: var(--space-3);
+    }
+
+    .sheet-form-drawer > .sheet-backdrop:not(.sheet-dim-phone) + .bottom-sheet.drawer-left {
+        left: var(--space-3);
+        right: auto;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1992,6 +2013,12 @@ html:has(.bottom-sheet.show) body,
     transform: translateX(calc(100% + var(--sheet-side-inset)));
 }
 
+.sheet-form-side > .bottom-sheet.drawer-left {
+    left: calc(env(safe-area-inset-left, 0px) + var(--sheet-side-inset));
+    right: auto;
+    transform: translateX(calc(-100% - var(--sheet-side-inset)));
+}
+
 /* Shown, it has no transform at all, so a sheet or dialog that opens from
    inside it (a theme picker's) is fixed to the window, not to the drawer,
    and the drawer's clipping leaves it whole. */
@@ -2003,7 +2030,7 @@ html:has(.bottom-sheet.show) body,
    they outrank the sheet's own; a host sets them on the same
    selector. */
 :where(.sheet-form-side) {
-    --sheet-side-inset: var(--space-4);
+    --sheet-side-inset: var(--space-3);
     --sheet-side-inset-top: var(--space-3);
 }
 

@@ -26,8 +26,8 @@ fn every_sheet_floats_inset_on_the_right_at_every_width() {
     let sheet = rule(COMPONENTS, "\n.bottom-sheet {");
     for want in [
         "top: calc(env(safe-area-inset-top, 0px) + var(--space-3));",
-        "bottom: calc(env(safe-area-inset-bottom, 0px) + var(--space-4));",
-        "right: calc(env(safe-area-inset-right, 0px) + var(--space-4));",
+        "bottom: calc(env(safe-area-inset-bottom, 0px) + var(--space-3));",
+        "right: calc(env(safe-area-inset-right, 0px) + var(--space-3));",
         "border: 0;",
         "border-radius: var(--panel-radius);",
         "transform: translateX(calc(100% + var(--space-4)));",
@@ -104,22 +104,50 @@ fn a_drawer_s_actions_sit_at_its_bottom_inside_it_at_every_width() {
         !bar.contains("position: fixed") && !bar.contains("position: absolute"),
         "{bar}"
     );
-    // Inside the drawer's padding at the sides and foot, with no rule above it and no strip under it.
+    // Inside the drawer's padding at the sides and foot, over the keyboard, with no rule above it
+    // and no strip under it; a long label wraps inside it.
     let row = body(COMPONENTS, ".bottom-sheet > .action-bar");
     assert!(row.contains("border-top: none;"), "{row}");
     assert!(
-        row.contains("padding: 0 var(--panel-pad) var(--panel-pad);"),
+        row.contains(
+            "padding: 0 var(--panel-pad) calc(var(--panel-pad) + var(--keyboard-inset, 0px));"
+        ),
         "{row}"
     );
     let actions = body(COMPONENTS, ".bottom-sheet > .action-bar > *");
-    assert!(actions.contains("margin-bottom: 0;"), "{actions}");
+    for want in [
+        "margin-bottom: 0;",
+        "max-width: 100%;",
+        "white-space: normal;",
+    ] {
+        assert!(actions.contains(want), "{want} in {actions}");
+    }
 }
 
 #[test]
-fn a_drawer_lifts_by_its_shadow_with_no_outline() {
+fn a_drawer_lifts_by_its_shadow_with_no_outline_12px_in() {
     let sheet = body(COMPONENTS, ".bottom-sheet");
     assert!(
         sheet.contains("border: 0;") && sheet.contains("box-shadow: var(--shadow-md);"),
         "{sheet}"
+    );
+    assert!(
+        body(COMPONENTS, ":where(.sheet-form-side)")
+            .contains("--sheet-side-inset: var(--space-3);")
+    );
+    let task = body(
+        COMPONENTS,
+        ".sheet-form-drawer > .sheet-backdrop:not(.sheet-dim-phone) + .bottom-sheet",
+    );
+    for want in ["top: var(--space-3);", "right: var(--space-3);"] {
+        assert!(
+            task.contains(want),
+            "a dimmed drawer runs over the bar, 12px in: {task}"
+        );
+    }
+    let left = body(COMPONENTS, ".sheet-form-side > .bottom-sheet.drawer-left");
+    assert!(
+        left.contains("right: auto;"),
+        "a menu drawer can sit on the left: {left}"
     );
 }

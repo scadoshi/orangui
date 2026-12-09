@@ -55,7 +55,7 @@ fn a_sheet_on_the_left_insets_and_slides_from_the_left() {
         .and_then(|s| s.split('}').next())
         .unwrap_or_default();
     for want in [
-        "left: calc(env(safe-area-inset-left, 0px) + var(--space-4));",
+        "left: calc(env(safe-area-inset-left, 0px) + var(--space-3));",
         "right: auto;",
         "transform: translateX(calc(-100% - var(--space-4)));",
     ] {
