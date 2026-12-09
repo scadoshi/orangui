@@ -2,8 +2,8 @@
 //! label reads at 4.5:1 on its fill in every theme, at rest, under a mouse and pressed, on the page
 //! and on a raised surface. The fills and their steps are read from the stylesheet and the colors
 //! from each theme, so a change to either that loses contrast fails here. A sheet's header leads
-//! with its title and ends on a plain ×; a field's clear is the one outlined button, red and
-//! squared; a label sits left.
+//! with its title and ends on a plain ×; a field's clear is a plain × in a filled squircle as tall
+//! as the field; a label sits left.
 
 #![expect(
     clippy::string_slice,
@@ -264,7 +264,6 @@ fn every_button_and_chip_draws_its_fill_with_no_outline() {
         (".chip", "padding"),
         (".stepper-btn", "padding"),
         (".hint-key", "white-space"),
-        // Not `.input-clear-btn`: the outlined exception, tested on its own below.
     ] {
         let body = rule(COMPONENTS, class, holding);
         assert_eq!(value(body, "background-color"), "var(--fill)", "{class}");
@@ -326,24 +325,49 @@ fn a_sheet_s_close_is_a_plain_x_that_reads_and_reaches_44px() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
-/// The one outlined button, left out of the filled, no-outline rule by name: a field's clear keeps
-/// its squared red look (Scotty, 2026-12-08), so it says "empties this" apart from every gray
-/// action. Its corners are square and the iOS squircle mask leaves it out, so the outline draws
-/// whole; it reaches 44px each way.
+/// A field's clear is a plain × in the neutral button fill, a step deeper under a mouse, with no
+/// outline and not red, in the field's own squircle corner and inside the iOS mask; it stands as tall
+/// as the field and as wide, and reaches 44px each way. Its ink is the text color on the gray, which
+/// [`the_gray_reads_at_every_step_on_every_surface_in_every_theme`] holds at 4.5:1.
 #[test]
-fn a_field_s_clear_is_red_squared_whole_and_reaches_44px() {
+fn a_field_s_clear_is_a_plain_x_in_a_filled_squircle_as_tall_as_the_field() {
     let clear = rule(COMPONENTS, ".input-clear-btn", "font-size");
     assert_eq!(
-        value(clear, "border"),
-        "1px solid var(--ink-color-error, var(--color-error))"
+        value(clear, "background-color"),
+        "color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent)"
     );
-    assert_eq!(value(clear, "border-radius"), "0");
-    assert_eq!(value(clear, "background-color"), "var(--bg-primary)");
-    assert!(
-        COMPONENTS.contains(
-            ":not(.action-dock-btn, .gallery-nav, .round, .input-clear-btn, .pref-row, :focus-visible)"
+    assert_eq!(value(clear, "color"), "var(--text-primary)");
+    assert_eq!(value(clear, "border"), "none");
+    assert_eq!(value(clear, "border-radius"), "var(--chip-radius)");
+    assert_eq!(value(clear, "align-self"), "stretch", "the field's height");
+    let hover = rule(COMPONENTS, "    .input-clear-btn:hover", "background-color");
+    assert_eq!(
+        value(hover, "background-color"),
+        "color-mix(in srgb, var(--text-primary) var(--gray-hover), transparent)"
+    );
+    assert_eq!(
+        value(
+            rule(
+                COMPONENTS,
+                ".input-clear-wrap.has-text > .input-clear-btn",
+                "width"
+            ),
+            "width"
         ),
-        "the squircle mask would cut its outline, and an outlined theme row's"
+        "var(--clear-size)"
+    );
+    assert_eq!(
+        value(
+            rule(COMPONENTS, ":where(.input-clear-btn)", "--clear-size"),
+            "--clear-size"
+        ),
+        "calc(1lh / 1.1 + 2 * var(--space-3) + 2px)",
+        "a default field's line, padding and border"
+    );
+    assert!(
+        COMPONENTS
+            .contains(":not(.action-dock-btn, .gallery-nav, .round, .pref-row, :focus-visible)"),
+        "inside the squircle mask"
     );
     let inset = value(
         rule(COMPONENTS, ".input-clear-btn::before", "inset"),
@@ -351,24 +375,6 @@ fn a_field_s_clear_is_red_squared_whole_and_reaches_44px() {
     );
     assert_eq!(inset, "calc((100% - 2.75rem) / 2)", "44px whatever the box");
     assert!(px("2.75rem") >= 44.0);
-
-    // Its red ink sits on its own page-colored fill, on the page or a raised surface alike, and its
-    // red outline stands off either surface at the 3:1 a control's edge needs.
-    let ink = first_var(value(clear, "color"));
-    let mut failures = Vec::new();
-    for block in &blocks_with_root() {
-        let reads = contrast(block.color(ink), block.color("bg-primary"));
-        if reads < TARGET {
-            failures.push(format!("{} ink: {reads:.2}", block.name));
-        }
-        for surface in [Surface::Page, Surface::Raised] {
-            let edge = contrast(block.color(ink), surface.color(block));
-            if edge < 3.0 {
-                failures.push(format!("{} outline {surface:?}: {edge:.2}", block.name));
-            }
-        }
-    }
-    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
 #[test]

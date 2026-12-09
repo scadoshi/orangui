@@ -3,6 +3,10 @@
 //! A sheet with a field or a row to start on names it with [`use_sheet_focus`], which takes over
 //! from the ×. While focus is in the topmost open sheet, Tab and Shift+Tab go round its own
 //! controls and Esc closes it.
+//!
+//! A ring shows on what the kit focuses only when the keyboard opened or closed the sheet: after a
+//! pointer or a touch the focused control is marked quiet and wears no ring
+//! until a key is pressed, though focus lands in the same place.
 
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -36,6 +40,9 @@ pub fn use_sheet_focus(
 ) {
     let id = use_hook(|| NEXT_ID.fetch_add(1, Ordering::Relaxed));
     let mut was_open = use_signal(|| false);
+    use_effect(|| {
+        document::eval(QUIET_FOCUS_JS);
+    });
     use_effect(move || {
         let now = open() && when();
         if now == *was_open.peek() {
@@ -43,15 +50,18 @@ pub fn use_sheet_focus(
         }
         was_open.set(now);
         let script = if now {
-            format!("{TRAP_JS} {}", focus_js(id, target, on_focus))
+            format!(
+                "{QUIET_FOCUS_JS} {TRAP_JS} {}",
+                focus_js(id, target, on_focus)
+            )
         } else {
-            restore_js(id)
+            format!("{QUIET_FOCUS_JS} {}", restore_js(id))
         };
         document::eval(&script);
     });
     use_drop(move || {
         if *was_open.peek() {
-            document::eval(&restore_js(id));
+            document::eval(&format!("{QUIET_FOCUS_JS} {}", restore_js(id)));
         }
     });
 }
@@ -77,6 +87,9 @@ pub fn use_sheet_entry(open: ReadSignal<bool>, title: &str, focus: OpenFocus) {
     let title = title.to_owned();
     let id = use_hook(|| NEXT_ID.fetch_add(1, Ordering::Relaxed));
     let mut was_open = use_signal(|| false);
+    use_effect(|| {
+        document::eval(QUIET_FOCUS_JS);
+    });
     use_effect(use_reactive!(|title, focus| {
         let now = open() && focus == OpenFocus::Sheet && !title.is_empty();
         if now == *was_open.peek() {
@@ -84,18 +97,26 @@ pub fn use_sheet_entry(open: ReadSignal<bool>, title: &str, focus: OpenFocus) {
         }
         was_open.set(now);
         let script = if now {
-            format!("{TRAP_JS} {}", entry_js(id, &title))
+            format!("{QUIET_FOCUS_JS} {TRAP_JS} {}", entry_js(id, &title))
         } else {
-            restore_js(id)
+            format!("{QUIET_FOCUS_JS} {}", restore_js(id))
         };
         document::eval(&script);
     }));
     use_drop(move || {
         if *was_open.peek() {
-            document::eval(&restore_js(id));
+            document::eval(&format!("{QUIET_FOCUS_JS} {}", restore_js(id)));
         }
     });
 }
+
+/// Installs, once a page, `window.__oranguiFocus(el)`, which focuses `el` without scrolling and,
+/// when the last input was a pointer or a touch rather than a key, marks it `data-orangui-quiet`
+/// (whose ring the stylesheet hides) until it loses focus or a key is pressed. Browsers differ on
+/// whether focus moved by script shows a ring (Safari does after a click, which focuses nothing),
+/// so the kit tracks the input itself. A key counts unless it is a lone modifier or held with Cmd,
+/// Ctrl or Alt; before any input, focus already showing a ring counts as the keyboard.
+pub(crate) const QUIET_FOCUS_JS: &str = r"if (!window.__oranguiFocus) { const quiet = 'data-orangui-quiet'; let keyed = false; try { keyed = !!document.activeElement && document.activeElement.matches(':focus-visible'); } catch (_) {} window.addEventListener('pointerdown', () => { keyed = false; }, true); window.addEventListener('keydown', (e) => { if (e.metaKey || e.ctrlKey || e.altKey || ['Shift', 'Meta', 'Control', 'Alt', 'CapsLock'].includes(e.key)) return; keyed = true; for (const el of document.querySelectorAll('[' + quiet + ']')) el.removeAttribute(quiet); }, true); window.__oranguiFocus = (el) => { el.focus({ preventScroll: true }); if (keyed || document.activeElement !== el) return; el.setAttribute(quiet, ''); el.addEventListener('blur', () => el.removeAttribute(quiet), { once: true }); }; }";
 
 /// Installs, once a page, the sheet keys: while focus is in the topmost open sheet, or on the page
 /// with nothing focused, Tab and Shift+Tab go round that sheet's visible controls instead of
@@ -109,7 +130,7 @@ pub(crate) const TRAP_JS: &str = r#"if (!window.__oranguiSheetKeys) { window.__o
 fn entry_js(id: u64, title: &str) -> String {
     let title = js_str(title);
     format!(
-        "{{ const store = window.__oranguiSheetFocus = window.__oranguiSheetFocus || {{}}; const was = document.activeElement; store['{id}'] = was; store['{id}s'] = null; const name = {title}; const until = Date.now() + {FOCUS_TRY_MS}; const take = () => {{ const s = [...document.querySelectorAll('.bottom-sheet.show')].find((x) => x.getAttribute('aria-label') === name); const t = s && (s.querySelector(':scope > .sheet-header .sheet-close') || s); const a = document.activeElement; if (s) store['{id}s'] = s; if (s && a && s.contains(a)) return; if (t && (!a || a === document.body || a === was)) {{ t.focus({{ preventScroll: true }}); if (document.activeElement === t) {{ window.__oranguiSheetEntry = t; return; }} }} if (Date.now() < until) setTimeout(take, {FOCUS_RETRY_MS}); }}; setTimeout(take, {FOCUS_DELAY_MS}); }}"
+        "{{ const store = window.__oranguiSheetFocus = window.__oranguiSheetFocus || {{}}; const was = document.activeElement; store['{id}'] = was; store['{id}s'] = null; const name = {title}; const until = Date.now() + {FOCUS_TRY_MS}; const take = () => {{ const s = [...document.querySelectorAll('.bottom-sheet.show')].find((x) => x.getAttribute('aria-label') === name); const t = s && (s.querySelector(':scope > .sheet-header .sheet-close') || s); const a = document.activeElement; if (s) store['{id}s'] = s; if (s && a && s.contains(a)) return; if (t && (!a || a === document.body || a === was)) {{ window.__oranguiFocus(t); if (document.activeElement === t) {{ window.__oranguiSheetEntry = t; return; }} }} if (Date.now() < until) setTimeout(take, {FOCUS_RETRY_MS}); }}; setTimeout(take, {FOCUS_DELAY_MS}); }}"
     )
 }
 
@@ -119,7 +140,7 @@ fn entry_js(id: u64, title: &str) -> String {
 fn focus_js(id: u64, target: &str, on_focus: &str) -> String {
     let target = js_str(target);
     format!(
-        "{{ const store = window.__oranguiSheetFocus = window.__oranguiSheetFocus || {{}}; const was = document.activeElement; store['{id}'] = was; store['{id}s'] = null; const until = Date.now() + {FOCUS_TRY_MS}; const take = () => {{ const t = document.querySelector({target}); const a = document.activeElement; if (t) store['{id}s'] = t.closest('.bottom-sheet') || t; if (t && a === t) {{ {on_focus} return; }} if (t && (!a || a === document.body || a === was || a === window.__oranguiSheetEntry)) t.focus({{ preventScroll: true }}); if (t && document.activeElement === t) {{ {on_focus} return; }} if (Date.now() < until) setTimeout(take, {FOCUS_RETRY_MS}); }}; setTimeout(take, {FOCUS_DELAY_MS}); }}"
+        "{{ const store = window.__oranguiSheetFocus = window.__oranguiSheetFocus || {{}}; const was = document.activeElement; store['{id}'] = was; store['{id}s'] = null; const until = Date.now() + {FOCUS_TRY_MS}; const take = () => {{ const t = document.querySelector({target}); const a = document.activeElement; if (t) store['{id}s'] = t.closest('.bottom-sheet') || t; if (t && a === t) {{ {on_focus} return; }} if (t && (!a || a === document.body || a === was || a === window.__oranguiSheetEntry)) window.__oranguiFocus(t); if (t && document.activeElement === t) {{ {on_focus} return; }} if (Date.now() < until) setTimeout(take, {FOCUS_RETRY_MS}); }}; setTimeout(take, {FOCUS_DELAY_MS}); }}"
     )
 }
 
@@ -127,7 +148,7 @@ fn focus_js(id: u64, target: &str, on_focus: &str) -> String {
 /// of the sheet it went into (remembered as it opened, since the sheet may still be sliding away).
 fn restore_js(id: u64) -> String {
     format!(
-        "{{ const store = window.__oranguiSheetFocus || {{}}; const was = store['{id}']; const sheet = store['{id}s']; delete store['{id}']; delete store['{id}s']; const a = document.activeElement; const inClosed = !!a && !!sheet && sheet.contains(a); if (was && was !== document.body && was.isConnected && !was.closest('[inert]')) {{ if (!a || a === document.body || inClosed) was.focus({{ preventScroll: true }}); }} else if (inClosed) {{ a.blur(); }} }}"
+        "{{ const store = window.__oranguiSheetFocus || {{}}; const was = store['{id}']; const sheet = store['{id}s']; delete store['{id}']; delete store['{id}s']; const a = document.activeElement; const inClosed = !!a && !!sheet && sheet.contains(a); if (was && was !== document.body && was.isConnected && !was.closest('[inert]')) {{ if (!a || a === document.body || inClosed) window.__oranguiFocus(was); }} else if (inClosed) {{ a.blur(); }} }}"
     )
 }
 
@@ -142,7 +163,7 @@ mod tests {
             js.contains(r#"document.querySelector(".bottom-sheet.show .x")"#),
             "{js}"
         );
-        assert!(js.contains("t.focus({ preventScroll: true })"), "{js}");
+        assert!(js.contains("window.__oranguiFocus(t);"), "{js}");
         assert!(
             js.contains("a === document.body || a === was"),
             "only from the page or where it was: {js}"
@@ -203,12 +224,50 @@ mod tests {
     fn closing_gives_focus_back_or_takes_it_out_of_the_closed_sheet() {
         let js = restore_js(0);
         assert!(js.contains("was.isConnected"), "{js}");
-        assert!(js.contains("was.focus({ preventScroll: true })"), "{js}");
+        assert!(js.contains("window.__oranguiFocus(was);"), "{js}");
         assert!(js.contains("else if (inClosed) { a.blur(); }"), "{js}");
         assert!(
             js.contains("const inClosed = !!a && !!sheet && sheet.contains(a);"),
             "the sheet it focused into, whatever its classes say while it slides away: {js}"
         );
+    }
+
+    #[test]
+    fn focus_after_a_pointer_is_quiet_until_a_key_is_pressed() {
+        let js = QUIET_FOCUS_JS;
+        assert!(
+            js.starts_with("if (!window.__oranguiFocus) {"),
+            "once a page: {js}"
+        );
+        assert!(
+            js.contains("window.addEventListener('pointerdown', () => { keyed = false; }, true);"),
+            "{js}"
+        );
+        assert!(
+            js.contains("if (e.metaKey || e.ctrlKey || e.altKey || ['Shift', 'Meta', 'Control', 'Alt', 'CapsLock'].includes(e.key)) return; keyed = true;"),
+            "a lone modifier or a shortcut is not the keyboard: {js}"
+        );
+        assert!(
+            js.contains("for (const el of document.querySelectorAll('[' + quiet + ']')) el.removeAttribute(quiet);"),
+            "a key brings the ring back: {js}"
+        );
+        assert!(
+            js.contains("el.focus({ preventScroll: true }); if (keyed || document.activeElement !== el) return; el.setAttribute(quiet, '');"),
+            "lands in the same place either way, marked only after a pointer: {js}"
+        );
+        assert!(
+            js.contains(
+                "el.addEventListener('blur', () => el.removeAttribute(quiet), { once: true });"
+            ),
+            "{js}"
+        );
+        assert!(
+            js.contains("keyed = !!document.activeElement && document.activeElement.matches(':focus-visible');"),
+            "before any input, a ring already showing counts as the keyboard: {js}"
+        );
+        for js in [entry_js(0, "x"), focus_js(0, ".x", ""), restore_js(0)] {
+            assert!(!js.contains(".focus("), "every move goes through it: {js}");
+        }
     }
 
     #[test]

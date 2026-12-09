@@ -1,6 +1,7 @@
 //! House rules: read-only chips are filled (line 11), every button is filled with no outline
 //! (line 40), Show/Hide is a small filled button (line 69), a field's focus changes only its
-//! border (line 68), and the menu's icon squares rest at 6% (line 15).
+//! border (line 68), the menu's icon squares rest at 6% (line 15), a full-bleed line sets the
+//! header and the footer apart, and a popout has no outline.
 
 const COMPONENTS: &str = include_str!("../assets/components.css");
 const APP: &str = include_str!("../assets/app.css");
@@ -75,15 +76,42 @@ fn the_menu_s_icon_squares_rest_at_6_percent() {
 
 const SITE: &str = include_str!("../assets/site.css");
 
+/// House rules, Header separation picked: the header sits on the page color with a full-bleed line
+/// under it, and the same line runs above the footer.
 #[test]
-fn grouping_boxes_lose_their_frames_and_the_shell_its_rules() {
+fn the_header_and_footer_are_set_apart_by_a_full_bleed_line() {
+    for (css, selector, side) in [
+        (COMPONENTS, ".nav-wrapper", "border-bottom"),
+        (SITE, ".site-footer", "border-top"),
+    ] {
+        let body = rule(css, selector);
+        assert!(
+            body.contains(&format!("{side}: 1px solid var(--border-primary);")),
+            "{selector}: {body}"
+        );
+        assert!(
+            body.contains("background-color: var(--bg-primary);"),
+            "on the page color, no fill of its own: {body}"
+        );
+        assert!(!body.contains("max-width"), "edge to edge: {body}");
+    }
+}
+
+/// House rules, Popouts have no outline: a menu floats on its fill and the float shadow alone.
+#[test]
+fn a_popout_has_no_outline() {
+    let menu = rule(COMPONENTS, ".nav-dropdown-content");
+    assert!(menu.contains("border: none;"), "{menu}");
+    assert!(menu.contains("box-shadow: var(--shadow-md);"), "{menu}");
+}
+
+#[test]
+fn grouping_boxes_lose_their_frames() {
     for (css, selector) in [
         (COMPONENTS, ".panel-card"),
         (COMPONENTS, ".stats-strip .stat"),
         (COMPONENTS, ".release-card"),
         (APP, ".settings-list"),
-        (COMPONENTS, ".nav-wrapper"),
-        (SITE, ".site-footer"),
         (SITE, ".gallery-nav"),
     ] {
         let body = rule(css, selector);
