@@ -345,7 +345,8 @@ a.stat-chip {
 .btn-xs,
 .btn-action,
 .chip,
-.stepper-btn {
+.stepper-btn,
+.hint-key {
     --fill: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
     --on-fill: var(--text-primary);
 }
@@ -358,7 +359,8 @@ a.stat-chip {
 }
 
 .btn-danger,
-.btn-action-danger {
+.btn-action-danger,
+.hint-key-danger {
     --fill: var(--color-error);
     --on-fill: var(--on-color-error, var(--bg-primary));
 }
@@ -3519,8 +3521,9 @@ html[data-wipe="left"]::view-transition-new(root) {
    its padding spills over the line rather than pushing the line above it up. */
 
 .hint-key {
-    border: 1px solid var(--accent-tertiary);
-    color: var(--ink-accent-tertiary, var(--accent-tertiary));
+    background-color: var(--fill);
+    color: var(--on-fill);
+    border: 1px solid transparent;
     border-radius: var(--chip-radius);
     padding: 0.05rem var(--space-2);
     font-size: 0.8rem;

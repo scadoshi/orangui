@@ -9,7 +9,7 @@ use std::fmt;
 
 use dioxus::prelude::*;
 
-use crate::{DialogAction, DialogForm, DialogSpec, ink, use_hosted_dialog};
+use crate::{DialogAction, DialogForm, DialogSpec, use_hosted_dialog};
 
 /// A hint: a floating card dropped from the "?" that opened it, with its title, a plain × and
 /// the body in a `hint-body` block ([`DialogForm::Hint`]). No dim and no dismiss button: its ×,
@@ -135,24 +135,20 @@ pub fn HintBullet(children: Element) -> Element {
     }
 }
 
-/// An inert reference to an on-screen button, styled like one so the reader
-/// recognizes what to press, and deliberately not tappable since the hint
-/// points at the real button rather than replacing it. `color` is a CSS
-/// variable name. A button that is an icon alone is named by its icon: a
-/// dock icon (class `action-dock-icon`) or a mode icon (class `mode-icon`)
-/// as the only child draws the button's own squircle at text height.
+/// An inert reference to an on-screen button, drawn as the button is (the gray fill, or red when
+/// `danger`) so the reader recognizes what to press, and deliberately not tappable since the hint
+/// points at the real button rather than replacing it. A button that is an icon alone is named by
+/// its icon: a dock icon (class `action-dock-icon`) or a mode icon (class `mode-icon`) as the only
+/// child draws the button's own squircle at text height.
 #[component]
 pub fn HintKey(
-    #[props(default = "--palette-2".to_string())] color: String,
+    /// Drawn as a danger button, such as Delete.
+    #[props(default)]
+    danger: bool,
     children: Element,
 ) -> Element {
-    let ink = ink::ink_color(&color);
     rsx! {
-        span {
-            class: "hint-key",
-            style: "border-color: var({color}); color: {ink};",
-            {children}
-        }
+        span { class: if danger { "hint-key hint-key-danger" } else { "hint-key" }, {children} }
     }
 }
 
