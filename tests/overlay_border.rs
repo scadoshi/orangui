@@ -1,4 +1,4 @@
-//! A sheet shown as a modal or a side drawer takes the strong border, `--border-primary`. A
+//! Every sheet takes the strong border, `--border-primary`, but the raised menu drawer. A
 //! confirm dialog floats with no outline (`tests/dialog_sheet.rs`).
 
 const COMPONENTS: &str = include_str!("../assets/components.css");
@@ -16,16 +16,8 @@ fn rule<'css>(sheet: &'css str, selector: &str) -> &'css str {
 }
 
 #[test]
-fn a_modal_or_drawer_sheet_takes_the_strong_border() {
-    // Both sit in the wide-screen media query, four spaces in.
-    for selector in [
-        "\n    .sheet-form-modal > .bottom-sheet",
-        "\n    .sheet-form-drawer > .bottom-sheet",
-    ] {
-        assert!(
-            rule(COMPONENTS, selector).contains("border: 1px solid var(--border-primary);"),
-            "{}'s edge",
-            selector.trim()
-        );
-    }
+fn a_sheet_takes_the_strong_border() {
+    assert!(
+        rule(COMPONENTS, "\n.bottom-sheet").contains("border: 1px solid var(--border-primary);")
+    );
 }

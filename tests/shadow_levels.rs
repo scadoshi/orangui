@@ -179,17 +179,12 @@ fn a_light_theme_s_shadows_are_fainter_layer_for_layer() {
 
 #[test]
 fn each_floating_surface_casts_the_float_shadow() {
-    let surfaces: [(&str, &'static str, &str); 8] = [
+    let surfaces: [(&str, &'static str, &str); 7] = [
         ("components", COMPONENTS, ".action-dock-btn"),
         ("toast", TOAST, ".toast-container [role=\"alertdialog\"]"),
         ("components", COMPONENTS, ".banner"),
         ("components", COMPONENTS, ".nav-dropdown-content"),
         ("components", COMPONENTS, ".bottom-sheet"),
-        (
-            "components",
-            COMPONENTS,
-            ".sheet-form-drawer > .bottom-sheet",
-        ),
         (
             "components",
             COMPONENTS,
