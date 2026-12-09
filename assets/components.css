@@ -339,7 +339,7 @@ a.stat-chip {
     border: 1px solid transparent;
     border-radius: var(--chip-radius);
     color: var(--on-fill);
-    font-family: "JetBrains Mono", monospace;
+    font-family: var(--font-ui, "JetBrains Mono", monospace);
     font-size: 1rem;
     font-weight: 400;
     cursor: pointer;
@@ -357,7 +357,7 @@ a.stat-chip {
     background-color: var(--fill);
     border: 1px solid transparent;
     color: var(--on-fill);
-    font-family: "JetBrains Mono", monospace;
+    font-family: var(--font-ui, "JetBrains Mono", monospace);
     font-weight: 400;
     cursor: pointer;
     transition: all 0.2s ease;
@@ -373,7 +373,7 @@ a.stat-chip {
     background-color: var(--fill);
     border: 1px solid transparent;
     color: var(--on-fill);
-    font-family: "JetBrains Mono", monospace;
+    font-family: var(--font-ui, "JetBrains Mono", monospace);
     font-weight: 400;
     cursor: pointer;
     transition: all 0.1s ease;
@@ -610,7 +610,7 @@ a.stat-chip {
 }
 
 .nav-logo {
-    font-family: "JetBrains Mono", monospace;
+    font-family: var(--font-ui, "JetBrains Mono", monospace);
     line-height: 0.9;
     white-space: pre;
     display: block;
@@ -1034,7 +1034,7 @@ a.nav-dropdown-item.active:visited {
 :where(.pref-row) {
     padding: var(--space-2) var(--space-4);
     border-radius: var(--chip-radius);
-    font-family: "JetBrains Mono", monospace;
+    font-family: var(--font-ui, "JetBrains Mono", monospace);
     font-weight: 400;
     font-size: 0.85rem;
 }
@@ -1127,7 +1127,7 @@ a.nav-dropdown-item.active:visited {
     border: 1px solid var(--ink-text-muted, var(--text-muted));
     border-radius: var(--chip-radius);
     color: var(--text-primary);
-    font-family: "JetBrains Mono", monospace;
+    font-family: var(--font-ui, "JetBrains Mono", monospace);
     font-size: 0.85rem;
     font-weight: 400;
 }
@@ -2654,7 +2654,7 @@ html:has(.bottom-sheet.show) body,
     border-radius: var(--chip-radius);
     background-color: var(--bg-primary);
     color: var(--text-primary);
-    font-family: "JetBrains Mono", monospace;
+    font-family: var(--font-ui, "JetBrains Mono", monospace);
     font-size: 0.8rem;
     text-decoration: none;
     cursor: pointer;
@@ -2681,7 +2681,7 @@ html:has(.bottom-sheet.show) body,
     color: var(--on-fill);
     cursor: pointer;
     font-size: 0.85rem;
-    font-family: "JetBrains Mono", monospace;
+    font-family: var(--font-ui, "JetBrains Mono", monospace);
     transition: all 0.2s ease;
 }
 
@@ -2707,7 +2707,7 @@ html:has(.bottom-sheet.show) body,
     background: none;
     border: none;
     color: var(--ink-text-muted, var(--text-muted));
-    font-family: "JetBrains Mono", monospace;
+    font-family: var(--font-ui, "JetBrains Mono", monospace);
     font-size: 0.85rem;
     padding: var(--space-1) var(--space-2);
     cursor: pointer;
@@ -2816,7 +2816,7 @@ html:has(.bottom-sheet.show) body,
     pointer-events: none;
     cursor: pointer;
     text-align: center;
-    font-family: "JetBrains Mono", monospace;
+    font-family: var(--font-ui, "JetBrains Mono", monospace);
     font-size: 1.1rem;
     line-height: 1;
     color: var(--ink-color-error, var(--color-error));

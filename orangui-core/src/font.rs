@@ -95,6 +95,15 @@ mod tests {
     }
 
     #[test]
+    fn the_stored_form_is_what_serde_writes_and_reads() {
+        for font in Font::ALL {
+            let json = serde_json::to_string(&font).unwrap();
+            assert_eq!(stored(font), json, "{font:?}");
+            assert_eq!(serde_json::from_str::<Font>(stored(font)).unwrap(), font);
+        }
+    }
+
+    #[test]
     fn settings_shows_the_default_first() {
         assert_eq!(Font::ALL.first(), Some(&Font::JetBrainsMono));
         assert_eq!(Font::IosevkaAile.label(), "Iosevka Aile");

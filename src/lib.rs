@@ -138,7 +138,7 @@ pub use diagram::{DIAGRAM_NODE_HEIGHT, DiagramArrow, DiagramDefs, DiagramNode, D
 pub use dioxus_primitives::toast::{ToastOptions, ToastType, Toasts, use_toast};
 pub use entrance::{CountUp, Decode, Figure, Replay};
 pub use feed::{Feed, FeedChannel, FeedSection};
-pub use font::{FontChoice, FontFaces, font_first_paint_js, use_persisted_font};
+pub use font::{FontChoice, FontFaces, WEB_FONT_FILES, font_first_paint_js, use_persisted_font};
 pub use gallery::{GalleryFooter, GalleryFrame};
 pub use grid_cells::{GRID_CELLS_JS, GridCells};
 pub use heat_axis::{HeatScrollParts, HeatWeekdays, open_on_newest_js, use_open_on_newest};

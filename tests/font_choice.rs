@@ -42,36 +42,66 @@ fn a_host_keeps_its_own_option_buttons() {
 }
 
 #[test]
-fn the_first_paint_script_sets_the_face_from_the_stored_pick() {
-    assert_eq!(
-        font_first_paint_js("zwiper-web.font"),
-        r#"try{if(localStorage.getItem("zwiper-web.font")==="\"IosevkaAile\"")document.documentElement.classList.add("font-aile")}catch(e){}"#
+fn the_first_paint_script_has_the_face_and_the_class_before_anything_renders() {
+    let js = font_first_paint_js("zwiper-web.font", "/assets/fonts/");
+    assert!(
+        js.contains("@font-face{font-family:'Iosevka Aile';font-style:normal;font-weight:400;font-display:block;src:url(/assets/fonts/iosevka-aile-400.woff2)"),
+        "the face rule, unconditionally: {js}"
+    );
+    assert!(js.contains("iosevka-aile-700.woff2"), "{js}");
+    assert!(
+        js.contains(r#"if(localStorage.getItem("zwiper-web.font")==="\"IosevkaAile\""){d.documentElement.classList.add("font-aile")"#),
+        "the class only for a stored Iosevka pick: {js}"
+    );
+    assert!(js.contains(r#"l.rel="preload";l.as="font""#), "{js}");
+    assert!(
+        !js.contains("</"),
+        "nothing that ends an inline script: {js}"
     );
 }
 
 #[test]
-fn iosevka_aile_reaches_every_word_but_block_art_and_fixed_columns() {
-    let rule = orangui::APP_CSS
-        .split_once("\n.font-aile,\n")
+fn a_web_host_serves_the_iosevka_files_and_their_license() {
+    let names: Vec<&str> = orangui::WEB_FONT_FILES
+        .iter()
+        .map(|(name, _)| *name)
+        .collect();
+    assert_eq!(
+        names,
+        [
+            "iosevka-aile-400.woff2",
+            "iosevka-aile-700.woff2",
+            "OFL-Iosevka.txt"
+        ]
+    );
+    for (name, bytes) in orangui::WEB_FONT_FILES {
+        assert!(!bytes.is_empty(), "{name}");
+    }
+}
+
+#[test]
+fn iosevka_aile_switches_the_kit_s_face_and_fixed_pieces_keep_the_monospace() {
+    let aile = css_rule(orangui::APP_CSS, "\n.font-aile,\n.font-aile body {");
+    assert!(
+        aile.contains(r#"--font-ui: "Iosevka Aile", "JetBrains Mono", sans-serif;"#),
+        "{aile}"
+    );
+    let fixed = css_rule(
+        orangui::APP_CSS,
+        "\n.font-aile :is(.font-fixed, pre, code, kbd, samp, .nav-logo, .heat-label) {",
+    );
+    assert!(
+        fixed.contains(r#"--font-ui: "JetBrains Mono", monospace;"#),
+        "{fixed}"
+    );
+    assert!(
+        !orangui::COMPONENTS_CSS.contains(r#"font-family: "JetBrains Mono", monospace;"#),
+        "every kit rule draws in var(--font-ui)"
+    );
+}
+
+fn css_rule<'css>(css: &'css str, head: &str) -> &'css str {
+    css.split_once(head)
         .and_then(|(_, rest)| rest.split_once('}'))
-        .map_or("", |(body, _)| body);
-    assert!(
-        rule.starts_with(
-            ".font-aile :not(.font-fixed, .font-fixed *, pre, pre *, .nav-logo, .nav-logo *) {"
-        ),
-        "{rule}"
-    );
-    assert!(
-        rule.contains(r#"font-family: "Iosevka Aile", "JetBrains Mono", sans-serif;"#),
-        "JetBrains Mono stands in for what the subset lacks: {rule}"
-    );
-    assert_eq!(Font::IosevkaAile.class(), "font-aile");
-    let fixed = orangui::APP_CSS
-        .split_once("\n.font-aile :is(.font-fixed, pre, .nav-logo) {")
-        .and_then(|(_, rest)| rest.split_once('}'))
-        .map_or("", |(body, _)| body);
-    assert!(
-        fixed.contains(r#"font-family: "JetBrains Mono", monospace;"#),
-        "a fixed element names the monospace, not inheriting the face from its parent: {fixed:?}"
-    );
+        .map_or("", |(body, _)| body)
 }
