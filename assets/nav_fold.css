@@ -274,17 +274,15 @@
         opacity 150ms cubic-bezier(0.23, 1, 0.32, 1),
         visibility 0s;
 }
-/* The rows become a wrapping row of chips, zwiper's chip look, so the
-   choices read apart from the full-width link buttons around them. The
+/* The rows stack as filled rows in the button gray, no outline. The
    box clips to the grid row's height while it animates, with padding
    below for the chips' shadow, and slides down a touch as it opens. */
 .nav-panel .nav-links .nav-dropdown-rows {
     min-height: 0;
     overflow: hidden;
     display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: var(--space-2);
+    flex-direction: column;
+    gap: var(--space-1);
     padding: 0;
     transform: translateY(-0.4rem);
     transition:
@@ -300,32 +298,30 @@
 }
 .nav-panel .nav-links .nav-dropdown-item,
 .nav-panel .nav-links a.nav-dropdown-item:visited {
-    display: inline-block;
-    width: auto;
-    padding: var(--space-1) var(--space-3);
-    border: 1px solid var(--border-muted);
+    display: block;
+    width: 100%;
+    padding: var(--space-2) var(--space-3);
+    border: none;
     border-radius: var(--chip-radius);
-    background-color: var(--bg-primary);
+    background-color: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
     font-size: 0.8rem;
-    color: var(--ink-text-muted, var(--text-muted));
-    text-align: center;
-    transition:
-        color 0.15s,
-        border-color 0.15s;
+    line-height: 1.4;
+    color: var(--text-primary);
+    text-align: left;
+    transition: background-color 0.15s;
 }
+/* The page you are on: the accent over the nav's faint current fill, as a
+   current nav link. */
 .nav-panel .nav-links .nav-dropdown-item.active,
 .nav-panel .nav-links a.nav-dropdown-item.active:visited {
-    border-color: var(--accent-secondary);
-    color: var(--ink-accent-secondary, var(--accent-secondary));
+    background-color: var(--nav-current);
+    color: var(--ink-accent-primary, var(--accent-primary));
 }
-/* Same hover as the link buttons: text and border to the accent, no
-   fill, over the shared 0.15s transition. */
 @media (hover: hover) {
     .nav-panel .nav-links .nav-dropdown-item:hover,
     .nav-panel .nav-links a.nav-dropdown-item:visited:hover {
-        background-color: var(--bg-primary);
-        border-color: var(--accent-primary);
-        color: var(--ink-accent-primary, var(--accent-primary));
+        background-color: color-mix(in srgb, var(--text-primary) var(--gray-hover), transparent);
+        color: var(--text-primary);
     }
 }
 .nav-panel .nav-links .nav-dropdown-label {

@@ -118,7 +118,24 @@ fn a_popout_has_no_outline() {
     }
     let hint = rule(APP, ".hint-line");
     assert!(holds(hint, "overflow-wrap: anywhere;"), "{hint}");
+    let folded = rule(
+        NAV_FOLD,
+        ".nav-panel .nav-links .nav-dropdown-item,\n.nav-panel .nav-links a.nav-dropdown-item:visited",
+    );
+    assert!(
+        holds(folded, "border: none;"),
+        "a folded menu's rows are filled: {folded}"
+    );
+    assert!(
+        holds(
+            folded,
+            "background-color: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);"
+        ),
+        "{folded}"
+    );
 }
+
+const NAV_FOLD: &str = include_str!("../assets/nav_fold.css");
 
 /// House rules, settings lists: a row keeps its label and value on one line whenever both fit, and
 /// wraps the value whole onto a right-aligned second line only when they do not. A label too long
@@ -131,8 +148,13 @@ fn a_settings_row_wraps_its_value_whole_and_only_when_it_must() {
     assert!(holds(label, "min-width: 0;"), "{label}");
     assert!(holds(label, "overflow-wrap: anywhere;"), "{label}");
     assert!(
-        !label.contains("flex-shrink: 0"),
-        "a long label shrinks to the row: {label}"
+        !label.contains("opacity"),
+        "in the text color (house rules 29): {label}"
+    );
+    let wide = rule(APP, "    .settings-row-label");
+    assert!(
+        holds(wide, "flex: 1 1 60%;") && holds(wide, "max-width: max-content;"),
+        "on a wide screen a long label wraps beside its value: {wide}"
     );
     let value = rule(APP, ".settings-row-value");
     assert!(

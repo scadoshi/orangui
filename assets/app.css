@@ -243,9 +243,18 @@
     font-size: 1rem;
     font-weight: 400;
     letter-spacing: 0.1em;
-    opacity: 0.5;
     min-width: 0;
     overflow-wrap: anywhere;
+}
+
+/* On a wide screen a long label wraps beside its value rather than pushing
+   it under: the line break counts the label at no more than 60% of the
+   row, then the label grows back into whatever the value leaves. */
+@media (min-width: 40rem) {
+    .settings-row-label {
+        flex: 1 1 60%;
+        max-width: max-content;
+    }
 }
 
 /* The row's value, on the right: text, chips or a control, set inline so a
