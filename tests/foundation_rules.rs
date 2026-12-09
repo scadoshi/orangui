@@ -41,17 +41,30 @@ fn masked_class(class: &str) -> bool {
     assert!(selector.contains(r#"[class$="-chip"]"#), "{selector}");
     assert!(selector.contains(r#"[class*="-chip "]"#), "{selector}");
     assert!(
+        selector.contains(".chip-unselected, .chip-xs"),
+        "{selector}"
+    );
+    assert!(
         !selector.contains(r#"[class*="-chip"]"#),
         "a bare contains also takes -chips rows: {selector}"
     );
-    class.split_whitespace().any(|c| c == "chip")
+    class
+        .split_whitespace()
+        .any(|c| ["chip", "chip-unselected", "chip-xs"].contains(&c))
         || class.ends_with("-chip")
         || class.contains("-chip ")
 }
 
 #[test]
 fn the_ios_mask_takes_chips_but_never_a_row_of_them() {
-    for chip in ["chip", "stat-chip", "role-chip active", "chip chip-on"] {
+    for chip in [
+        "chip",
+        "stat-chip",
+        "role-chip active",
+        "chip chip-on",
+        "chip-unselected",
+        "chip-xs",
+    ] {
         assert!(masked_class(chip), "{chip}");
     }
     for row in ["keyword-chips", "deck-row-chips", "web-screen-chips gap"] {
@@ -63,8 +76,24 @@ fn the_ios_mask_takes_chips_but_never_a_row_of_them() {
 fn the_ios_mask_leaves_out_whatever_draws_past_its_box() {
     let (selector, _) = mask();
     let (_, except) = selector.rsplit_once(":not(").unwrap();
-    for left_out in [".action-dock-btn", ":focus-visible", ".input-error"] {
+    for left_out in [
+        ".action-dock-btn",
+        ".gallery-nav",
+        ".round",
+        ":focus-visible",
+    ] {
         assert!(except.contains(left_out), "{left_out} in {selector}");
+    }
+}
+
+#[test]
+fn the_ios_mask_leaves_bordered_fields_alone() {
+    let (selector, _) = mask();
+    let words: Vec<&str> = selector
+        .split(|c: char| !c.is_ascii_alphanumeric() && c != '-')
+        .collect();
+    for field in ["input", "select", "textarea"] {
+        assert!(!words.contains(&field), "{field} in {selector}");
     }
 }
 
