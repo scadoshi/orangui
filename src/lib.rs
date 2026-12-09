@@ -171,8 +171,8 @@ pub use orangui_core::page_keys::{
 };
 #[doc(inline)]
 pub use orangui_core::theme::{
-    ALLOWED_THEMES, COLORBLIND_THEMES, FoundGroup, RETIRED_THEMES, THEME_GROUPS, ThemeConfig,
-    ThemeGroup, current_theme, display_theme_name, filter_theme_groups, top_theme,
+    ALLOWED_THEMES, COLORBLIND_THEMES, DEFAULT_THEME, FoundGroup, RETIRED_THEMES, THEME_GROUPS,
+    ThemeConfig, ThemeGroup, current_theme, display_theme_name, filter_theme_groups, top_theme,
 };
 #[doc(inline)]
 pub use orangui_core::toast::{

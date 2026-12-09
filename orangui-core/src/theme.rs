@@ -152,20 +152,27 @@ impl ThemeConfig {
         format!("theme-{}-{}", self.name, mode)
     }
 
-    /// This theme under its listed slug (see [`current_theme`]), or `None`
-    /// when the slug names no theme, so a stored pick never puts a class
-    /// with no palette on the page.
+    /// This theme under its listed slug (see [`current_theme`]). A slug that
+    /// names no theme, a cut one included, falls back to the default theme in
+    /// the same mode, so a stored pick never puts a class with no palette on
+    /// the page and a light pick stays light.
     #[must_use]
-    pub fn resolve(self) -> Option<Self> {
-        let name = current_theme(&self.name)?.to_string();
-        Some(Self { name, ..self })
+    pub fn resolve(self) -> Self {
+        let name = current_theme(&self.name)
+            .unwrap_or(DEFAULT_THEME)
+            .to_string();
+        Self { name, ..self }
     }
 }
+
+/// The theme a host shows when nothing is stored, and the one a stored slug
+/// that names no theme falls back to.
+pub const DEFAULT_THEME: &str = "gruvbox";
 
 impl Default for ThemeConfig {
     fn default() -> Self {
         Self {
-            name: "gruvbox".to_string(),
+            name: DEFAULT_THEME.to_string(),
             is_dark: true,
         }
     }
@@ -287,7 +294,7 @@ mod tests {
     }
 
     #[test]
-    fn a_stored_slug_resolves_to_a_listed_theme_or_none() {
+    fn a_stored_slug_resolves_to_a_listed_theme() {
         assert_eq!(current_theme("nord"), Some("nord"));
         assert_eq!(current_theme("visual-studio"), Some("vscode"));
         assert_eq!(current_theme("ristretto"), Some("monokai-pro-ristretto"));
@@ -297,8 +304,7 @@ mod tests {
             name: "visual-studio".to_string(),
             is_dark: false,
         };
-        let resolved = stored.resolve().map(|t| t.css_class());
-        assert_eq!(resolved.as_deref(), Some("theme-vscode-light"));
+        assert_eq!(stored.resolve().css_class(), "theme-vscode-light");
     }
 
     /// The themes cut from the list (Scotty, 2026-12-10).
@@ -332,7 +338,7 @@ mod tests {
     ];
 
     #[test]
-    fn a_saved_cut_theme_falls_back_to_the_default() {
+    fn a_saved_cut_theme_falls_back_to_gruvbox_in_its_own_mode() {
         assert_eq!(ALLOWED_THEMES.len(), 24, "24 families");
         for slug in CUT {
             assert!(!ALLOWED_THEMES.contains(&slug), "{slug} is cut");
@@ -342,9 +348,12 @@ mod tests {
                     name: slug.to_string(),
                     is_dark,
                 };
-                let shown = stored.resolve().unwrap_or_default();
-                assert_eq!(shown, ThemeConfig::default(), "{slug} {is_dark}");
-                assert_eq!(shown.css_class(), "theme-gruvbox-dark");
+                let mode = if is_dark { "dark" } else { "light" };
+                assert_eq!(
+                    stored.resolve().css_class(),
+                    format!("theme-gruvbox-{mode}"),
+                    "{slug}"
+                );
             }
         }
     }
