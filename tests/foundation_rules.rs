@@ -169,16 +169,26 @@ fn one_variable_sizes_the_dock_buttons_and_the_toasts_clear_them_by_it() {
 }
 
 #[test]
-fn a_sheet_header_s_question_mark_is_filled_like_every_other() {
-    let rule = orangui::COMPONENTS_CSS
-        .split_once(".bottom-sheet .sheet-header > .page-header-corner {")
-        .and_then(|(_, rest)| rest.split_once('}'))
-        .map_or("", |(body, _)| body);
-    for line in [
-        "opacity: 1;",
-        "background: color-mix(in srgb, var(--text-primary) 12%, transparent);",
-    ] {
-        assert!(rule.contains(line), "{line} in {rule}");
+fn a_sheet_header_s_question_mark_is_filled_like_every_other_and_lights_with_its_hint() {
+    let body = |head: &str| {
+        orangui::COMPONENTS_CSS
+            .split_once(head)
+            .and_then(|(_, rest)| rest.split_once('}'))
+            .map_or("", |(body, _)| body)
+    };
+    let corner = ".bottom-sheet .sheet-header > .page-header-corner";
+    let base = body(&format!("{corner} {{"));
+    assert!(base.contains("opacity: 1;"), "{base}");
+    // The fill steps aside for .hint-lit, so the ? lights while its hint is open.
+    assert!(!base.contains("background"), "{base}");
+    for (state, fill) in [("", "12%"), (":hover", "18%")] {
+        let rule = body(&format!("{corner}:not(.hint-lit){state} {{"));
+        assert!(
+            rule.contains(&format!(
+                "background: color-mix(in srgb, var(--text-primary) {fill}, transparent);"
+            )),
+            "{state}: {rule}"
+        );
     }
 }
 

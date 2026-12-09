@@ -1565,13 +1565,23 @@ html:has(.bottom-sheet.show) body,
     -webkit-user-select: none;
 }
 
-/* The header's "?" is filled like every other "?", at full strength. */
+/* The header's "?" is filled like every other "?", at full strength, and
+   lit in the accent while its hint is open (.hint-lit). */
 .bottom-sheet .sheet-header > .page-header-corner {
     opacity: 1;
     padding: 0;
     border: none;
+}
+
+.bottom-sheet .sheet-header > .page-header-corner:not(.hint-lit) {
     background: color-mix(in srgb, var(--text-primary) 12%, transparent);
     color: var(--text-primary);
+}
+
+@media (hover: hover) {
+    .bottom-sheet .sheet-header > .page-header-corner:not(.hint-lit):hover {
+        background: color-mix(in srgb, var(--text-primary) 18%, transparent);
+    }
 }
 
 /* Soft: its size and radius. */
