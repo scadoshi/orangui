@@ -1621,9 +1621,13 @@ html:has(.bottom-sheet.show) body,
 
 /* The header's "?" is filled like every other "?", at full strength, and
    lit in the accent while its hint is open (.hint-lit). It sits in the
-   header's row, not in a page header's corner. */
+   header's row, not in a page header's corner, so the corner's offsets
+   go. Relative, not static: a
+   host's tap area drawn around a button is placed against the button, and
+   static would hand it the header, covering what sits beside the "?". */
 .bottom-sheet .sheet-header > .page-header-corner {
-    position: static;
+    position: relative;
+    inset: auto;
     transform: none;
     opacity: 1;
     padding: 0;
