@@ -202,7 +202,7 @@ pub use password_input::PasswordInput;
 pub use release_card::{ReleaseCard, ReleaseTag};
 pub use sheet_focus::{OpenFocus, use_sheet_entry, use_sheet_focus};
 pub use shortcuts_sheet::{
-    GOT_IT, PageShortcuts, SHORTCUTS_TITLE, ShortcutGroup, ShortcutRow, ShortcutsSheet,
+    PageShortcuts, SHORTCUTS_TITLE, ShortcutGroup, ShortcutRow, ShortcutsSheet,
 };
 pub use skeleton::{GhostText, Skeleton, SkeletonBar};
 pub use splash::{SPLASH_JS, Splash, SplashGate};

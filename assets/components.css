@@ -1900,8 +1900,13 @@ html:has(.bottom-sheet.show) body,
     margin: 0;
     padding: 0;
     display: grid;
-    grid-template-columns: max-content 1fr;
+    grid-template-columns: minmax(0, max-content) 1fr;
     gap: var(--space-2) var(--space-3);
+}
+
+/* Keys wider than their share wrap between keys rather than squeeze what they do. */
+.shortcut-keys {
+    min-width: 0;
 }
 
 .shortcut {
@@ -1927,11 +1932,11 @@ html:has(.bottom-sheet.show) body,
     gap: var(--space-4);
 }
 
-/* A group's heading holds its chip (`stat-chip-heading`). */
+/* A group's heading is a plain h3: the type scale's 1rem, bold. */
 .shortcut-group-title {
     margin: 0 0 var(--space-2);
-    font-size: inherit;
-    font-weight: inherit;
+    font-size: 1rem;
+    font-weight: 700;
 }
 
 .shortcuts-layer .sheet-backdrop {
