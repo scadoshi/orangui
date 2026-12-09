@@ -3019,49 +3019,7 @@ html:has(.bottom-sheet.show) body,
     initial-value: 0px;
 }
 
-.scroll-fade-y {
-    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent);
-    mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent);
-}
-
-@supports (animation-timeline: scroll()) {
-    .scroll-fade-y {
-        animation: scroll-fade-y linear both;
-        animation-timeline: scroll(self block);
-    }
-}
-
-@keyframes scroll-fade-y {
-    from {
-        --fade-top: 0px;
-        --fade-bottom: 1.5rem;
-    }
-
-    8% {
-        --fade-top: 1.5rem;
-    }
-
-    92% {
-        --fade-bottom: 1.5rem;
-    }
-
-    to {
-        --fade-top: 1.5rem;
-        --fade-bottom: 0px;
-    }
-}
-
-/* ==============================
-   heat grid: a year of days, a column per week (HeatGrid)
-   ============================== */
-
-/* Wraps a chart wider than a phone so it scrolls sideways. Stops at either
-   end rather than rubber-banding the chart's edge into empty space. */
-.chart-scroll {
-    overflow-x: auto;
-    overscroll-behavior-x: none;
-    scrollbar-width: thin;
-}
+/* A box that scrolls up and down has no edge fade either. */
 
 .heat-grid {
     display: block;
