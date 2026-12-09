@@ -1,49 +1,28 @@
-//! The keyboard shortcuts sheet: the keys in groups under heading chips, each row its keys in
-//! the hint's key style at the left and what they do after them, closed from a `Got it` bar at its
-//! foot as a hint is, above every overlay. On a wide window the groups, each kept whole, fill two
-//! columns. Focus moves to `Got it` as it opens and back as it closes. A host lists its groups as
-//! [`ShortcutGroup`]s of [`ShortcutRow`]s, or the page keys' own with [`PageShortcuts`].
+//! The keyboard shortcuts sheet: the keys in groups under plain headings, each row its keys in the hint's key style at the left and what they do after them, closed from its × as every drawer is, above every overlay. It is the ordinary drawer, its groups in one column at every width; its × takes focus as it opens and focus goes back as it closes. A host lists its groups as [`ShortcutGroup`]s of [`ShortcutRow`]s, or the page keys' own with [`PageShortcuts`].
 
 use dioxus::prelude::*;
 use orangui_core::page_keys::page_groups;
 
-use crate::sheet_focus::use_sheet_focus;
-use crate::{BottomSheet, Button, ButtonVariant, HintKey, SheetFrame, SheetWide};
+use crate::{BottomSheet, HintKey, SheetFrame, SheetWide};
 
 /// The sheet's title, also the name of a button that opens it.
 pub const SHORTCUTS_TITLE: &str = "Keyboard shortcuts";
-
-/// The label of the button that closes the sheet, as a hint's does.
-pub const GOT_IT: &str = "Got it";
-
-/// What takes focus as the sheet opens: its `Got it`, so Enter, Esc and Tab act on the sheet
-/// however it opened.
-const SHEET_FOCUS: &str = ".shortcuts-layer .bottom-sheet.show .shortcuts-got-it";
 
 /// The shortcuts sheet, `note` the line above the keys when the page needs one, `children` its
 /// [`ShortcutGroup`]s.
 #[component]
 pub fn ShortcutsSheet(
-    mut open: Signal<bool>,
+    open: Signal<bool>,
     #[props(default)] note: Option<String>,
     children: Element,
 ) -> Element {
-    let always = use_signal(|| true);
-    use_sheet_focus(open.into(), always.into(), SHEET_FOCUS, "");
     rsx! {
         div { class: "shortcuts-layer",
             SheetFrame { wide: SheetWide::Modal,
                 BottomSheet {
                     open,
                     title: SHORTCUTS_TITLE.to_string(),
-                    footer: rsx! {
-                        Button {
-                            variant: ButtonVariant::Action,
-                            class: "shortcuts-got-it",
-                            onclick: move |_| open.set(false),
-                            "{GOT_IT}"
-                        }
-                    },
+                    closable: true,
                     if let Some(note) = note {
                         p { class: "shortcuts-note", "{note}" }
                     }
@@ -54,15 +33,12 @@ pub fn ShortcutsSheet(
     }
 }
 
-/// One group: its `title` as a heading chip (`stat-chip-heading`, a panel section title's) over
-/// its [`ShortcutRow`]s.
+/// One group: its `title` as a plain heading over its [`ShortcutRow`]s.
 #[component]
 pub fn ShortcutGroup(title: String, children: Element) -> Element {
     rsx! {
         section { class: "shortcut-group",
-            h3 { class: "shortcut-group-title",
-                span { class: "stat-chip stat-chip-heading", "{title}" }
-            }
+            h3 { class: "shortcut-group-title", "{title}" }
             ul { class: "shortcuts", {children} }
         }
     }
@@ -106,7 +82,7 @@ pub fn PageShortcuts(steps: bool) -> Element {
 mod tests {
     use dioxus::prelude::*;
 
-    use super::ShortcutGroup;
+    use super::{ShortcutGroup, ShortcutsSheet};
 
     /// The CSS rule whose selector is exactly `selector`, its declarations only.
     fn rule(selector: &str) -> &'static str {
@@ -118,7 +94,7 @@ mod tests {
     }
 
     #[test]
-    fn a_group_s_heading_is_a_heading_chip() {
+    fn a_group_s_heading_is_a_plain_heading() {
         fn app() -> Element {
             rsx! {
                 ShortcutGroup { title: "Navigation".to_string() }
@@ -128,52 +104,45 @@ mod tests {
         dom.rebuild_in_place();
         let html = dioxus_ssr::render(&dom);
         assert!(
-            html.contains(
-                r#"<h3 class="shortcut-group-title"><span class="stat-chip stat-chip-heading">Navigation</span></h3>"#
-            ),
+            html.contains(r#"<h3 class="shortcut-group-title">Navigation</h3>"#),
             "{html}"
         );
-        let heading = rule(".stat-chip-heading");
-        assert!(
-            heading.contains("--tone: var(--accent-tertiary);")
-                && heading
-                    .contains("--tone-ink: var(--ink-accent-tertiary, var(--accent-tertiary));"),
-            "the heading chip's tone, a panel section title's: {heading}"
-        );
-        let title = rule(".shortcut-group-title");
-        assert!(
-            !title.contains("text-transform") && !title.contains("letter-spacing"),
-            "the chip's own sentence case, not small caps: {title}"
-        );
     }
 
     #[test]
-    fn whole_groups_fill_two_columns_only_on_a_wide_window() {
+    fn the_sheet_is_the_ordinary_drawer_with_one_column() {
         let css = crate::COMPONENTS_CSS;
-        let wide = css
-            .find("@media (min-width: 60rem) {\n    .shortcuts-layer")
-            .expect("the wide rule");
-        let rule = css
-            .get(wide..)
-            .and_then(|rest| rest.get(..700))
-            .unwrap_or_default();
         assert!(
-            rule.contains(".shortcut-groups {\n        columns: 2;"),
-            "{rule}"
+            !css.contains(".shortcuts-layer .sheet-form-modal > .bottom-sheet"),
+            "no width of its own: the drawer's 25rem"
         );
+        assert!(!css.contains("columns: 2;"), "one column at every width");
+        let groups = rule(".shortcut-groups");
         assert!(
-            rule.contains("break-inside: avoid;"),
-            "a group stays whole: {rule}"
+            groups.contains("display: grid;")
+                && groups.contains("grid-template-columns: minmax(0, max-content) 1fr;"),
+            "one keys column for every group: {groups}"
         );
-        assert!(
-            rule.contains("width: min(52rem, calc(100vw - 4rem));"),
-            "{rule}"
-        );
+        for part in [".shortcut-group", ".shortcuts", ".shortcut"] {
+            assert!(
+                rule(part).contains("grid-template-columns: subgrid;"),
+                "{part} sits on the groups' grid"
+            );
+        }
     }
 
     #[test]
-    fn the_sheet_closes_from_got_it_and_focus_starts_there() {
-        assert_eq!(super::GOT_IT, "Got it");
-        assert!(super::SHEET_FOCUS.ends_with(".shortcuts-got-it"));
+    fn the_sheet_closes_from_its_x() {
+        fn app() -> Element {
+            let open = use_signal(|| true);
+            rsx! {
+                ShortcutsSheet { open }
+            }
+        }
+        let mut dom = VirtualDom::new(app);
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        assert!(html.contains(r#"class="sheet-close""#), "{html}");
+        assert!(!html.contains("action-bar"), "no bar at its foot: {html}");
     }
 }

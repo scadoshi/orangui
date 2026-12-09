@@ -13,7 +13,7 @@ use std::collections::BTreeSet;
 
 use dioxus::prelude::*;
 
-use crate::icons::{DockIcon, FOLD, UNFOLD};
+use crate::icons::{CHEVRON_LEFT, DockIcon, FOLD, UNFOLD};
 
 /// The keys of the shut sections. Everything not in it is open.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -118,7 +118,21 @@ pub fn CollapseCaret(set: CollapseSet, section: String, label: String) -> Elemen
                 let mut set = set;
                 set.toggle(&section);
             },
-            span { class: "collapse-caret-glyph", "aria-hidden": "true", "\u{25b8}" }
+            CaretGlyph {}
+        }
+    }
+}
+
+/// The caret's drawing: the back chevron, which `.collapse-caret-glyph` turns to point right while shut and down while open. Hidden from screen readers; the button's label names it.
+#[component]
+fn CaretGlyph() -> Element {
+    rsx! {
+        svg {
+            class: "collapse-caret-glyph",
+            view_box: "0 0 24 24",
+            xmlns: "http://www.w3.org/2000/svg",
+            "aria-hidden": "true",
+            path { d: CHEVRON_LEFT }
         }
     }
 }
@@ -158,7 +172,7 @@ pub fn CollapseHeader(
                 class: "collapse-caret",
                 "aria-expanded": "{open}",
                 "aria-label": "{action} {label}",
-                span { class: "collapse-caret-glyph", "aria-hidden": "true", "\u{25b8}" }
+                CaretGlyph {}
             }
             {children}
         }

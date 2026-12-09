@@ -44,20 +44,18 @@ fn vars(body: &str) -> Vec<(String, String)> {
 pub(crate) fn blocks() -> Vec<Block> {
     let mut out = Vec::new();
     let mut rest = THEMES;
-    while let Some(start) = rest.find(".theme-") {
-        let after = &rest[start + ".theme-".len()..];
-        let Some(brace) = after.find('{') else { break };
-        let name = after[..brace].trim().to_string();
-        let body_start = brace + 1;
-        let Some(end) = after[body_start..].find('}') else {
+    while let Some((_, after)) = rest.split_once(".theme-") {
+        let Some((name, tail)) = after.split_once('{') else {
             break;
         };
-        let body = &after[body_start..body_start + end];
+        let Some((body, next)) = tail.split_once('}') else {
+            break;
+        };
         out.push(Block {
-            name,
+            name: name.trim().to_string(),
             vars: vars(body),
         });
-        rest = &after[body_start + end..];
+        rest = next;
     }
     out
 }
@@ -86,7 +84,7 @@ fn hex(s: &str) -> Option<[f64; 3]> {
     if s.len() != 6 {
         return None;
     }
-    let ch = |i: usize| u8::from_str_radix(s.get(i..i + 2)?, 16).ok();
+    let ch = |i: usize| u8::from_str_radix(s.get(i..i.checked_add(2)?)?, 16).ok();
     Some([
         f64::from(ch(0)?) / 255.0,
         f64::from(ch(2)?) / 255.0,
@@ -116,4 +114,71 @@ pub(crate) fn contrast(a: [f64; 3], b: [f64; 3]) -> f64 {
 /// `color-mix(in srgb, a share, b)`.
 pub(crate) fn mix(a: [f64; 3], b: [f64; 3], share: f64) -> [f64; 3] {
     [0, 1, 2].map(|i| a[i] * share + b[i] * (1.0 - share))
+}
+
+/// `css` without its comments.
+pub(crate) fn uncommented(css: &str) -> String {
+    let mut out = String::with_capacity(css.len());
+    let mut rest = css;
+    while let Some(start) = rest.find("/*") {
+        let (before, after) = rest.split_at(start);
+        out.push_str(before);
+        let end = after
+            .find("*/")
+            .map_or(after.len(), |e| e.saturating_add(2));
+        rest = after.split_at(end).1;
+    }
+    out.push_str(rest);
+    out
+}
+
+/// Every innermost rule in `css`, as (selector, declarations), whitespace collapsed.
+pub(crate) fn rules(css: &str) -> Vec<(String, String)> {
+    let mut found = Vec::new();
+    let mut text = String::new();
+    let mut head = String::new();
+    for ch in uncommented(css).chars() {
+        match ch {
+            '{' => {
+                head = text.split_whitespace().collect::<Vec<_>>().join(" ");
+                text.clear();
+            }
+            '}' => {
+                found.push((
+                    head.clone(),
+                    text.split_whitespace().collect::<Vec<_>>().join(" "),
+                ));
+                text.clear();
+            }
+            ';' if head.is_empty() => text.clear(),
+            _ => text.push(ch),
+        }
+    }
+    found
+}
+
+/// The declarations of the first rule in `css` whose selector is exactly `selector`, whitespace
+/// collapsed, or empty when there is none.
+pub(crate) fn body(css: &str, selector: &str) -> String {
+    rules(css)
+        .into_iter()
+        .find(|(head, _)| head == selector)
+        .map_or_else(String::new, |(_, body)| body)
+}
+
+/// Mounts `app`, lets its effects run, and renders it, inside a runtime for the timers a
+/// component starts.
+pub(crate) fn render(app: fn() -> dioxus::prelude::Element) -> String {
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_time()
+        .build()
+        .unwrap();
+    let _entered = runtime.enter();
+    let mut dom = dioxus::prelude::VirtualDom::new(app);
+    dom.rebuild_in_place();
+    for _ in 0..8 {
+        dom.process_events();
+        dom.render_immediate(&mut dioxus::dioxus_core::NoOpMutations);
+    }
+    dioxus_ssr::render(&dom)
 }

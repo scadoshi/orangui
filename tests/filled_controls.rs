@@ -11,9 +11,10 @@
     reason = "a test: walks CSS text by byte offsets it finds itself"
 )]
 
+#[expect(dead_code, reason = "each test uses some of the shared helpers")]
 mod support;
 
-use support::{Block, blocks_with_root, contrast, mix};
+use support::{Block, blocks_with_root, body, contrast, mix};
 
 const COMPONENTS: &str = include_str!("../assets/components.css");
 const APP: &str = include_str!("../assets/app.css");
@@ -390,4 +391,18 @@ fn a_label_sits_left_in_the_text_color_in_normal_case() {
         ),
         "flex-start"
     );
+}
+
+#[test]
+fn the_words_face_defaults_to_jetbrains_mono_for_a_host_with_no_face_class() {
+    assert!(
+        body(COMPONENTS, ":where(:root)").contains("--font-ui: \"JetBrains Mono\", monospace;"),
+        "a zero-specificity default, so a face class wins"
+    );
+    for button in [".btn", ".btn-xs", ".btn-action"] {
+        assert!(
+            body(COMPONENTS, button).contains("font-family: var(--font-ui);"),
+            "{button} reads the face"
+        );
+    }
 }

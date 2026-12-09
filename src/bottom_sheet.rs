@@ -1,13 +1,15 @@
 //! The kit's sheet, for the apps and the sites' theme picker: a drawer at every width, floating
-//! inset along the right edge (house rules, No bottom sheets). Styled by
-//! `assets/components.css`.
+//! inset along the right edge, or the left one where the host sets its `side` (house rules, No
+//! bottom sheets). Styled by `assets/components.css`.
 //!
-//! Dragging the handle or the header to the right pulls the sheet with the pointer, and so does
-//! a sideways drag on its body. Letting go past a quarter of the sheet's width, or with a flick
-//! to the right, closes it the way a backdrop tap does; anything less springs it back
+//! Dragging the handle or the header toward the sheet's edge pulls the sheet with the pointer,
+//! and so does a sideways drag on its body. Letting go past a quarter of the sheet's width, or
+//! with a flick that way, closes it the way a backdrop tap does; anything less springs it back
 //! (`orangui_core::sheet_drag` holds the thresholds).
 
+use std::cell::Cell;
 use std::fmt;
+use std::rc::Rc;
 
 use dioxus::prelude::*;
 use orangui_core::sheet_drag;
@@ -16,10 +18,12 @@ use crate::overlay_stack::{OverlayLift, use_overlay_back_action};
 use crate::sheet_focus::{OpenFocus, use_sheet_entry};
 use crate::{ActionBar, Button, ButtonVariant, entrance};
 
-/// One pointer pulling the sheet.
+/// One pointer pulling the sheet, the way the sheet's side stood as the pull started, kept until
+/// it ends even if the side changes.
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Drag {
     pointer: i32,
+    toward: Pull,
     start: f64,
     offset: f64,
     last: f64,
@@ -32,6 +36,7 @@ struct Drag {
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Arm {
     pointer: i32,
+    toward: Pull,
     along: f64,
     across: f64,
 }
@@ -136,7 +141,7 @@ impl SheetDrag {
         if !(self.open)() || self.drag.peek().is_some() {
             return;
         }
-        self.begin(evt.pointer_id(), self.toward.along(evt));
+        self.begin(evt.pointer_id(), self.toward, self.toward.along(evt));
     }
 
     /// Readies a pull at the pointer for a sheet pulled from anywhere on it, whose content
@@ -150,15 +155,17 @@ impl SheetDrag {
         }
         self.armed.set(Some(Arm {
             pointer: evt.pointer_id(),
+            toward: self.toward,
             along: self.toward.along(evt),
             across: Pull::across(evt),
         }));
     }
 
-    /// Holds the pull of `pointer` from `at` along it and measures the sheet.
-    fn begin(mut self, pointer: i32, at: f64) {
+    /// Holds the pull of `pointer` `toward` its way from `at` along it and measures the sheet.
+    fn begin(mut self, pointer: i32, toward: Pull, at: f64) {
         self.drag.set(Some(Drag {
             pointer,
+            toward,
             start: at,
             offset: 0.0,
             last: at,
@@ -184,7 +191,7 @@ impl SheetDrag {
         if arm.pointer != evt.pointer_id() {
             return;
         }
-        let along = self.toward.along(evt) - arm.along;
+        let along = arm.toward.along(evt) - arm.along;
         let across = Pull::across(evt) - arm.across;
         match sheet_drag::intent(along, across) {
             None => {}
@@ -192,7 +199,7 @@ impl SheetDrag {
             Some(sheet_drag::Intent::Pull) => {
                 self.armed.set(None);
                 if *self.open.peek() && self.drag.peek().is_none() {
-                    self.begin(arm.pointer, arm.along);
+                    self.begin(arm.pointer, arm.toward, arm.along);
                 }
             }
         }
@@ -209,7 +216,7 @@ impl SheetDrag {
         if d.pointer != evt.pointer_id() {
             return;
         }
-        let at = self.toward.along(evt);
+        let at = d.toward.along(evt);
         let now = entrance::now_ms();
         d.velocity = sheet_drag::velocity(at - d.last, now - d.last_ms);
         d.offset = sheet_drag::offset(d.start, at);
@@ -252,11 +259,7 @@ impl SheetDrag {
     /// transition slide it home or away. Empty otherwise.
     #[must_use]
     pub fn class(self) -> &'static str {
-        if (self.drag)().is_some() {
-            self.toward.class()
-        } else {
-            ""
-        }
+        (self.drag)().map_or("", |d| d.toward.class())
     }
 
     /// The inline style of a pull `offset` pixels along its way. Only the distance goes inline: Dioxus
@@ -282,7 +285,8 @@ impl SheetDrag {
 }
 
 /// A sheet with backdrop, title, content slot, and footer: a drawer floating along the right
-/// edge at every width, pulled right to close.
+/// edge at every width, pulled right to close, or along the left edge and pulled left with `side`
+/// set to [`Pull::Left`].
 ///
 /// `footer` overrides the default single "Close" button (e.g. a Back/Save
 /// pair). `closable` puts a plain × at the title bar's right end instead,
@@ -310,6 +314,10 @@ impl SheetDrag {
 /// As it opens its × or, with none, the sheet itself takes focus, and focus goes back as it
 /// closes ([`use_sheet_entry`](crate::use_sheet_entry)); while focus is in it, Tab stays inside
 /// and Esc closes it.
+///
+/// `side` may change while the sheet shows, as for a details drawer that moves to the other edge
+/// so it never covers the card it describes: the sheet slides in from its new edge (`drawer-swap`
+/// in components.css), and its handle and pull follow.
 #[component]
 pub fn BottomSheet(
     mut open: Signal<bool>,
@@ -338,6 +346,10 @@ pub fn BottomSheet(
     /// [`OpenFocus::Kept`].
     #[props(default)]
     focus: OpenFocus,
+    /// The edge the sheet floats along, slides in from and is pulled toward to close: the right
+    /// by default, or [`Pull::Left`]. The host may change it while the sheet shows.
+    #[props(default)]
+    side: Pull,
 ) -> Element {
     use_sheet_entry(open.into(), &title, focus);
     // The OS back gesture closes the sheet the way a backdrop tap does.
@@ -387,8 +399,27 @@ pub fn BottomSheet(
         });
     }));
 
-    // Every sheet is a drawer on the right, pulled right to close.
-    let drag = use_sheet_drag_toward(open.into(), dismiss, Pull::Right);
+    // The sheet is pulled toward its own edge, which the host may change while it shows.
+    let drag = use_sheet_drag_toward(open.into(), dismiss, side);
+
+    // Whether the side has changed since the sheet opened, so the sheet slides in from its new
+    // edge. Kept outside the signals: it is read and set in the same render that changes the side.
+    let swap = use_hook(|| Rc::new(Cell::new((side, false))));
+    let swapped = if open() {
+        let (was, swapped) = swap.get();
+        let swapped = swapped || was != side;
+        swap.set((side, swapped));
+        swapped
+    } else {
+        swap.set((side, false));
+        false
+    };
+    // `drawer-left` insets, slides and rests the sheet along the left edge.
+    let side_class = match side {
+        Pull::Right => "",
+        Pull::Left => " drawer-left",
+    };
+    let swap_class = if swapped { " drawer-swap" } else { "" };
 
     // The sheet's layer holds through its slide away, so it leaves from where
     // it was rather than under what it covered.
@@ -442,15 +473,15 @@ pub fn BottomSheet(
         }
         div {
             class: if hidden {
-                "bottom-sheet snap"
+                "bottom-sheet{side_class} snap"
             } else if open() {
-                "bottom-sheet show sheet-pulls sheet-pulls-side{pulled}"
+                "bottom-sheet{side_class} show sheet-pulls sheet-pulls-side{swap_class}{pulled}"
             } else if leaving() > 0 {
-                "bottom-sheet bottom-sheet-leaving"
+                "bottom-sheet{side_class} bottom-sheet-leaving"
             } else if mounted() {
-                "bottom-sheet"
+                "bottom-sheet{side_class}"
             } else {
-                "bottom-sheet bottom-sheet-premount"
+                "bottom-sheet{side_class} bottom-sheet-premount"
             },
             style: sheet_style,
             tabindex: "-1",
@@ -462,7 +493,7 @@ pub fn BottomSheet(
             onpointerup: move |evt| drag.release(&evt),
             onpointercancel: move |evt| drag.cancel(&evt),
             onlostpointercapture: move |evt| drag.cancel(&evt),
-            SheetHandle { toward: Pull::Right, drag }
+            SheetHandle { toward: side, drag }
             div {
                 class: "sheet-header",
                 onpointerdown: move |evt| drag.start(&evt),

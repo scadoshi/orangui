@@ -11,12 +11,18 @@
     reason = "a test: walks CSS text by byte offsets it finds itself"
 )]
 
+#[expect(dead_code, reason = "each test uses some of the shared helpers")]
 mod support;
 
 use support::{blocks_with_root, contrast, mix};
 
 const COMPONENTS: &str = include_str!("../assets/components.css");
 const NAV_FOLD: &str = include_str!("../assets/nav_fold.css");
+
+/// The head of the rule that declares the nav's fills: the root and every element that carries a
+/// theme class.
+const THEMED_FILLS: &str =
+    ":root,\n[class*=\"theme-\"][class*=\"-dark\"],\n[class*=\"theme-\"][class*=\"-light\"] {";
 
 /// The body of the first rule in `css` whose selector list starts with `selector`, a line of its
 /// own.
@@ -64,16 +70,19 @@ fn a_nav_link_is_plain_text_with_a_faint_fill_on_hover_and_when_current() {
         "{active}"
     );
     let root = rule(COMPONENTS, ":root {");
+    // Declared on every themed element, not the root alone, so the mix takes the theme's own text.
+    let fills = rule(COMPONENTS, THEMED_FILLS);
+    assert!(!root.contains("--nav-current:"), "{root}");
     assert!(
         holds(
-            root,
+            fills,
             "--nav-faint: color-mix(in srgb, var(--text-primary) 6%, transparent);"
         ),
         "a faint fill is the text at 6%"
     );
     assert!(
         holds(
-            root,
+            fills,
             "--nav-current: color-mix(in srgb, var(--text-primary) 3%, transparent);"
         ),
         "the current page's fill is half that, so its accent reads"

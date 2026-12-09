@@ -1,12 +1,6 @@
-//! An app's menu as a drawer along the right edge at every width: the host's rows, separate and a
-//! small gap apart, over a row of icon squares at its foot. It floats raised over the page's dim
-//! and blur, slides in from the right and is pulled right, or tapped outside, to close.
+//! An app's menu as a drawer along the right edge at every width: the host's rows, separate and a small gap apart, over a row of icon squares at its foot. It floats raised over the page's dim and blur, slides in from the right and is pulled right, or tapped outside, to close.
 //!
-//! The host keeps what the menu holds: its routes, which row stands for the screen on view, and
-//! what each square does. [`MenuRow`] and [`MenuSquare`] are the row and square drawn the menu's
-//! way; a host's own list of links (`ul > li > a`, as [`NavBar`](crate::NavBar) takes) draws as
-//! rows too, the one marked `aria-current="page"` lit. A square's tap area is 44px around its
-//! 36px box, and a keyboard's focus rings a row or square in the accent.
+//! The host keeps what the menu holds: its routes, which row stands for the screen on view, and what each square does. [`MenuRow`] and [`MenuSquare`] are the row and square drawn the menu's way; a host's own list of links (`ul > li > a`, as [`NavBar`](crate::NavBar) takes) draws as rows too, the one marked `aria-current="page"` lit. A square that stands for the screen on view lights the same way, so every row and square stays in its place on every screen. A square's tap area is 44px around its 36px box, and a keyboard's focus rings a row or square in the accent.
 
 use dioxus::prelude::*;
 
@@ -66,7 +60,9 @@ pub fn MenuRow(
 
 /// One icon square at a [`MenuDrawer`]'s foot: `children` (an icon) on a small filled squircle,
 /// `label` its accessible name and tooltip. `action` sets `data-action`, the hook a page key
-/// presses it by (`"themes"` for [`THEMES_ACTION`](crate::THEMES_ACTION)).
+/// presses it by (`"themes"` for [`THEMES_ACTION`](crate::THEMES_ACTION)). `lit` lights it in the
+/// accent and marks it the current page, as a lit [`MenuRow`], for the square of the screen on
+/// view (Settings on Settings), which stays in its place rather than hiding.
 #[component]
 pub fn MenuSquare(
     /// Its accessible name and tooltip, since the square shows only an icon.
@@ -76,13 +72,17 @@ pub fn MenuSquare(
     /// The `data-action` a page key presses it by, if any.
     #[props(default)]
     action: Option<String>,
+    /// Whether the square stands for the screen on view.
+    #[props(default)]
+    lit: bool,
     /// The icon.
     children: Element,
 ) -> Element {
     rsx! {
         button {
-            class: "menu-square",
+            class: if lit { "menu-square on" } else { "menu-square" },
             r#type: "button",
+            "aria-current": lit.then_some("page"),
             "aria-label": "{label}",
             title: "{label}",
             "data-action": action,
@@ -176,5 +176,29 @@ mod tests {
         });
         assert!(!html.contains("menu-icons"), "{html}");
         assert!(html.contains("Go to"), "{html}");
+    }
+
+    #[test]
+    fn the_square_of_the_screen_on_view_stays_and_lights() {
+        let html = render(|| {
+            let open = use_signal(|| true);
+            rsx! {
+                MenuDrawer { open,
+                    icons: rsx! {
+                        MenuSquare { label: "Settings", lit: true, onclick: |()| {}, "S" }
+                        MenuSquare { label: "Theme", onclick: |()| {}, "T" }
+                    },
+                    MenuRow { label: "Home", onclick: |()| {} }
+                }
+            }
+        });
+        assert!(
+            html.contains(r#"<button class="menu-square on" type="button" aria-current="page" aria-label="Settings""#),
+            "{html}"
+        );
+        assert!(
+            html.contains(r#"<button class="menu-square" type="button" aria-label="Theme""#),
+            "{html}"
+        );
     }
 }

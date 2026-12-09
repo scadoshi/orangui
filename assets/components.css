@@ -37,16 +37,24 @@
        match. */
     --panel-radius: 0.875rem;
     --panel-pad: var(--space-4);
-    /* The nav's row: its icon squares and text links stand 36px tall. A
-       link takes the faint fill under a mouse; the page you are on takes
-       half of it under its accent, as faint as keeps the accent at 4.5:1
-       in every theme. */
+    /* The nav's row: its icon squares and text links stand 36px tall. */
     --nav-square: 2.25rem;
-    --nav-faint: color-mix(in srgb, var(--text-primary) 6%, transparent);
-    --nav-current: color-mix(in srgb, var(--text-primary) 3%, transparent);
     --chip-radius: 0.875rem;
     --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
     --enter-duration: 280ms;
+}
+
+/* A nav link takes the faint fill under a mouse; the page you are on takes half of it under its accent, as faint as keeps the accent at 4.5:1 in every theme. Declared on the element that carries the theme class too, so the mix takes that theme's text color rather than the root's. */
+:root,
+[class*="theme-"][class*="-dark"],
+[class*="theme-"][class*="-light"] {
+    --nav-faint: color-mix(in srgb, var(--text-primary) 6%, transparent);
+    --nav-current: color-mix(in srgb, var(--text-primary) 3%, transparent);
+}
+
+/* The words' face for a host that reads var(--font-ui) with no face class set. Zero specificity, so a face class wins. */
+:where(:root) {
+    --font-ui: "JetBrains Mono", monospace;
 }
 
 /* A control shorter than 36px rounds at 14/36 of its height, so its
@@ -93,7 +101,7 @@
 }
 
 :where(.hint-key) {
-    --control-h: 1.125rem;
+    --control-h: 1.3rem;
 }
 
 /* Every rounded corner is a squircle. Soft, so a host rule rounds a shape of
@@ -339,7 +347,7 @@ a.stat-chip {
     border: 1px solid transparent;
     border-radius: var(--chip-radius);
     color: var(--on-fill);
-    font-family: var(--font-ui, "JetBrains Mono", monospace);
+    font-family: var(--font-ui);
     font-size: 1rem;
     font-weight: 400;
     cursor: pointer;
@@ -357,7 +365,7 @@ a.stat-chip {
     background-color: var(--fill);
     border: 1px solid transparent;
     color: var(--on-fill);
-    font-family: var(--font-ui, "JetBrains Mono", monospace);
+    font-family: var(--font-ui);
     font-weight: 400;
     cursor: pointer;
     transition: all 0.2s ease;
@@ -373,7 +381,7 @@ a.stat-chip {
     background-color: var(--fill);
     border: 1px solid transparent;
     color: var(--on-fill);
-    font-family: var(--font-ui, "JetBrains Mono", monospace);
+    font-family: var(--font-ui);
     font-weight: 400;
     cursor: pointer;
     transition: all 0.1s ease;
@@ -1494,9 +1502,10 @@ a.nav-dropdown-item.active:visited {
 /* ---- Sheet (orangui::BottomSheet) ----
    Shared by the apps and the sites: the sites' ThemePicker opens one. Every
    sheet is a drawer at every width (house rules, No bottom sheets): an inset
-   panel floating along the right edge, never touching the window's edges,
-   a sliver of page beside it on a phone, sliding in from the right and
-   pulled right to close. A sheet on an overlay stack draws at its place there
+   panel floating along the right edge, or the left one with `drawer-left`
+   (BottomSheet's `side`), never touching the window's edges, a sliver of
+   page beside it on a phone, sliding in from its edge and pulled toward it
+   to close. A sheet on an overlay stack draws at its place there
    (`--overlay-z`, the backdrop's; the sheet one above), so the one opened
    last is on top; with no stack, as on a site, every sheet is 200/201. */
 
@@ -1541,10 +1550,11 @@ a.nav-dropdown-item.active:visited {
 .bottom-sheet {
     position: fixed;
     top: calc(env(safe-area-inset-top, 0px) + var(--space-3));
-    bottom: calc(env(safe-area-inset-bottom, 0px) + var(--space-4));
-    right: calc(env(safe-area-inset-right, 0px) + var(--space-4));
+    bottom: calc(env(safe-area-inset-bottom, 0px) + var(--space-3));
+    right: calc(env(safe-area-inset-right, 0px) + var(--space-3));
     background: var(--bg-primary);
-    border: 1px solid var(--border-primary);
+    /* Floating chrome lifts by its shadow alone, with no outline. */
+    border: 0;
     border-radius: var(--panel-radius);
     box-shadow: var(--shadow-md);
     transform: translateX(calc(100% + var(--space-4)));
@@ -1684,13 +1694,36 @@ html:has(.bottom-sheet.show) body,
 /* A sheet along the left edge (`drawer-left`): the same inset from the
    left, sliding in from the left and pulled left. */
 .bottom-sheet.drawer-left {
-    left: calc(env(safe-area-inset-left, 0px) + var(--space-4));
+    left: calc(env(safe-area-inset-left, 0px) + var(--space-3));
     right: auto;
     transform: translateX(calc(-100% - var(--space-4)));
 }
 
 .bottom-sheet.drawer-left.show {
     transform: none;
+}
+
+/* A shown sheet whose side changed (`drawer-swap`) slides in from its new edge on the open's motion, each side's own animation so every change replays it. A pull's transform outranks it. */
+@media (prefers-reduced-motion: no-preference) {
+    .bottom-sheet.show.drawer-swap {
+        animation: drawer-swap-right 240ms cubic-bezier(0.2, 0.8, 0.3, 1);
+    }
+
+    .bottom-sheet.drawer-left.show.drawer-swap {
+        animation-name: drawer-swap-left;
+    }
+}
+
+@keyframes drawer-swap-right {
+    from {
+        transform: translateX(calc(100% + var(--space-4)));
+    }
+}
+
+@keyframes drawer-swap-left {
+    from {
+        transform: translateX(calc(-100% - var(--space-4)));
+    }
 }
 
 /* A sheet pulled sideways from anywhere on its body leaves vertical moves
@@ -1711,15 +1744,26 @@ html:has(.bottom-sheet.show) body,
     transition: none;
 }
 
-.bottom-sheet .action-bar {
-    padding-bottom: var(--space-4);
+/* A drawer's action row sits inside the drawer's padding at its sides and foot, rising over the keyboard as the docks do, with no rule above it and no strip under it. A button's own bottom margin goes, and a long label wraps inside the row. */
+.bottom-sheet > .action-bar {
+    border-top: none;
+    padding: 0 var(--panel-pad) calc(var(--panel-pad) + var(--keyboard-inset, 0px));
+}
+
+.bottom-sheet > .action-bar > * {
+    margin-bottom: 0;
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 
 /* One header for every sheet: the title on the left in bold, what the host
    adds and the "?" right after it, a plain × alone at the right end, no
    rule under it. */
 .sheet-header {
-    padding: var(--space-5) var(--space-5) 0;
+    /* The title lines up with the content's left edge. */
+    padding: var(--space-5) var(--panel-pad) 0;
     display: flex;
     justify-content: flex-start;
     align-items: center;
@@ -1847,17 +1891,24 @@ html:has(.bottom-sheet.show) body,
 
 /* ---- Keyboard shortcuts (orangui::ShortcutsSheet, ShortcutRow) ----
    One row per key: its keys in the hint's key style at the left, what it
-   does after them. The keys column is as wide as the widest keys, each row
-   on the list's grid; the keys sit inline, spaced as words. The sheet opens
-   over every overlay. */
+   does after them. The keys column is as wide as the widest keys in the
+   whole sheet: the groups, their lists and rows all sit on the groups' one
+   grid, so every description starts at the same x. The keys sit inline,
+   spaced as words. The sheet opens over every overlay. */
 
 .shortcuts {
     list-style: none;
     margin: 0;
     padding: 0;
     display: grid;
-    grid-template-columns: max-content 1fr;
-    gap: var(--space-2) var(--space-3);
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    row-gap: var(--space-2);
+}
+
+/* Keys wider than their share wrap between keys rather than squeeze what they do. */
+.shortcut-keys {
+    min-width: 0;
 }
 
 .shortcut {
@@ -1876,42 +1927,25 @@ html:has(.bottom-sheet.show) body,
     color: var(--ink-text-muted, var(--text-muted));
 }
 
-/* The groups, each under a small heading. On a wide window the sheet widens
-   and the groups, each kept whole, fill two columns. */
+/* The groups, each under a small heading, in one column in the ordinary drawer at every width, on one grid of keys and descriptions. */
 .shortcut-groups {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
+    display: grid;
+    grid-template-columns: minmax(0, max-content) 1fr;
+    gap: var(--space-4) var(--space-3);
 }
 
-/* A group's heading holds its chip (`stat-chip-heading`). */
+.shortcut-group {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+}
+
+/* A group's heading is a plain h3: the type scale's 1rem, bold. */
 .shortcut-group-title {
+    grid-column: 1 / -1;
     margin: 0 0 var(--space-2);
-    font-size: inherit;
-    font-weight: inherit;
-}
-
-@media (min-width: 60rem) {
-    .shortcuts-layer .sheet-form-modal > .bottom-sheet {
-        width: min(52rem, calc(100vw - 4rem));
-    }
-
-    .shortcut-groups {
-        columns: 2;
-        column-gap: var(--space-6);
-        display: block;
-    }
-
-    .shortcut-group {
-        break-inside: avoid;
-        margin-bottom: var(--space-3);
-    }
-
-    /* Two columns hold more rows at once, a little closer, so a screen
-       with many keys (the deck page) fits a laptop's window. */
-    .shortcut-groups .shortcuts {
-        row-gap: var(--space-1);
-    }
+    font-size: 1rem;
+    font-weight: 700;
 }
 
 .shortcuts-layer .sheet-backdrop {
@@ -1928,33 +1962,34 @@ html:has(.bottom-sheet.show) body,
    raised by --sheet-drawer-floor, 0 unless the host sets it (to a footer's
    height in view, say). On a wide window it sits under the bar,
    --sheet-drawer-top from the top (a host sets it to its bar's height plus
-   the page gutter), the page gutter from the right and from its floor; its
-   dock floats inside its bottom right corner, so it rises with the floor. */
+   the page gutter), the page gutter from the right and from its floor. Its
+   dock sits inside its bottom right corner at every width (.sheet-dock),
+   so it rises with the floor. */
 .sheet-form {
     display: contents;
 }
 
 .sheet-form-drawer > .bottom-sheet {
-    bottom: calc(env(safe-area-inset-bottom, 0px) + var(--space-4) + var(--sheet-drawer-floor, 0px));
+    bottom: calc(env(safe-area-inset-bottom, 0px) + var(--space-3) + var(--sheet-drawer-floor, 0px));
 }
 
 @media (min-width: 60rem) {
     .sheet-form-drawer > .bottom-sheet {
         top: var(--sheet-drawer-top, 5.5rem);
-        bottom: calc(1rem + var(--sheet-drawer-floor, 0px));
-        right: 1rem;
+        bottom: calc(env(safe-area-inset-bottom, 0px) + var(--sheet-edge, 1rem) + var(--sheet-drawer-floor, 0px));
+        right: calc(env(safe-area-inset-right, 0px) + var(--sheet-edge, 1rem));
         width: min(24rem, calc(100vw - 2rem));
     }
 
     .sheet-form-drawer > .bottom-sheet.drawer-left {
-        left: 1rem;
+        left: calc(env(safe-area-inset-left, 0px) + var(--sheet-edge, 1rem));
         right: auto;
     }
 
-    .sheet-form-drawer > .bottom-sheet .sheet-dock {
-        position: absolute;
-        right: 1rem;
-        bottom: 1rem;
+    /* Dimmed, the drawer is a task: it runs the window's height over the bar, 12px in. The safe area stays, for a tablet's status bar. */
+    .sheet-form-drawer > .sheet-backdrop:not(.sheet-dim-phone) + .bottom-sheet {
+        --sheet-edge: var(--space-3);
+        top: calc(env(safe-area-inset-top, 0px) + var(--space-3));
     }
 }
 
@@ -1986,6 +2021,12 @@ html:has(.bottom-sheet.show) body,
     transform: translateX(calc(100% + var(--sheet-side-inset)));
 }
 
+.sheet-form-side > .bottom-sheet.drawer-left {
+    left: calc(env(safe-area-inset-left, 0px) + var(--sheet-side-inset));
+    right: auto;
+    transform: translateX(calc(-100% - var(--sheet-side-inset)));
+}
+
 /* Shown, it has no transform at all, so a sheet or dialog that opens from
    inside it (a theme picker's) is fixed to the window, not to the drawer,
    and the drawer's clipping leaves it whole. */
@@ -1997,7 +2038,7 @@ html:has(.bottom-sheet.show) body,
    they outrank the sheet's own; a host sets them on the same
    selector. */
 :where(.sheet-form-side) {
-    --sheet-side-inset: var(--space-4);
+    --sheet-side-inset: var(--space-3);
     --sheet-side-inset-top: var(--space-3);
 }
 
@@ -2070,6 +2111,7 @@ html:has(.bottom-sheet.show) body,
 }
 
 .menu-row.on,
+.menu-square.on,
 .menu-rows > ul > li > a[aria-current="page"],
 .menu-rows > ul > li > button[aria-current="page"] {
     background: var(--accent-primary);
@@ -2125,7 +2167,7 @@ html:has(.bottom-sheet.show) body,
 }
 
 @media (hover: hover) {
-    .menu-square:hover {
+    .menu-square:not(.on):hover {
         background: color-mix(in srgb, var(--text-primary) 14%, transparent);
     }
 }
@@ -2146,7 +2188,7 @@ html:has(.bottom-sheet.show) body,
 }
 
 :where(.menu-icons) {
-    gap: var(--space-2);
+    gap: 2px;
     padding-top: var(--space-4);
 }
 
@@ -2158,13 +2200,14 @@ html:has(.bottom-sheet.show) body,
     color: var(--text-primary);
 }
 
-/* A sheet's dock (.action-dock.sheet-dock) floats over the sheet's content,
-   which ends with room to scroll its last row clear of it: the dock's height
-   and gap, the safe area and the keyboard's inset. The room is the content
-   column's padding inside the scroller, not the scroller's own, which iOS
-   WebKit can leave out of the scroll height once the content grows. */
+/* A sheet's dock (.action-dock.sheet-dock) is anchored inside the drawer's bottom right corner at every width (house rules, main action at the drawer's bottom), never at the window's, so it slides and rises with the drawer and lifts over the keyboard. It floats over the sheet's content, which ends with room to scroll its last row clear of it: the dock's height and gap, the safe area and the keyboard's inset. The room is the content column's padding inside the scroller, not the scroller's own, which iOS WebKit can leave out of the scroll height once the content grows. */
 .bottom-sheet .sheet-dock {
-    position: fixed;
+    position: absolute;
+    /* Inside the drawer's padding like its action row, 36px squares as every icon square. */
+    --dock-button-size: 2.25rem;
+    margin-right: 0;
+    right: 1rem;
+    bottom: calc(1rem + var(--keyboard-inset, 0px));
     z-index: 2;
 }
 
@@ -2690,17 +2733,31 @@ html:has(.bottom-sheet.show) body,
     padding: 0;
     border: none;
     background: none;
-    font: inherit;
     cursor: pointer;
 }
 
+/* The caret's chevron: the back caret's drawing in a 22px square with a 3px stroke, round caps and joins, turned to point right while shut and down while open. */
 .collapse-caret-glyph {
-    display: inline-block;
+    display: block;
+    flex: none;
+    width: 1.375rem;
+    height: 1.375rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transform: rotate(180deg);
     transition: transform 0.2s ease;
 }
 
+/* The stroke is 3 screen pixels, not 3 of the drawing's 24 units. vector-effect applies to the path, not the svg. */
+.collapse-caret-glyph path {
+    vector-effect: non-scaling-stroke;
+}
+
 .collapse-caret[aria-expanded="true"] .collapse-caret-glyph {
-    transform: rotate(90deg);
+    transform: rotate(270deg);
 }
 
 /* The body eases between its height and none, through grid rows. */

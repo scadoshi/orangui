@@ -5,12 +5,9 @@
 //! and either background bare. Inks are made for 4.6:1, a margin for the grounds a page paints
 //! between these, so where the tone already reads at 4.6 the ink is the tone itself.
 
-#![expect(
-    clippy::string_slice,
-    clippy::arithmetic_side_effects,
-    reason = "a test: a bad slice or an overflow fails it"
-)]
+#![expect(clippy::string_slice, reason = "a test: a bad slice fails it")]
 
+#[expect(dead_code, reason = "each test uses some of the shared helpers")]
 mod support;
 
 use support::{Block, THEMES as CSS, blocks, blocks_with_root, contrast, mix};
