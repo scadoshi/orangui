@@ -55,7 +55,8 @@ pub const BRAND_RESET_JS: &str = r"
 /// Capture phase, so a host handler that stops the event can't hide it, and
 /// `pointerup` rather than `click`, which iOS Safari only sends for elements
 /// it thinks are clickable. A tap that finds no nav on the page removes the
-/// listener.
+/// listener. Esc, when nothing else took it and no overlay is open, sends the
+/// same way and gives the hamburger focus.
 ///
 /// A tap inside an overlay layer (`AlertDialog`, `BottomSheet`, the toast
 /// stack) is not an outside tap, and no tap counts while a dialog or sheet is
@@ -79,9 +80,17 @@ const away = (e) => {
     if (!(target instanceof Element) || target.closest('.nav-wrapper, .nav-backdrop, ' + layers)) return;
     dioxus.send(true);
 };
+const esc = (e) => {
+    if (e.key !== 'Escape' || e.defaultPrevented || !document.querySelector('.nav-panel-open') || document.querySelector(shown)) return;
+    e.preventDefault();
+    dioxus.send(true);
+    const toggle = document.querySelector('.nav-wrapper .nav-toggle');
+    if (toggle && window.__oranguiFocus) window.__oranguiFocus(toggle); else if (toggle) toggle.focus({ preventScroll: true });
+};
 if (typeof window.__oranguiNavAway === 'function') window.__oranguiNavAway();
 document.addEventListener('pointerup', away, true);
-window.__oranguiNavAway = () => document.removeEventListener('pointerup', away, true);
+document.addEventListener('keydown', esc);
+window.__oranguiNavAway = () => { document.removeEventListener('pointerup', away, true); document.removeEventListener('keydown', esc); };
 "#;
 
 /// The folded panel's open state, which [`NavBar`] provides as context so an
@@ -603,7 +612,7 @@ mod tests {
         let calls = NAV_AWAY_JS.find(&format!("{remover}()"));
         let adds = NAV_AWAY_JS.find("document.addEventListener('pointerup', away, true)");
         let stores = NAV_AWAY_JS.find(&format!(
-            "{remover} = () => document.removeEventListener('pointerup', away, true)"
+            "{remover} = () => {{ document.removeEventListener('pointerup', away, true); document.removeEventListener('keydown', esc); }}"
         ));
         assert!(
             calls < adds,
@@ -614,6 +623,23 @@ mod tests {
             "the new remover is stored after the listener is added"
         );
         assert!(stores.is_some(), "the remover is stored on the window");
+    }
+
+    #[test]
+    fn esc_closes_the_open_panel_and_gives_the_toggle_focus() {
+        assert!(
+            NAV_AWAY_JS.contains("if (e.key !== 'Escape' || e.defaultPrevented || !document.querySelector('.nav-panel-open') || document.querySelector(shown)) return;"),
+            "only the open panel, never under an overlay: {NAV_AWAY_JS}"
+        );
+        assert!(
+            NAV_AWAY_JS.contains("dioxus.send(true);\n    const toggle = document.querySelector('.nav-wrapper .nav-toggle');"),
+            "{NAV_AWAY_JS}"
+        );
+        assert!(
+            NAV_AWAY_JS
+                .contains("if (toggle && window.__oranguiFocus) window.__oranguiFocus(toggle);"),
+            "{NAV_AWAY_JS}"
+        );
     }
 
     #[test]

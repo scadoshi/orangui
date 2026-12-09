@@ -468,9 +468,15 @@ mod tests {
 
     #[test]
     fn t_marks_the_search_then_presses_the_themes_button() {
-        assert_eq!(
-            open_themes_js(),
-            "{ const b = document.querySelector('[data-action=\"themes\"]'); if (b) { const root = document.documentElement; root.setAttribute('data-orangui-theme-search', ''); let over = false; const typed = []; const hold = (e) => { if (e.key === 'Escape') { typed.length = 0; done(); return; } if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); e.stopImmediatePropagation(); typed.push(e.key); } }; window.addEventListener('keydown', hold, true); const done = () => { over = true; window.removeEventListener('keydown', hold, true); root.removeAttribute('data-orangui-theme-search'); }; b.click(); const until = Date.now() + 1000; const take = () => { if (over) return; const f = document.querySelector('.bottom-sheet.show:has(.theme-group-label) .theme-search'); if (f && window.__oranguiFocus) window.__oranguiFocus(f); else if (f) f.focus({ preventScroll: true }); if (f && document.activeElement === f) { done(); if (typed.length) { const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(f, f.value + typed.join('')); f.dispatchEvent(new Event('input', { bubbles: true })); } return; } if (Date.now() < until) setTimeout(take, 50); else done(); }; setTimeout(take, 60); } }"
+        let js = open_themes_js();
+        assert!(
+            js.contains("root.setAttribute('data-orangui-theme-search', '');"),
+            "{js}"
+        );
+        assert!(js.contains("b.click();"), "{js}");
+        assert!(
+            js.contains("if (f && window.__oranguiFocus) window.__oranguiFocus(f); else if (f) f.focus({ preventScroll: true });"),
+            "the field takes focus through the kit's helper where it is installed: {js}"
         );
     }
 

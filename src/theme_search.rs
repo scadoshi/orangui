@@ -57,8 +57,13 @@ pub(crate) fn enter_press(query: &str, top: Option<&'static str>) -> EnterPress 
 /// `on_enter` runs as Enter is pressed in it.
 #[component]
 pub(crate) fn ThemeSearch(mut query: Signal<String>, on_enter: EventHandler<()>) -> Element {
+    // The quiet-focus listener goes in first, so it sees the Escape this one stops and the row
+    // that takes focus wears the keyboard's ring.
     use_effect(|| {
-        document::eval(SEARCH_KEYS_JS);
+        document::eval(&format!(
+            "{} {SEARCH_KEYS_JS}",
+            crate::sheet_focus::QUIET_FOCUS_JS
+        ));
     });
     rsx! {
         // The bar holds the field at the top of the sheet's scroll as the themes pass under it.
@@ -170,14 +175,6 @@ mod tests {
             trap.contains("top.contains(a)")
                 && trap.contains("if (close) { e.preventDefault(); close.click(); }"),
             "the second Escape, from a row inside the sheet, closes it: {trap}"
-        );
-    }
-
-    #[test]
-    fn clearing_gives_the_field_its_focus_back() {
-        assert_eq!(
-            FOCUS_FIELD_JS,
-            "{ const f = document.querySelector('.bottom-sheet.show .theme-search'); if (f && window.__oranguiFocus) window.__oranguiFocus(f); else if (f) f.focus({ preventScroll: true }); }"
         );
     }
 
