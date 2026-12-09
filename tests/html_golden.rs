@@ -398,3 +398,21 @@ fn a_skeleton_names_what_loads_and_hides_its_shapes() {
     }
     golden("skeleton", &render(loading));
 }
+
+#[test]
+fn a_feed_channel_reads_its_eyebrow_title_line_then_button() {
+    fn channel() -> Element {
+        rsx! {
+            orangui::Feed {
+                orangui::FeedChannel {
+                    eyebrow: "One-time",
+                    title: "Stripe",
+                    summary: "Pay what you want.",
+                    href: "https://example.com/give",
+                    action: "Contribute",
+                }
+            }
+        }
+    }
+    golden("feed_channel", &render(channel));
+}
