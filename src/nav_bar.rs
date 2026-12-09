@@ -20,7 +20,7 @@
 //! backdrop covers. The kit itself never transforms the wrapper or its
 //! ancestors.
 //!
-//! Overlays stack on the panel. A dialog, bottom sheet or toast an item in
+//! Overlays stack on the panel. A dialog, sheet or toast an item in
 //! the panel opens renders at the app root, outside the nav's DOM, so a tap
 //! inside it (its close button, its own dim) would count as outside. The
 //! listener ignores a tap that lands in any overlay layer, and while a

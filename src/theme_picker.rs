@@ -4,11 +4,11 @@
 //! its header (house rules, Nav: the theme button is the palette alone, and
 //! light and dark live in the picker).
 //!
-//! On a wide window the sheet is a [`SheetWide::Drawer`] under the bar, so
-//! the page stays in view beside it as the themes change; below the bar
-//! breakpoint it is the plain bottom sheet. A pick leaves it up through its
-//! wipe, so the next theme is one click away; it closes from its ×, a click
-//! on the backdrop, Escape or a drag down. In a [`NavBar`](crate::NavBar)'s
+//! The sheet is a [`SheetWide::Drawer`], under the bar on a wide window, so
+//! the page stays in view beside it as the themes change, and inset along the
+//! right edge on a phone. A pick leaves it up through its wipe, so the next
+//! theme is one click away; it closes from its ×, a click on the backdrop,
+//! Escape or a pull to the right. In a [`NavBar`](crate::NavBar)'s
 //! folded menu, opening the sheet folds the menu. The sheet's body, keys and
 //! rules are [`ThemeSheet`]'s, so a site and an app draw the same sheet.
 //!
@@ -154,7 +154,7 @@ pub fn ThemePicker(
     let own_open = use_signal(|| false);
     let mut open = open.unwrap_or(own_open);
     let shown = shown.unwrap_or(theme);
-    // Inside a NavBar's folded menu the sheet rises as the menu folds, so the
+    // Inside a NavBar's folded menu the sheet slides in as the menu folds, so the
     // two never stack; at bar widths the panel is already closed.
     let nav = try_use_context::<NavPanelOpen>();
     use_effect(move || {
