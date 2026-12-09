@@ -21,7 +21,7 @@ const SHEETS: [(&str, &str); 6] = [
     ("toast.css", include_str!("../assets/toast.css")),
 ];
 
-const TUNABLE: [(&str, &[&str]); 36] = [
+const TUNABLE: [(&str, &[&str]); 34] = [
     (
         ".label",
         &["color", "font-size", "letter-spacing", "margin-bottom"],
@@ -74,15 +74,10 @@ const TUNABLE: [(&str, &[&str]); 36] = [
     (".heat-readout", &["margin-top"]),
     (".heat-readout-row", &["gap"]),
     (".heat-readout-tag", &["--tone"]),
-    (".action-dock", &["gap", "padding", "border-radius"]),
-    (
-        ".action-dock-btn",
-        &["width", "height", "margin", "border-radius"],
-    ),
-    (".action-dock-btn:disabled", &["opacity"]),
+    (".action-dock", &["gap"]),
+    (".action-dock-btn", &["width", "height", "border-radius"]),
     (".action-dock-icon", &["width", "height", "stroke-width"]),
     (".btn-icon .action-dock-icon", &["width", "height"]),
-    (".action-dock-divider", &["margin"]),
     (
         ".action-dock-reset",
         &[

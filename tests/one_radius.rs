@@ -1,11 +1,10 @@
-//! One radius: every container (a panel, a sheet, a dialog, a toast, the dock) rounds at the panel
-//! radius with the panel padding inside, and every chip and button at the chip radius, the same
-//! 14px squircle. A box that
-//! sits in a container's corner, nearer than the padding (a dock button, the toast's close), takes
-//! the container's radius less the border and its inset instead, so the two curves match. Clickable
-//! and read-only chips share the corner and differ by border, hover, press and fill. No rule sets
-//! a radius of its own, except the shapes that are no container, chip or button: dots, bars,
-//! handles, focus rings and round buttons.
+//! One radius: every container (a panel, a sheet, a dialog, a toast) rounds at the panel radius
+//! with the panel padding inside, and every chip and button at the chip radius, the same 14px
+//! squircle. A box that sits in a container's corner, nearer than the padding (the toast's close),
+//! takes the container's radius less the border and its inset instead, so the two curves match.
+//! Clickable and read-only chips share the corner and differ by border, hover, press and fill. No
+//! rule sets a radius of its own, except the shapes that are no container, chip or button: dots,
+//! bars, handles, focus rings and round buttons.
 
 #![expect(
     clippy::string_slice,
@@ -28,14 +27,13 @@ const SHEETS: [(&str, &str); 8] = [
 const COMPONENTS: &str = include_str!("../assets/components.css");
 const TOAST: &str = include_str!("../assets/toast.css");
 
-/// The radii a rule may set: the panel's, a chip's, a bottom sheet's top corners, and the dock's.
+/// The radii a rule may set: the panel's, a chip's, and a bottom sheet's top corners.
 /// A box in a container's corner may also take [`nested`], the container's radius less the border
 /// and its inset.
-const ALLOWED: [&str; 4] = [
+const ALLOWED: [&str; 3] = [
     "var(--panel-radius)",
     "var(--chip-radius)",
     "var(--panel-radius) var(--panel-radius) 0 0",
-    "var(--dock-radius)",
 ];
 
 /// Whether `radius` is the nested formula: a container's radius token less the 1px border and an
@@ -44,9 +42,7 @@ fn nested(radius: &str) -> bool {
     radius
         .strip_prefix("max(0.15rem, calc(var(--")
         .and_then(|rest| rest.split_once(") - 1px - var(--"))
-        .is_some_and(|(outer, inset)| {
-            ["panel-radius", "dock-radius"].contains(&outer) && inset.ends_with(")))")
-        })
+        .is_some_and(|(outer, inset)| outer == "panel-radius" && inset.ends_with(")))"))
 }
 
 /// Rules whose shape is no container, chip or button, each with its own radius.
@@ -233,17 +229,12 @@ fn a_stat_tile_inside_a_panel_takes_the_chip_radius() {
 }
 
 #[test]
-fn the_dock_is_a_container_and_its_buttons_nest_in_its_corners() {
-    let dock = rule(COMPONENTS, ":where(.action-dock)");
-    assert_eq!(
-        value(&dock, "--dock-radius").as_deref(),
-        Some("var(--panel-radius)")
-    );
+fn a_dock_button_is_its_own_squircle() {
     let button = rule(COMPONENTS, ":where(.action-dock-btn)");
     assert_eq!(
         value(&button, "border-radius").as_deref(),
-        Some("max(0.15rem, calc(var(--dock-radius) - 1px - var(--dock-inset)))"),
-        "a button sits the inset in from the dock's corner"
+        Some("var(--chip-radius)"),
+        "no bar behind the buttons, so each rounds as a button"
     );
 }
 
