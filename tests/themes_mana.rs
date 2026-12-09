@@ -6,7 +6,7 @@
 //! block's five must sit at least 3 apart in OKLab; pairs under 8 are printed,
 //! never failed, since a theme with no blue of its own (miasma) keeps the
 //! colors it has.
-//! Where white is the page color, `--mana-white-ink` is the text ink, for a White chip's ring, glyph and picked fill; elsewhere it is unset.
+//! Where white (light) or black (dark) falls under 3:1 on the page, `--mana-white-ink` or `--mana-black-ink` names the theme's yellow or purple at 3:1 or better, else the text ink, for the pip's or chip's ring, glyph and picked fill; elsewhere it is unset.
 
 #![expect(
     clippy::print_stdout,
@@ -147,16 +147,99 @@ fn root_mana_repeats_gruvbox_dark() {
     }
 }
 
+/// WCAG contrast between two colors.
+fn contrast(a: [f64; 3], b: [f64; 3]) -> f64 {
+    let lum = |c: [f64; 3]| {
+        let [r, g, b] = c.map(lin);
+        0.2126 * r + 0.7152 * g + 0.0722 * b
+    };
+    let (x, y) = (lum(a), lum(b));
+    (x.max(y) + 0.05) / (x.min(y) + 0.05)
+}
+
+/// HSL hue in degrees and saturation.
+#[expect(
+    clippy::float_cmp,
+    reason = "max is one of the three channels, so equality is exact"
+)]
+fn hue_sat(c: [f64; 3]) -> (f64, f64) {
+    let [r, g, b] = c;
+    let (max, min) = (r.max(g).max(b), r.min(g).min(b));
+    let d = max - min;
+    if d == 0.0 {
+        return (0.0, 0.0);
+    }
+    let l = f64::midpoint(max, min);
+    let sat = d / (1.0 - (2.0 * l - 1.0).abs());
+    let hue = if max == r {
+        60.0 * ((g - b) / d).rem_euclid(6.0)
+    } else if max == g {
+        60.0 * ((b - r) / d + 2.0)
+    } else {
+        60.0 * ((r - g) / d + 4.0)
+    };
+    (hue, sat)
+}
+
+/// Under this contrast on the page a mana color vanishes, and the least a stand-in needs.
+const SHOWS: f64 = 3.0;
+
+/// The ink a block owes `mana`: none while it shows on the page, else the first of `tokens` in
+/// the hue band `hues` that shows, else the text ink.
+fn expected_ink(body: &str, mana: &str, tokens: &[&str], hues: (f64, f64)) -> Option<String> {
+    let page = value(body, "--bg-primary").and_then(hex)?;
+    let color = value(body, mana).and_then(hex)?;
+    if contrast(color, page) >= SHOWS {
+        return None;
+    }
+    let stand_in = tokens.iter().find(|token| {
+        value(body, token).and_then(hex).is_some_and(|c| {
+            let (hue, sat) = hue_sat(c);
+            (hues.0..=hues.1).contains(&hue) && sat > 0.05 && contrast(c, page) >= SHOWS
+        })
+    });
+    Some(format!(
+        "var({})",
+        stand_in.copied().unwrap_or("--text-primary")
+    ))
+}
+
 #[test]
-fn white_takes_the_text_ink_only_where_it_is_the_page_color() {
+fn a_vanishing_white_or_black_takes_the_themes_yellow_or_purple_or_the_text_ink() {
     for (name, body) in blocks() {
-        let on_page = value(body, "--mana-white").map(str::to_lowercase)
-            == value(body, "--bg-primary").map(str::to_lowercase);
-        let ink = value(body, "--mana-white-ink");
-        if on_page {
-            assert_eq!(ink, Some("var(--text-primary)"), "{name}");
-        } else {
-            assert_eq!(ink, None, "{name}");
+        let light = name.ends_with("-light");
+        let white = light
+            .then(|| {
+                expected_ink(
+                    body,
+                    "--mana-white",
+                    &["--color-warning", "--palette-5"],
+                    (35.0, 65.0),
+                )
+            })
+            .flatten();
+        let black = (!light)
+            .then(|| {
+                expected_ink(
+                    body,
+                    "--mana-black",
+                    &["--palette-4", "--accent-tertiary", "--syntax-constant"],
+                    (230.0, 350.0),
+                )
+            })
+            .flatten();
+        for (key, want) in [("--mana-white-ink", white), ("--mana-black-ink", black)] {
+            assert_eq!(value(body, key).map(str::to_owned), want, "{name} {key}");
+            let token = want
+                .as_deref()
+                .and_then(|w| w.strip_prefix("var(")?.strip_suffix(')'));
+            if let Some(token) = token {
+                let page = value(body, "--bg-primary")
+                    .and_then(hex)
+                    .expect("a page color");
+                let ink = value(body, token).and_then(hex).expect("a hex stand-in");
+                assert!(contrast(ink, page) >= SHOWS, "{name} {key} {token}");
+            }
         }
     }
 }
