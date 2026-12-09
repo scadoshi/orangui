@@ -89,17 +89,7 @@ const TUNABLE: [(&str, &[&str]); 34] = [
             "font-size",
         ],
     ),
-    (
-        ".sheet-close",
-        &[
-            "left",
-            "width",
-            "height",
-            "border-radius",
-            "font-size",
-            "opacity",
-        ],
-    ),
+    (".sheet-close", &["width", "height", "font-size"]),
     (
         ".pref-row",
         &[

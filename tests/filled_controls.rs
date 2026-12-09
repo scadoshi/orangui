@@ -64,7 +64,11 @@ fn each_button_draws_its_fill_and_the_ink_made_for_it() {
     let primary = COMPONENTS
         .match_indices("\n.btn {\n")
         .map(|(at, _)| &COMPONENTS[at + 1..])
-        .find_map(|rest| rest.split("\n}").next().filter(|b| b.contains("    --fill:")))
+        .find_map(|rest| {
+            rest.split("\n}")
+                .next()
+                .filter(|b| b.contains("    --fill:"))
+        })
         .unwrap();
     assert_eq!(value(primary, "--fill"), "var(--accent-primary)");
     assert_eq!(
