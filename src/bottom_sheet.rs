@@ -18,10 +18,12 @@ use crate::overlay_stack::{OverlayLift, use_overlay_back_action};
 use crate::sheet_focus::{OpenFocus, use_sheet_entry};
 use crate::{ActionBar, Button, ButtonVariant, entrance};
 
-/// One pointer pulling the sheet.
+/// One pointer pulling the sheet, the way the sheet's side stood as the pull started, kept until
+/// it ends even if the side changes.
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Drag {
     pointer: i32,
+    toward: Pull,
     start: f64,
     offset: f64,
     last: f64,
@@ -34,6 +36,7 @@ struct Drag {
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Arm {
     pointer: i32,
+    toward: Pull,
     along: f64,
     across: f64,
 }
@@ -98,16 +101,6 @@ impl Pull {
             Self::Left => -at.x,
         }
     }
-
-    /// The class of a [`BottomSheet`] along this edge, with its leading space: none for the
-    /// right, ` drawer-left` for the left, which insets, slides and rests the sheet there.
-    #[must_use]
-    pub const fn side_class(self) -> &'static str {
-        match self {
-            Self::Right => "",
-            Self::Left => " drawer-left",
-        }
-    }
 }
 
 impl fmt::Debug for SheetDrag {
@@ -142,20 +135,13 @@ pub fn use_sheet_drag_toward(
 }
 
 impl SheetDrag {
-    /// The same pull, now `toward` another way, for a drawer whose side changes while it shows.
-    /// A pull already held keeps the reading it started with until it ends.
-    #[must_use]
-    pub fn toward(self, toward: Pull) -> Self {
-        Self { toward, ..self }
-    }
-
     /// Starts a pull at the pointer, measuring the sheet's width, while the sheet is open and no
     /// other pull holds it.
     pub fn start(self, evt: &PointerEvent) {
         if !(self.open)() || self.drag.peek().is_some() {
             return;
         }
-        self.begin(evt.pointer_id(), self.toward.along(evt));
+        self.begin(evt.pointer_id(), self.toward, self.toward.along(evt));
     }
 
     /// Readies a pull at the pointer for a sheet pulled from anywhere on it, whose content
@@ -169,15 +155,17 @@ impl SheetDrag {
         }
         self.armed.set(Some(Arm {
             pointer: evt.pointer_id(),
+            toward: self.toward,
             along: self.toward.along(evt),
             across: Pull::across(evt),
         }));
     }
 
-    /// Holds the pull of `pointer` from `at` along it and measures the sheet.
-    fn begin(mut self, pointer: i32, at: f64) {
+    /// Holds the pull of `pointer` `toward` its way from `at` along it and measures the sheet.
+    fn begin(mut self, pointer: i32, toward: Pull, at: f64) {
         self.drag.set(Some(Drag {
             pointer,
+            toward,
             start: at,
             offset: 0.0,
             last: at,
@@ -203,7 +191,7 @@ impl SheetDrag {
         if arm.pointer != evt.pointer_id() {
             return;
         }
-        let along = self.toward.along(evt) - arm.along;
+        let along = arm.toward.along(evt) - arm.along;
         let across = Pull::across(evt) - arm.across;
         match sheet_drag::intent(along, across) {
             None => {}
@@ -211,7 +199,7 @@ impl SheetDrag {
             Some(sheet_drag::Intent::Pull) => {
                 self.armed.set(None);
                 if *self.open.peek() && self.drag.peek().is_none() {
-                    self.begin(arm.pointer, arm.along);
+                    self.begin(arm.pointer, arm.toward, arm.along);
                 }
             }
         }
@@ -228,7 +216,7 @@ impl SheetDrag {
         if d.pointer != evt.pointer_id() {
             return;
         }
-        let at = self.toward.along(evt);
+        let at = d.toward.along(evt);
         let now = entrance::now_ms();
         d.velocity = sheet_drag::velocity(at - d.last, now - d.last_ms);
         d.offset = sheet_drag::offset(d.start, at);
@@ -271,11 +259,7 @@ impl SheetDrag {
     /// transition slide it home or away. Empty otherwise.
     #[must_use]
     pub fn class(self) -> &'static str {
-        if (self.drag)().is_some() {
-            self.toward.class()
-        } else {
-            ""
-        }
+        (self.drag)().map_or("", |d| d.toward.class())
     }
 
     /// The inline style of a pull `offset` pixels along its way. Only the distance goes inline: Dioxus
@@ -416,7 +400,7 @@ pub fn BottomSheet(
     }));
 
     // The sheet is pulled toward its own edge, which the host may change while it shows.
-    let drag = use_sheet_drag_toward(open.into(), dismiss, side).toward(side);
+    let drag = use_sheet_drag_toward(open.into(), dismiss, side);
 
     // Whether the side has changed since the sheet opened, so the sheet slides in from its new
     // edge. Kept outside the signals: it is read and set in the same render that changes the side.
@@ -430,7 +414,11 @@ pub fn BottomSheet(
         swap.set((side, false));
         false
     };
-    let side_class = side.side_class();
+    // `drawer-left` insets, slides and rests the sheet along the left edge.
+    let side_class = match side {
+        Pull::Right => "",
+        Pull::Left => " drawer-left",
+    };
     let swap_class = if swapped { " drawer-swap" } else { "" };
 
     // The sheet's layer holds through its slide away, so it leaves from where

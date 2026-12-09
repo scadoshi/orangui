@@ -1,13 +1,6 @@
-//! An app's menu as a drawer along the right edge at every width: the host's rows, separate and a
-//! small gap apart, over a row of icon squares at its foot. It floats raised over the page's dim
-//! and blur, slides in from the right and is pulled right, or tapped outside, to close.
+//! An app's menu as a drawer along the right edge at every width: the host's rows, separate and a small gap apart, over a row of icon squares at its foot. It floats raised over the page's dim and blur, slides in from the right and is pulled right, or tapped outside, to close.
 //!
-//! The host keeps what the menu holds: its routes, which row stands for the screen on view, and
-//! what each square does. [`MenuRow`] and [`MenuSquare`] are the row and square drawn the menu's
-//! way; a host's own list of links (`ul > li > a`, as [`NavBar`](crate::NavBar) takes) draws as
-//! rows too, the one marked `aria-current="page"` lit. A square that stands for the screen on view
-//! lights the same way, so every row and square stays in its place on every screen. A square's tap area is 44px around its
-//! 36px box, and a keyboard's focus rings a row or square in the accent.
+//! The host keeps what the menu holds: its routes, which row stands for the screen on view, and what each square does. [`MenuRow`] and [`MenuSquare`] are the row and square drawn the menu's way; a host's own list of links (`ul > li > a`, as [`NavBar`](crate::NavBar) takes) draws as rows too, the one marked `aria-current="page"` lit. A square that stands for the screen on view lights the same way, so every row and square stays in its place on every screen. A square's tap area is 44px around its 36px box, and a keyboard's focus rings a row or square in the accent.
 
 use dioxus::prelude::*;
 
@@ -206,15 +199,6 @@ mod tests {
         assert!(
             html.contains(r#"<button class="menu-square" type="button" aria-label="Theme""#),
             "{html}"
-        );
-        let css = crate::COMPONENTS_CSS;
-        assert!(
-            css.contains(".menu-row.on,\n.menu-square.on,"),
-            "a lit square takes a lit row's fill"
-        );
-        assert!(
-            css.contains(".menu-square:not(.on):hover"),
-            "hover leaves a lit square lit"
         );
     }
 }

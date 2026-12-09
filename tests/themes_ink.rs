@@ -11,6 +11,7 @@
     reason = "a test: a bad slice or an overflow fails it"
 )]
 
+#[expect(dead_code, reason = "each test uses some of the shared helpers")]
 mod support;
 
 use support::{Block, THEMES as CSS, blocks, blocks_with_root, contrast, mix};

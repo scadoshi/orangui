@@ -11,6 +11,7 @@
     reason = "a test: walks CSS text by byte offsets it finds itself"
 )]
 
+#[expect(dead_code, reason = "each test uses some of the shared helpers")]
 mod support;
 
 use support::{blocks_with_root, contrast, mix};
@@ -69,7 +70,9 @@ fn a_nav_link_is_plain_text_with_a_faint_fill_on_hover_and_when_current() {
         "{active}"
     );
     let root = rule(COMPONENTS, ":root {");
+    // Declared on every themed element, not the root alone, so the mix takes the theme's own text.
     let fills = rule(COMPONENTS, THEMED_FILLS);
+    assert!(!root.contains("--nav-current:"), "{root}");
     assert!(
         holds(
             fills,
@@ -172,22 +175,4 @@ fn a_nav_link_s_ink_reads_on_the_faint_fill_and_an_icon_on_the_hover_fill_in_eve
         })
         .collect();
     assert!(failures.is_empty(), "{}", failures.join("\n"));
-}
-
-/// A theme class sits on an element under the root, and a custom property's `color-mix()` resolves
-/// where it is declared. Declared on the root alone, the nav's fills would mix the root's text
-/// color, the default dark theme's, under a light theme's links.
-#[test]
-fn the_nav_fills_mix_the_theme_class_s_own_text_color() {
-    let fills = rule(COMPONENTS, THEMED_FILLS);
-    for name in ["--nav-faint:", "--nav-current:"] {
-        assert!(
-            fills.contains(name),
-            "{name} on every themed element: {fills}"
-        );
-        assert!(
-            !rule(COMPONENTS, ":root {").contains(name),
-            "{name} is not left on the root alone"
-        );
-    }
 }

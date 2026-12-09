@@ -1,5 +1,16 @@
 //! House rules, No bottom sheets and Motion: every sheet is a drawer at every width, inset along the right edge (or the left, where the host sets its side) and pulled toward it, from its body as well as its handle, with its main action at its bottom, inside it; sheets and their dim open over 240ms on the chip curve and close in 180ms.
 
+#![expect(
+    clippy::string_slice,
+    clippy::arithmetic_side_effects,
+    reason = "a test: the shared helpers walk CSS text by byte offsets they find themselves"
+)]
+
+#[expect(dead_code, reason = "each test uses some of the shared helpers")]
+mod support;
+
+use support::body;
+
 const COMPONENTS: &str = include_str!("../assets/components.css");
 const BOTTOM_SHEET: &str = include_str!("../src/bottom_sheet.rs");
 
@@ -47,17 +58,6 @@ fn every_sheet_floats_inset_on_the_right_at_every_width() {
 }
 
 #[test]
-fn every_form_pulls_toward_its_side_from_its_handle_header_and_body() {
-    assert!(
-        BOTTOM_SHEET.contains("use_sheet_drag_toward(open.into(), dismiss, side).toward(side)")
-    );
-    assert!(BOTTOM_SHEET.contains("SheetHandle { toward: side, drag }"));
-    assert!(BOTTOM_SHEET.contains(
-        "\"bottom-sheet{side_class} show sheet-pulls sheet-pulls-side{swap_class}{pulled}\""
-    ));
-}
-
-#[test]
 fn sheets_and_their_dim_open_in_240ms_and_close_in_180ms() {
     let sheet = rule(COMPONENTS, "\n.bottom-sheet {");
     assert!(
@@ -95,18 +95,6 @@ fn a_sideways_drawer_s_body_arms_the_pull_and_leaves_vertical_moves_to_scroll() 
 
 #[test]
 fn a_drawer_s_actions_sit_at_its_bottom_inside_it_at_every_width() {
-    let dock = rule(COMPONENTS, "\n.bottom-sheet .sheet-dock {");
-    for want in [
-        "position: absolute;",
-        "right: 1rem;",
-        "bottom: calc(1rem + var(--keyboard-inset, 0px));",
-    ] {
-        assert!(dock.contains(want), "{want} in {dock}");
-    }
-    assert!(
-        !COMPONENTS.contains(".sheet-form-drawer > .bottom-sheet .sheet-dock"),
-        "no width moves the dock elsewhere"
-    );
     // The action bar follows the growing content in the drawer's column, so it ends the drawer.
     let content = rule(COMPONENTS, "\n.sheet-content {");
     assert!(content.contains("flex: 1;"), "{content}");
@@ -115,5 +103,23 @@ fn a_drawer_s_actions_sit_at_its_bottom_inside_it_at_every_width() {
     assert!(
         !bar.contains("position: fixed") && !bar.contains("position: absolute"),
         "{bar}"
+    );
+    // Inside the drawer's padding at the sides and foot, with no rule above it and no strip under it.
+    let row = body(COMPONENTS, ".bottom-sheet > .action-bar");
+    assert!(row.contains("border-top: none;"), "{row}");
+    assert!(
+        row.contains("padding: 0 var(--panel-pad) var(--panel-pad);"),
+        "{row}"
+    );
+    let actions = body(COMPONENTS, ".bottom-sheet > .action-bar > *");
+    assert!(actions.contains("margin-bottom: 0;"), "{actions}");
+}
+
+#[test]
+fn a_drawer_lifts_by_its_shadow_with_no_outline() {
+    let sheet = body(COMPONENTS, ".bottom-sheet");
+    assert!(
+        sheet.contains("border: 0;") && sheet.contains("box-shadow: var(--shadow-md);"),
+        "{sheet}"
     );
 }

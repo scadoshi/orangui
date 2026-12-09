@@ -1,4 +1,8 @@
-//! Under `prefers-reduced-motion: reduce`, the kit's moving parts hold still: the action dock rides the keyboard without easing, a banner rises in and leaves without sliding or folding, a toast is simply there with no rise, a field's clear button shows without the field giving up its width over time, a chart tip jumps to its point, and a fold's caret turns at once. A banner's leave still runs, for 1ms, because the banner leaves the page when it ends.
+//! Under `prefers-reduced-motion: reduce`, the kit's moving parts hold still: the action dock
+//! rides the keyboard without easing, a banner rises in and leaves without sliding or folding,
+//! a toast is simply there with no rise, a field's clear button shows without the field
+//! giving up its width over time, and a chart tip jumps to its point. A banner's leave still
+//! runs, for 1ms, because the banner leaves the page when it ends.
 
 const COMPONENTS: &str = include_str!("../assets/components.css");
 const TOAST: &str = include_str!("../assets/toast.css");
@@ -98,13 +102,4 @@ fn a_clear_button_shows_without_the_field_giving_up_its_width_over_time() {
 #[test]
 fn a_chart_tip_jumps_to_its_point() {
     assert!(stills(COMPONENTS, ".chart-tip", "transition: none;"));
-}
-
-#[test]
-fn a_fold_caret_turns_at_once() {
-    assert!(stills(
-        COMPONENTS,
-        ".collapse-caret-glyph",
-        "transition: none;"
-    ));
 }

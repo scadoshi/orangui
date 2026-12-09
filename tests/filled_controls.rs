@@ -11,6 +11,7 @@
     reason = "a test: walks CSS text by byte offsets it finds itself"
 )]
 
+#[expect(dead_code, reason = "each test uses some of the shared helpers")]
 mod support;
 
 use support::{Block, blocks_with_root, contrast, mix};
