@@ -1,6 +1,7 @@
 //! Sticky site nav shell: brand on the left, a link panel on the right that
 //! collapses behind a hamburger toggle below the 60rem breakpoint ([`crate::NAV_FOLD_CSS`]
-//! lets a host fold it at a wider one).
+//! lets a host fold it at a wider one). With [`NavFold::Drawer`] the hamburger opens a
+//! [`MenuDrawer`] instead of the panel.
 //!
 //! The shell owns the structure (wrapper, toggle, collapsing panel) and its
 //! CSS; the host owns the content via slots: its brand link, its `li` link
@@ -32,7 +33,7 @@
 
 use dioxus::prelude::*;
 
-use crate::OverlayLift;
+use crate::{MenuDrawer, OverlayLift};
 
 /// JS run on brand-click by convention: smooth-scroll to top and restart the
 /// `.logo` entrance animation. Exported so every surface's brand link shares
@@ -89,6 +90,19 @@ window.__oranguiNavAway = () => document.removeEventListener('pointerup', away, 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct NavPanelOpen(pub Signal<bool>);
 
+/// What the hamburger opens below the fold breakpoint.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum NavFold {
+    /// The panel drops from the bar, the links over the trailing band.
+    #[default]
+    Panel,
+    /// A [`MenuDrawer`] slides in along the right edge: the links as its rows, the trailing
+    /// item at its foot. Above the breakpoint the links sit in the bar as with
+    /// [`Panel`](Self::Panel); the trailing item stays in the drawer at every width, so a host
+    /// that shows the bar unfolded keeps it in the links or the `persistent` slot instead.
+    Drawer,
+}
+
 /// Scrolls the open panel's link list back to its top, now and again once
 /// the panel has finished growing.
 const LIST_TOP_JS: &str = "const top = () => { const l = document.querySelector('.nav-panel-open .nav-links'); if (l) l.scrollTop = 0; }; top(); setTimeout(top, 300);";
@@ -112,8 +126,11 @@ pub fn NavBar(
     links: Element,
     /// Optional trailing panel item after the links (e.g. the theme picker),
     /// wrapped in `div.nav-trailing`, which at hamburger widths is the
-    /// folded menu's solid footer band.
+    /// folded menu's solid footer band, or a [`NavFold::Drawer`]'s icon row.
     trailing: Option<Element>,
+    /// What the hamburger opens: the drop-down panel, or a side drawer.
+    #[props(default)]
+    fold: NavFold,
 ) -> Element {
     let mut open = open;
     use_context_provider(|| NavPanelOpen(open));
@@ -134,7 +151,10 @@ pub fn NavBar(
             document::eval(LIST_TOP_JS);
         }
     });
-    let panel_class = if open() {
+    let drawer = fold == NavFold::Drawer;
+    // A drawer fold opens the drawer; the panel stays shut, so above the
+    // breakpoint it is the bar's inline links alone.
+    let panel_class = if open() && !drawer {
         "nav-panel nav-panel-open"
     } else {
         "nav-panel"
@@ -148,11 +168,11 @@ pub fn NavBar(
     rsx! {
         // A tap anywhere outside the nav closes the open panel. It sits under
         // the nav, so the panel's own links and the toggle still take clicks.
-        if open() {
+        if open() && !drawer {
             div { class: "nav-backdrop", onclick: move |_| open.set(false) }
         }
         div {
-            class: "nav-wrapper",
+            class: if drawer { "nav-wrapper nav-fold-drawer" } else { "nav-wrapper" },
             style: lifted().map(|z| format!("z-index: {z};")),
             nav {
                 {brand}
@@ -174,12 +194,23 @@ pub fn NavBar(
                 }
                 div { class: "{panel_class}",
                     div { class: "nav-panel-inner",
-                        ul { class: "nav-links", "data-nav-glide": "true", {links} }
-                        if let Some(t) = trailing {
-                            div { class: "nav-trailing", {t} }
+                        ul { class: "nav-links", "data-nav-glide": "true", {links.clone()} }
+                        // A drawer fold draws the trailing item once, in the drawer: it may
+                        // hold dialogs and sheets of its own.
+                        if !drawer {
+                            if let Some(t) = trailing.clone() {
+                                div { class: "nav-trailing", {t} }
+                            }
                         }
                     }
                 }
+            }
+        }
+        // Outside the wrapper, so the drawer is fixed to the window whatever
+        // the bar does to its own box.
+        if drawer {
+            MenuDrawer { open, icons: trailing,
+                ul { class: "menu-links", {links} }
             }
         }
     }
@@ -219,6 +250,65 @@ pub fn NavCtaIcon(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The bar, open, folded `fold`, with one link and a trailing item.
+    fn open_bar(fold: NavFold) -> String {
+        let mut dom = VirtualDom::new_with_props(
+            |fold: NavFold| {
+                let open = use_signal(|| true);
+                rsx! {
+                    NavBar { open, fold,
+                        brand: rsx! { a { "Brand" } },
+                        links: rsx! { li { a { href: "/decks", "Decks" } } },
+                        trailing: rsx! { button { class: "trailing-item", "T" } },
+                    }
+                }
+            },
+            fold,
+        );
+        dom.rebuild_in_place();
+        dioxus_ssr::render(&dom)
+    }
+
+    #[test]
+    fn a_panel_fold_opens_the_panel_over_its_backdrop() {
+        let html = open_bar(NavFold::Panel);
+        assert!(html.contains("nav-backdrop"), "{html}");
+        assert!(html.contains("nav-panel nav-panel-open"), "{html}");
+        assert!(!html.contains("menu-rows"), "{html}");
+        assert!(
+            html.contains(r#"<div class="nav-trailing"><button class="trailing-item""#),
+            "{html}"
+        );
+    }
+
+    #[test]
+    fn a_drawer_fold_opens_a_menu_drawer_of_the_links_and_leaves_the_panel_shut() {
+        let html = open_bar(NavFold::Drawer);
+        assert!(
+            html.contains(r#"class="nav-wrapper nav-fold-drawer""#),
+            "{html}"
+        );
+        assert!(!html.contains("nav-backdrop"), "{html}");
+        assert!(!html.contains("nav-panel-open"), "{html}");
+        assert!(
+            html.contains(r#"class="sheet-form sheet-form-side""#),
+            "{html}"
+        );
+        assert!(
+            html.contains(r#"<nav class="menu-rows"><ul class="menu-links"><li><a href="/decks">Decks</a></li></ul></nav>"#),
+            "{html}"
+        );
+        assert_eq!(html.matches("trailing-item").count(), 1, "{html}");
+        assert!(
+            html.contains(r#"<div class="menu-icons"><button class="trailing-item""#),
+            "{html}"
+        );
+        assert!(
+            html.contains(r#"<ul class="nav-links" data-nav-glide="true"><li><a href="/decks">Decks</a></li></ul>"#),
+            "the bar keeps its inline links: {html}"
+        );
+    }
 
     #[test]
     fn the_away_listener_skips_the_nav_and_its_backdrop() {
