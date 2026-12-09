@@ -2,7 +2,7 @@
 //! label reads at 4.5:1 on its fill in every theme, at rest, under a mouse and pressed, on the page
 //! and on a raised surface. The fills and their steps are read from the stylesheet and the colors
 //! from each theme, so a change to either that loses contrast fails here. A sheet's header leads
-//! with its title and ends on a plain ×; a label sits left.
+//! with its title and ends on a plain ×, the same × a field clears on; a label sits left.
 
 #![expect(
     clippy::string_slice,
@@ -268,7 +268,7 @@ fn every_button_and_chip_draws_its_fill_with_no_outline() {
 }
 
 #[test]
-fn a_sheet_header_leads_with_a_bold_title_and_ends_on_a_plain_close_that_reads() {
+fn a_sheet_header_leads_with_a_bold_title_and_ends_on_its_close() {
     let header = rule(COMPONENTS, ".sheet-header", "display");
     assert_eq!(value(header, "justify-content"), "flex-start");
     let title = rule(COMPONENTS, ".sheet-title", "font-weight");
@@ -287,20 +287,57 @@ fn a_sheet_header_leads_with_a_bold_title_and_ends_on_a_plain_close_that_reads()
     assert_eq!(value(hint, "inset"), "auto", "in the row, not the corner");
     let close = rule(COMPONENTS, ".sheet-close", "order");
     assert_eq!(value(close, "margin"), "0 0 0 auto");
-    assert_eq!(value(close, "background"), "none");
-    assert_eq!(value(close, "border"), "none");
+}
 
-    let ink = first_var(value(close, "color"));
-    let failures: Vec<String> = blocks_with_root()
-        .iter()
-        .flat_map(|block| {
-            [Surface::Page, Surface::Raised].map(|surface| {
+/// A length in rem as px, at the 16px root.
+fn px(rem: &str) -> f64 {
+    rem.trim_end_matches("rem").parse::<f64>().unwrap() * 16.0
+}
+
+#[test]
+fn a_sheet_s_close_and_a_field_s_clear_are_one_plain_x_that_reads_and_reaches_44px() {
+    let inset = value(
+        rule(
+            COMPONENTS,
+            ".sheet-close::before,\n.input-clear-btn::before",
+            "inset",
+        ),
+        "inset",
+    );
+    let reach = px(inset.trim_start_matches('-')) * 2.0;
+    let shown = rule(
+        COMPONENTS,
+        ".input-clear-wrap.has-text > .input-clear-btn",
+        "width",
+    );
+    let xs = [
+        (
+            rule(COMPONENTS, ".sheet-close", "order"),
+            rule(COMPONENTS, ":where(.sheet-close)", "width"),
+        ),
+        (rule(COMPONENTS, ".input-clear-btn", "font-size"), shown),
+    ];
+    let mut failures = Vec::new();
+    for (body, sized) in xs {
+        assert_eq!(value(body, "background"), "none", "{body}");
+        assert_eq!(value(body, "border"), "none", "{body}");
+        assert_eq!(value(body, "position"), "relative", "{body}");
+        let width = px(value(sized, "width"));
+        assert!(width + reach >= 44.0, "{width}px + {reach}px");
+        let ink = first_var(value(body, "color"));
+        for block in &blocks_with_root() {
+            for surface in [Surface::Page, Surface::Raised] {
                 let reads = contrast(block.color(ink), surface.color(block));
-                (reads < TARGET).then(|| format!("{} {surface:?}: {reads:.2}", block.name))
-            })
-        })
-        .flatten()
-        .collect();
+                if reads < TARGET {
+                    failures.push(format!("{} {surface:?}: {reads:.2}", block.name));
+                }
+            }
+        }
+    }
+    let clear = rule(COMPONENTS, ".input-clear-btn", "font-size");
+    assert!(px(value(clear, "height")) + reach >= 44.0);
+    assert!(COMPONENTS.contains("    .sheet-close:hover,\n    .input-clear-btn:hover {"));
+    assert!(COMPONENTS.contains("\n.sheet-close:active,\n.input-clear-btn:active {"));
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
