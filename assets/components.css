@@ -1852,6 +1852,9 @@ html:has(.bottom-sheet.show) body,
     right: var(--sheet-side-inset);
     max-height: none;
     border: 0;
+    border-radius: var(--panel-radius);
+    background: var(--bg-raised);
+    box-shadow: var(--shadow-md);
     transform: translateX(calc(100% + var(--sheet-side-inset)));
 }
 
@@ -1859,7 +1862,9 @@ html:has(.bottom-sheet.show) body,
     transform: translateX(0);
 }
 
-/* Soft: the insets, width, radius, fill and float. */
+/* Soft: the insets and width. The fill, float and radius are plain, since
+   they outrank the bottom sheet's own; a host sets them on the same
+   selector. */
 :where(.sheet-form-side) {
     --sheet-side-inset: var(--space-4);
     --sheet-side-inset-top: var(--space-3);
@@ -1867,9 +1872,6 @@ html:has(.bottom-sheet.show) body,
 
 :where(.sheet-form-side > .bottom-sheet) {
     width: min(25rem, calc(100vw - 2 * var(--sheet-side-inset) - var(--space-3)));
-    border-radius: var(--panel-radius);
-    background: var(--bg-raised);
-    box-shadow: var(--shadow-md);
 }
 
 @media (prefers-reduced-motion: reduce) {

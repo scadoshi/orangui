@@ -20,15 +20,12 @@ fn a_side_drawer_floats_inset_along_the_right_edge_at_every_width() {
         "max-height: none;",
         "border: 0;",
         "transform: translateX(calc(100% + var(--sheet-side-inset)));",
-    ] {
-        assert!(sheet.contains(line), "{line} in {sheet}");
-    }
-    let soft = rule(":where(.sheet-form-side > .bottom-sheet)");
-    for line in [
+        // Plain, as the bottom sheet's own fill and radius would beat soft ones.
         "background: var(--bg-raised);",
         "box-shadow: var(--shadow-md);",
+        "border-radius: var(--panel-radius);",
     ] {
-        assert!(soft.contains(line), "{line} in {soft}");
+        assert!(sheet.contains(line), "{line} in {sheet}");
     }
     // Outside any media query: a phone gets the drawer too.
     let (before, _) = CSS
