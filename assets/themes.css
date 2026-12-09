@@ -6116,10 +6116,11 @@
 /* The recessed background under the panels, the faint grid drawn on it,
    the fill of floating chrome (the text color faintly over the page: menus,
    hints, the dock's buttons), the dim behind a sheet or dialog, and the
-   shadow levels, mixed from the active theme's own colors. Each level is
-   larger and softer than the one below, all cast from straight above: sm
-   is the hosts' own, since nothing of the kit's that sits on the page casts
-   one; md for everything that floats over the page (toasts, banners,
+   shadow levels, mixed from the active theme's own colors. sm is the hosts'
+   own, since nothing of the kit's that sits on the page casts one; md, a
+   tight contact shadow, a halo with no offset that lifts the chrome on
+   every side and a deep drop below, for everything that floats over the
+   page (toasts, banners,
    menus, hints, sheets, drawers, dialogs), and lg the same, kept for the
    hosts that name it. Declared on
    the element that carries the theme class, so color-mix() resolves against
@@ -6133,16 +6134,16 @@
     --bg-raised: color-mix(in srgb, var(--text-primary) 6%, var(--bg-primary));
     --bg-overlay: color-mix(in srgb, var(--bg-primary) 45%, transparent);
     --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.22), 0 2px 4px rgb(0 0 0 / 0.18);
-    --shadow-md: 0 1px 2px rgb(0 0 0 / 0.3), 0 6px 14px rgb(0 0 0 / 0.32), 0 18px 40px rgb(0 0 0 / 0.38);
+    --shadow-md: 0 1px 3px rgb(0 0 0 / 0.4), 0 0 18px rgb(0 0 0 / 0.42), 0 12px 30px -4px rgb(0 0 0 / 0.65);
     --shadow-lg: var(--shadow-md);
 }
 
 /* A light theme lifts the sink toward white, since darkening a cream palette
-   reads muddy, and halves the shadows, which show plainly on a light page. */
+   reads muddy, and fades the shadows, which show plainly on a light page. */
 [class*="theme-"][class*="-light"] {
     --bg-sink: color-mix(in srgb, var(--bg-primary), #fff 35%);
     --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.1), 0 2px 4px rgb(0 0 0 / 0.08);
-    --shadow-md: 0 1px 2px rgb(0 0 0 / 0.15), 0 6px 14px rgb(0 0 0 / 0.16), 0 18px 40px rgb(0 0 0 / 0.19);
+    --shadow-md: 0 1px 3px rgb(0 0 0 / 0.16), 0 0 18px rgb(0 0 0 / 0.12), 0 12px 30px -4px rgb(0 0 0 / 0.26);
 }
 
 /* ==================
