@@ -5,9 +5,8 @@
 //! palette, each a hex. The `:root` default repeats gruvbox dark. Any two of a
 //! block's five must sit at least 3 apart in OKLab; pairs under 8 are printed,
 //! never failed, since a theme with no blue of its own (miasma) keeps the
-//! colors it has. Where white is the page color, `--mana-white-ink` is the
-//! text ink, so a White chip's ring and glyph still show; elsewhere it is unset
-//! and a host falls back to `--mana-white`.
+//! colors it has.
+//! Where white is the page color, `--mana-white-ink` is the text ink, for a White chip's ring, glyph and picked fill; elsewhere it is unset.
 
 #![expect(
     clippy::print_stdout,
@@ -157,7 +156,7 @@ fn white_takes_the_text_ink_only_where_it_is_the_page_color() {
         if on_page {
             assert_eq!(ink, Some("var(--text-primary)"), "{name}");
         } else {
-            assert!(matches!(ink, None | Some("var(--mana-white)")), "{name}");
+            assert_eq!(ink, None, "{name}");
         }
     }
 }
