@@ -3,7 +3,7 @@
 //! The OS back intent (the iOS edge swipe, Android's hardware or gesture
 //! back) is bridged by [`use_os_back`](crate::use_os_back), which normally
 //! routes it to the router's `go_back`. Overlays, anything shown on top of the current
-//! screen without a route change (bottom sheets, dialogs, in-place overlay
+//! screen without a route change (sheets, dialogs, in-place overlay
 //! screens), are not routes, so a raw `go_back` would blow past them and
 //! leave the screen. This stack lets the back intent close the top-most open
 //! overlay first, falling through to the router only when none are open.

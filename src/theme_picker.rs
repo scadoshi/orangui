@@ -154,7 +154,7 @@ pub fn ThemePicker(
     let own_open = use_signal(|| false);
     let mut open = open.unwrap_or(own_open);
     let shown = shown.unwrap_or(theme);
-    // Inside a NavBar's folded menu the sheet rises as the menu folds, so the
+    // Inside a NavBar's folded menu the sheet slides in as the menu folds, so the
     // two never stack; at bar widths the panel is already closed.
     let nav = try_use_context::<NavPanelOpen>();
     use_effect(move || {

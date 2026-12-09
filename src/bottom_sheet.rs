@@ -1,9 +1,10 @@
-//! Slide-up bottom sheet, for the apps and the sites' theme picker. Styled
-//! by `assets/components.css`.
+//! The kit's sheet, for the apps and the sites' theme picker: a drawer at every width, floating
+//! inset along the right edge (house rules, No bottom sheets). Styled by
+//! `assets/components.css`.
 //!
-//! Dragging the header down pulls the sheet with the pointer. Letting go
-//! past a quarter of the sheet's height, or with a downward flick, closes
-//! it the way a backdrop tap does; anything less springs it back
+//! Dragging the handle or the header to the right pulls the sheet with the pointer, and so does
+//! a sideways drag on its body. Letting go past a quarter of the sheet's width, or with a flick
+//! to the right, closes it the way a backdrop tap does; anything less springs it back
 //! (`orangui_core::sheet_drag` holds the thresholds).
 
 use std::fmt;
@@ -15,7 +16,7 @@ use crate::overlay_stack::{OverlayLift, use_overlay_back_action};
 use crate::sheet_focus::{OpenFocus, use_sheet_entry};
 use crate::{ActionBar, Button, ButtonVariant, entrance};
 
-/// One pointer pulling the sheet by its header.
+/// One pointer pulling the sheet.
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Drag {
     pointer: i32,
@@ -39,13 +40,13 @@ struct Arm {
 /// transform transition in components.css (house rules, Motion: close ~180ms).
 const SLIDE_MS: u32 = 180;
 
-/// A sheet's pull by its header, shared by [`BottomSheet`] and any other sheet that slides up
-/// from the bottom: [`start`](Self::start) on the header's pointer down (or
-/// [`arm`](Self::arm) on the pointer down anywhere on a sheet pulled sideways),
+/// A sheet's pull to close, shared by [`BottomSheet`] and any other drawer:
+/// [`start`](Self::start) on the handle's or header's pointer down (or
+/// [`arm`](Self::arm) on the pointer down anywhere on its body),
 /// [`follow`](Self::follow), [`release`](Self::release) and [`cancel`](Self::cancel) on the
 /// sheet's and its backdrop's pointer move, up and cancel, [`mounted`](Self::mounted) on the
 /// sheet's mount, and [`style`](Self::style) and [`class`](Self::class) on the sheet. Letting
-/// go past a quarter of the sheet's height, or with a downward flick, calls the sheet's dismiss
+/// go past a quarter of the sheet's width, or with a flick its way, calls the sheet's dismiss
 /// (`orangui_core::sheet_drag` holds the thresholds); anything less springs it back.
 #[derive(Clone, Copy, PartialEq)]
 pub struct SheetDrag {
@@ -58,16 +59,14 @@ pub struct SheetDrag {
     extent: Signal<f64>,
 }
 
-/// Which way a sheet is pulled to close: a bottom sheet down, a drawer along the right edge to
-/// the right, one along the left edge to the left.
+/// Which way a sheet is pulled to close: a drawer along the right edge to the right, one along
+/// the left edge to the left.
 ///
-/// The set is closed, the three edges a sheet leaves by, so a match need not carry a `_` arm.
+/// The set is closed, the two edges a drawer leaves by, so a match need not carry a `_` arm.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum Pull {
-    /// Down, by the pointer's y, against the sheet's height.
-    #[default]
-    Down,
     /// To the right, by the pointer's x, against the sheet's width.
+    #[default]
     Right,
     /// To the left, by the pointer's x reversed, against the sheet's width.
     Left,
@@ -79,26 +78,20 @@ impl Pull {
     #[must_use]
     pub const fn class(self) -> &'static str {
         match self {
-            Self::Down => " sheet-dragging",
             Self::Right => " sheet-dragging-right",
             Self::Left => " sheet-dragging-left",
         }
     }
 
     /// The pointer's coordinate across the pull.
-    fn across(self, evt: &PointerEvent) -> f64 {
-        let at = evt.client_coordinates();
-        match self {
-            Self::Down => at.x,
-            Self::Right | Self::Left => at.y,
-        }
+    fn across(evt: &PointerEvent) -> f64 {
+        evt.client_coordinates().y
     }
 
     /// The pointer's coordinate along the pull, growing the way the sheet closes.
     fn along(self, evt: &PointerEvent) -> f64 {
         let at = evt.client_coordinates();
         match self {
-            Self::Down => at.y,
             Self::Right => at.x,
             Self::Left => -at.x,
         }
@@ -111,13 +104,14 @@ impl fmt::Debug for SheetDrag {
     }
 }
 
-/// The pull of a sheet shown while `open`, which calls `dismiss` when let go far or fast enough.
+/// The pull of a sheet shown while `open`, to the right, which calls `dismiss` when let go far
+/// or fast enough.
 #[must_use]
 pub fn use_sheet_drag(open: ReadSignal<bool>, dismiss: Callback<()>) -> SheetDrag {
-    use_sheet_drag_toward(open, dismiss, Pull::Down)
+    use_sheet_drag_toward(open, dismiss, Pull::Right)
 }
 
-/// [`use_sheet_drag`] pulled `toward` a way of its own, such as a drawer to the right.
+/// [`use_sheet_drag`] pulled `toward` a way of its own, such as a drawer on the left to the left.
 #[must_use]
 pub fn use_sheet_drag_toward(
     open: ReadSignal<bool>,
@@ -136,8 +130,8 @@ pub fn use_sheet_drag_toward(
 }
 
 impl SheetDrag {
-    /// Starts a pull at the pointer, measuring the sheet along the pull (its height, or its
-    /// width for a pull to either side), while the sheet is open and no other pull holds it.
+    /// Starts a pull at the pointer, measuring the sheet's width, while the sheet is open and no
+    /// other pull holds it.
     pub fn start(self, evt: &PointerEvent) {
         if !(self.open)() || self.drag.peek().is_some() {
             return;
@@ -157,7 +151,7 @@ impl SheetDrag {
         self.armed.set(Some(Arm {
             pointer: evt.pointer_id(),
             along: self.toward.along(evt),
-            across: self.toward.across(evt),
+            across: Pull::across(evt),
         }));
     }
 
@@ -173,13 +167,9 @@ impl SheetDrag {
         }));
         if let Some(el) = self.sheet.peek().clone() {
             let mut extent = self.extent;
-            let toward = self.toward;
             spawn(async move {
                 if let Ok(rect) = el.get_client_rect().await {
-                    extent.set(match toward {
-                        Pull::Down => rect.height(),
-                        Pull::Right | Pull::Left => rect.width(),
-                    });
+                    extent.set(rect.width());
                 }
             });
         }
@@ -195,7 +185,7 @@ impl SheetDrag {
             return;
         }
         let along = self.toward.along(evt) - arm.along;
-        let across = self.toward.across(evt) - arm.across;
+        let across = Pull::across(evt) - arm.across;
         match sheet_drag::intent(along, across) {
             None => {}
             Some(sheet_drag::Intent::Scroll) => self.armed.set(None),
@@ -291,13 +281,14 @@ impl SheetDrag {
     }
 }
 
-/// A bottom sheet with backdrop, title, content slot, and footer.
+/// A sheet with backdrop, title, content slot, and footer: a drawer floating along the right
+/// edge at every width, pulled right to close.
 ///
 /// `footer` overrides the default single "Close" button (e.g. a Back/Save
 /// pair). `closable` puts a plain × at the title bar's right end instead,
 /// and with no `footer` the sheet then has no action bar at all. The title
 /// leads the bar on the left, with `trailing` and the "?" after it.
-/// `on_dismiss` fires when the backdrop is tapped, the × is pressed, a drag
+/// `on_dismiss` fires when the backdrop is tapped, the × is pressed, a pull
 /// lets go past its threshold or the OS back gesture lands, and owns the
 /// close: a sheet that sets it closes itself, which lets the theme sheet
 /// hold still through the wipe that restores a discarded pick. `hidden`
@@ -396,17 +387,8 @@ pub fn BottomSheet(
         });
     }));
 
-    // The way it pulls: down below the kit's wide window, else by the form its frame gives it.
-    let form = try_use_context::<SheetForm>().map_or(SheetWide::Sheet, |SheetForm(form)| form);
-    let wide = crate::page_keys::use_media(KIT_WIDE_QUERY);
-    let pull = sheet_pull(form, wide());
-    let drag = use_sheet_drag_toward(open.into(), dismiss, pull.unwrap_or_default());
-    let pulls = match pull {
-        Some(Pull::Down) => " sheet-pulls",
-        Some(Pull::Right | Pull::Left) => " sheet-pulls sheet-pulls-side",
-        None => "",
-    };
-    let sideways = matches!(pull, Some(Pull::Right | Pull::Left));
+    // Every sheet is a drawer on the right, pulled right to close.
+    let drag = use_sheet_drag_toward(open.into(), dismiss, Pull::Right);
 
     // The sheet's layer holds through its slide away, so it leaves from where
     // it was rather than under what it covered.
@@ -462,7 +444,7 @@ pub fn BottomSheet(
             class: if hidden {
                 "bottom-sheet snap"
             } else if open() {
-                "bottom-sheet show{pulls}{pulled}"
+                "bottom-sheet show sheet-pulls sheet-pulls-side{pulled}"
             } else if leaving() > 0 {
                 "bottom-sheet bottom-sheet-leaving"
             } else if mounted() {
@@ -480,16 +462,10 @@ pub fn BottomSheet(
             onpointerup: move |evt| drag.release(&evt),
             onpointercancel: move |evt| drag.cancel(&evt),
             onlostpointercapture: move |evt| drag.cancel(&evt),
-            if let Some(toward) = pull {
-                SheetHandle { toward, drag }
-            }
+            SheetHandle { toward: Pull::Right, drag }
             div {
                 class: "sheet-header",
-                onpointerdown: move |evt| {
-                    if pull.is_some() {
-                        drag.start(&evt);
-                    }
-                },
+                onpointerdown: move |evt| drag.start(&evt),
                 span { class: "sheet-title", "{title}" }
                 {trailing}
                 if let Some(mut hint) = hint {
@@ -511,15 +487,11 @@ pub fn BottomSheet(
                     }
                 }
             }
-            // A drawer pulls from anywhere on its body too, once the pointer moves along the
+            // The sheet pulls from anywhere on its body too, once the pointer moves along the
             // pull more than across it; a move across leaves the body to scroll.
             div {
                 class: "sheet-content",
-                onpointerdown: move |evt| {
-                    if sideways {
-                        drag.arm(&evt);
-                    }
-                },
+                onpointerdown: move |evt| drag.arm(&evt),
                 div { class: "flex-col", style: "gap: 0.5rem;", {children} }
             }
             if let Some(f) = footer {
@@ -547,29 +519,26 @@ pub enum SheetDim {
     /// Dims at every width: a sheet that asks for a decision.
     #[default]
     Always,
-    /// Dims only below the kit's modal width (60rem): a sheet that previews
+    /// Dims only below the kit's wide window (60rem): a sheet that previews
     /// its change live, such as the themes, leaves the page in full view on a
     /// wide window.
     Phone,
 }
 
-/// Where a [`BottomSheet`] sits on a wide window. Below the kit's bar
-/// breakpoint every form is the bottom sheet.
+/// Where a [`BottomSheet`] sits. Every form is a drawer floating along the right edge, pulled
+/// right to close, at every width (house rules, No bottom sheets).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 #[non_exhaustive]
 pub enum SheetWide {
-    /// The bottom sheet at every width.
+    /// The drawer over the whole height of the window.
     #[default]
     Sheet,
-    /// A centered modal, for a short form or list.
+    /// The same drawer, for a short form or list.
     Modal,
-    /// A drawer: an inset panel along the right edge, under the bar on a wide
-    /// window, for a sheet that edits what stays in view beside it, pulled
-    /// right to close at every width (house rules, No bottom sheets).
-    /// `--sheet-drawer-top` on the root sets where it starts on a wide window.
+    /// A drawer for a sheet that edits what stays in view beside it: under the bar on a wide
+    /// window, `--sheet-drawer-top` from the top, and above `--sheet-drawer-floor` at every width.
     Drawer,
-    /// A drawer at every width, the phone's too: an inset panel floating along the right edge,
-    /// pulled right to close, for the app's menu ([`MenuDrawer`](crate::MenuDrawer)).
+    /// The raised drawer for the app's menu ([`MenuDrawer`](crate::MenuDrawer)).
     Side,
 }
 
@@ -583,26 +552,6 @@ impl SheetWide {
             Self::Drawer => "sheet-form sheet-form-drawer",
             Self::Side => "sheet-form sheet-form-side",
         }
-    }
-}
-
-/// The form a [`SheetFrame`] gives the sheet inside it on a wide window, which decides the way
-/// the sheet pulls there ([`sheet_pull`]).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct SheetForm(pub SheetWide);
-
-/// The query for the kit's wide window, where a framed sheet takes its wide form.
-pub const KIT_WIDE_QUERY: &str = "(min-width: 60rem)";
-
-/// The way a sheet in `form` pulls to close, `wide` the kit's wide window ([`KIT_WIDE_QUERY`]):
-/// a drawer and a side drawer pull right at every width; a bottom sheet pulls down; a modal is
-/// a bottom sheet pulled down below the wide window and holds still, centered, on it.
-#[must_use]
-pub fn sheet_pull(form: SheetWide, wide: bool) -> Option<Pull> {
-    match (form, wide) {
-        (SheetWide::Side | SheetWide::Drawer, _) => Some(Pull::Right),
-        (SheetWide::Sheet, _) | (SheetWide::Modal, false) => Some(Pull::Down),
-        (SheetWide::Modal, true) => None,
     }
 }
 
@@ -624,16 +573,15 @@ if (!window.__oranguiSheetCapture) {
 }
 ";
 
-/// The handle a sheet that pulls shows where to drag it: a short bar at the top of a bottom
-/// sheet, a short upright bar on the inner edge of a drawer. Decorative to a screen reader; a
-/// pull starts from it as from the title bar, with a mouse as well as a touch.
+/// The handle a drawer shows where to drag it: a short upright bar on its inner edge.
+/// Decorative to a screen reader; a pull starts from it as from the title bar, with a mouse as
+/// well as a touch.
 #[component]
 pub fn SheetHandle(toward: Pull, drag: SheetDrag) -> Element {
     use_hook(|| {
         document::eval(CAPTURE_JS);
     });
     let side = match toward {
-        Pull::Down => "sheet-handle-down",
         Pull::Right => "sheet-handle-right",
         Pull::Left => "sheet-handle-left",
     };
@@ -646,12 +594,10 @@ pub fn SheetHandle(toward: Pull, drag: SheetDrag) -> Element {
     }
 }
 
-/// Wraps one [`BottomSheet`] (or a component that renders one) so a wide
-/// window draws it as `wide`. The frame has no box of its own; the sheet and
-/// its backdrop stay fixed to the window.
+/// Wraps one [`BottomSheet`] (or a component that renders one) so it is drawn as `wide`. The
+/// frame has no box of its own; the sheet and its backdrop stay fixed to the window.
 #[component]
 pub fn SheetFrame(#[props(default)] wide: SheetWide, children: Element) -> Element {
-    use_context_provider(|| SheetForm(wide));
     rsx! {
         div { class: wide.class(), {children} }
     }
@@ -695,33 +641,11 @@ mod tests {
     }
 
     #[test]
-    fn a_drawer_pulls_right_at_every_width_and_a_sheet_down() {
-        for wide in [false, true] {
-            for form in [SheetWide::Side, SheetWide::Drawer] {
-                assert_eq!(
-                    sheet_pull(form, wide),
-                    Some(Pull::Right),
-                    "{form:?} pulls right, wide {wide}"
-                );
-            }
-            assert_eq!(sheet_pull(SheetWide::Sheet, wide), Some(Pull::Down));
-        }
-        assert_eq!(sheet_pull(SheetWide::Modal, false), Some(Pull::Down));
-        assert_eq!(
-            sheet_pull(SheetWide::Modal, true),
-            None,
-            "a centered modal holds still"
-        );
-    }
-
-    #[test]
     fn the_pull_beats_a_framed_sheet_s_resting_place_and_shows_a_grab() {
         let css = crate::COMPONENTS_CSS;
         for rule in [
-            ".sheet-form > .bottom-sheet.show.sheet-dragging {",
             ".sheet-form > .bottom-sheet.show.sheet-dragging-right {",
             ".sheet-form > .bottom-sheet.show.sheet-dragging-left {",
-            ".sheet-handle-down {",
             ".sheet-handle-right {",
             ".sheet-handle-left {",
         ] {

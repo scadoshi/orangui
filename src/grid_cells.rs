@@ -33,7 +33,7 @@ struct ScriptInHead(Rc<Cell<bool>>);
 
 /// The backdrop: a fixed layer of shaded cells under everything on screen.
 /// `still` is the copy that is already in place and never moves: the app
-/// screens' backdrop, and the bottom sheet's. `delay_ms` holds the rain, for
+/// screens' backdrop, and the sheet's. `delay_ms` holds the rain, for
 /// a site whose content fades in over the layer: with the cells landing
 /// under a half-transparent panel they read as drawn over it, so the sites
 /// wait out their `content-enter` and the cells arrive once the panels are
