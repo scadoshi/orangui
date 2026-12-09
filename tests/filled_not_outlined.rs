@@ -97,11 +97,13 @@ fn the_header_and_footer_are_set_apart_by_a_full_bleed_line() {
     }
 }
 
-/// House rules, Popouts have no outline: a menu floats on its fill and the float shadow alone.
+/// House rules, Popouts have no outline: a menu floats on the raised surface (lines 63 and 76) and
+/// the float shadow alone.
 #[test]
 fn a_popout_has_no_outline() {
     let menu = rule(COMPONENTS, ".nav-dropdown-content");
     assert!(menu.contains("border: none;"), "{menu}");
+    assert!(menu.contains("background: var(--bg-raised);"), "{menu}");
     assert!(menu.contains("box-shadow: var(--shadow-md);"), "{menu}");
 }
 

@@ -393,7 +393,7 @@ a.stat-chip {
     --gray-press: 18%;
 }
 
-:is(.sheet-form-side > .bottom-sheet, .banner, .alert-dialog, .hint-popover) {
+:is(.sheet-form-side > .bottom-sheet, .banner, .alert-dialog, .hint-popover, .nav-dropdown-content) {
     --gray-hover: 9%;
     --gray-press: 6%;
 }
@@ -907,7 +907,7 @@ a.stat-chip {
     position: absolute;
     top: 100%;
     margin-top: var(--space-2);
-    background: var(--bg-primary);
+    background: var(--bg-raised);
     border: none;
     border-radius: var(--panel-radius);
     min-width: 11rem;
