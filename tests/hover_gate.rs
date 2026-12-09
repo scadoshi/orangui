@@ -76,3 +76,10 @@ fn every_hover_look_waits_for_a_device_that_hovers() {
         }
     }
 }
+
+#[test]
+fn a_panel_card_keeps_its_border_under_the_pointer() {
+    for (name, sheet) in SHEETS {
+        assert!(!sheet.contains(".panel-card:hover"), "{name}");
+    }
+}

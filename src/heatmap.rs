@@ -27,6 +27,10 @@ pub const HEATMAP_PARTS: HeatScrollParts = HeatScrollParts {
     month: ".heat-month",
 };
 
+/// A scroll offset past the end of any heatmap at any `--heat-pitch`, for opening on the
+/// newest week; the browser clamps it to the grid's end.
+const PAST_THE_END: f64 = 1.0e6;
+
 /// Where a chip naming a day sits: its text, and its left and top as percentages of the plot.
 #[derive(Debug, Clone, PartialEq)]
 struct Chip {
@@ -38,6 +42,12 @@ struct Chip {
 /// A grid `columns` weeks wide, in SVG units, the weekday room included.
 fn plot_width(columns: usize) -> f64 {
     HEAT_LEFT + heat_span(columns)
+}
+
+/// `units` of the grid as a CSS length: one unit is a px at the default pitch, scaled with
+/// `--heat-pitch` as `.heat-scroll` resolves it.
+fn scaled(units: f64) -> String {
+    format!("calc({units}px * var(--heat-scale, 1))")
 }
 
 /// The grid's height in SVG units, the month room included.
@@ -114,33 +124,34 @@ pub fn Heatmap(
         div {
             class: "chart-scroll scroll-fade-x heat-scroll",
             onmounted: move |event| async move {
-                // A scroll that fails is dropped: the open-on-newest script scrolls the grid to
+                // Past any pitch's width: the browser stops the scroll at the grid's end. A
+                // scroll that fails is dropped: the open-on-newest script scrolls the grid to
                 // its newest week a beat later either way, and settles a cut month.
                 let _ = event
                     .data()
-                    .scroll(PixelsVector2D::new(width, 0.0), ScrollBehavior::Instant)
+                    .scroll(PixelsVector2D::new(PAST_THE_END, 0.0), ScrollBehavior::Instant)
                     .await;
             },
             div {
                 class: "heat-plot",
-                style: "width:{width}px;",
+                style: "width:{scaled(width)};",
                 onmouseleave: move |_| chip.set(None),
                 // The weekday names again, pinned at the scroller's left over the grid's own, so
                 // they stay in view as the weeks scroll under them.
                 div {
                     class: "heat-axis",
-                    style: "width:{HEAT_LEFT}px;height:{height}px;margin-bottom:-{height}px;",
+                    style: "width:{scaled(HEAT_LEFT)};height:{scaled(height)};margin-bottom:calc(-1 * {scaled(height)});",
                     "aria-hidden": "true",
                     svg {
-                        width: "{HEAT_LEFT}",
-                        height: "{height}",
+                        width: "100%",
+                        height: "100%",
                         view_box: "0 0 {HEAT_LEFT} {height}",
                         HeatWeekdays { labels: weekdays.clone(), top: HEAT_TOP }
                     }
                 }
                 svg {
                     class: "heat-grid",
-                    style: "width:{width}px;",
+                    style: "width:{scaled(width)};",
                     view_box: "0 0 {width} {height}",
                     role: "img",
                     "aria-label": "{label}",
@@ -183,7 +194,18 @@ pub fn HeatGhost(columns: usize) -> Element {
     let height = plot_height();
     rsx! {
         div { class: "chart-scroll heat-scroll",
-            div { class: "heat-plot", style: "width:{width}px;aspect-ratio:{width} / {height};" }
+            div { class: "heat-plot", style: "width:{scaled(width)};aspect-ratio:{width} / {height};" }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_mount_scroll_reaches_past_a_full_year_at_any_sane_pitch() {
+        // 54 columns covers a year starting on any weekday; 10x the default pitch is 130px.
+        assert!(PAST_THE_END > plot_width(54) * 10.0);
     }
 }

@@ -30,7 +30,7 @@ use dioxus_primitives::toast::{
 use orangui_core::live_toast::{LiveText, live_key, live_title};
 use orangui_core::toast::carried;
 
-use crate::{TOAST_LIFE, entrance};
+use crate::{AppLifecycle, TOAST_LIFE, entrance};
 
 /// The toast provider with the column stack. Wrap the router in it; every `use_toast` below
 /// reaches it.
@@ -90,20 +90,41 @@ fn StackToast(props: ToastProps) -> Element {
 /// How often a toast's clock counts down, in milliseconds.
 const TICK_MS: u32 = 100;
 
-/// A toast's remaining life, counted down only while nothing holds it.
+/// A toast's remaining life, counted down only while nothing holds it and the app is on screen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct Clock {
     left: Duration,
+    /// Whether the app was in the background at the last tick.
+    away: bool,
 }
 
 impl Clock {
-    /// Counts `step` off the life unless `held`; true once the life has run out.
-    fn tick(&mut self, step: Duration, held: bool) -> bool {
-        if !held {
+    /// A clock with `left` to run, the app on screen.
+    const fn new(left: Duration) -> Self {
+        Self { left, away: false }
+    }
+
+    /// Counts `step` off the life unless `held`, or the app is `away` now or was at the last
+    /// tick, since a step that spans the background is time no one saw; true once the life has
+    /// run out.
+    fn tick(&mut self, step: Duration, held: bool, away: bool) -> bool {
+        if !held && !away && !self.away {
             self.left = self.left.saturating_sub(step);
         }
+        self.away = away;
         self.left.is_zero()
     }
+}
+
+/// The time from `from` to `to`, in milliseconds on [`entrance::now_ms`]'s clock; nothing if the
+/// clock went back.
+fn elapsed(from: f64, to: f64) -> Duration {
+    Duration::try_from_secs_f64((to - from) / 1000.0).unwrap_or_default()
+}
+
+/// Whether releasing `key` inside a toast means the keyboard moved focus there.
+fn focuses(key: &Key) -> bool {
+    *key == Key::Tab
 }
 
 /// What holds a toast's clock: a mouse resting on the toast, or keyboard focus inside it. A tap
@@ -121,8 +142,9 @@ impl Hold {
 }
 
 /// A toast as the stack draws it, timed by its own [`Clock`] in place of the library's timer, so
-/// its life holds while the pointer rests on it or the keyboard is in it, with no stylesheet
-/// needed. `updated` marks a keyed toast's update, which holds its place rather than landing
+/// its life holds while the pointer rests on it, the keyboard is in it or the app is in the
+/// background (under a [`use_app_lifecycle_root`](crate::use_app_lifecycle_root)), with no
+/// stylesheet needed. `updated` marks a keyed toast's update, which holds its place rather than landing
 /// again (toast.css).
 #[component]
 fn StackItem(toast: ToastProps, updated: bool) -> Element {
@@ -130,16 +152,23 @@ fn StackItem(toast: ToastProps, updated: bool) -> Element {
     let life = toast.duration.take();
     let on_close = toast.on_close;
     let mut hold = use_signal(Hold::default);
+    let app = use_hook(try_consume_context::<AppLifecycle>);
     use_hook(move || {
         let Some(life) = life else {
             return;
         };
         spawn(async move {
-            let step = Duration::from_millis(u64::from(TICK_MS));
-            let mut clock = Clock { left: life };
+            let mut clock = Clock::new(life);
+            let mut last = entrance::now_ms();
             loop {
                 entrance::sleep_ms(TICK_MS).await;
-                if clock.tick(step, hold.peek().any()) {
+                // The time that passed, not the tick asked for: a page wakes late under load,
+                // and its toast's life still ends on time.
+                let now = entrance::now_ms();
+                let step = elapsed(last, now);
+                last = now;
+                let away = app.is_some_and(|a| a.in_background());
+                if clock.tick(step, hold.peek().any(), away) {
                     close(on_close);
                     break;
                 }
@@ -156,9 +185,14 @@ fn StackItem(toast: ToastProps, updated: bool) -> Element {
                 }
             },
             onpointerleave: move |_| hold.write().pointer = false,
-            // Tab lands focus in the toast before its key comes up, so a key
-            // released inside is keyboard focus; a click raises none.
-            onkeyup: move |_| hold.write().keys = true,
+            // Tab lands focus in the toast before its key comes up, so a Tab
+            // released inside is keyboard focus. A click raises none, and any
+            // other key released after a click is not one.
+            onkeyup: move |e| {
+                if focuses(&e.key()) {
+                    hold.write().keys = true;
+                }
+            },
             onfocusout: move |_| hold.write().keys = false,
             {Toast(toast)}
             ToastIcons {}
@@ -391,19 +425,46 @@ mod tests {
         #[test]
         fn a_clock_runs_out_after_its_life_and_holds_while_held() {
             let step = Duration::from_millis(100);
-            let mut clock = Clock {
-                left: Duration::from_millis(250),
-            };
-            assert!(!clock.tick(step, false), "150ms left");
-            assert!(!clock.tick(step, true), "held");
-            assert!(!clock.tick(step, true), "still held");
+            let mut clock = Clock::new(Duration::from_millis(250));
+            assert!(!clock.tick(step, false, false), "150ms left");
+            assert!(!clock.tick(step, true, false), "held");
+            assert!(!clock.tick(step, true, false), "still held");
             assert_eq!(
                 clock.left,
                 Duration::from_millis(150),
                 "nothing counted while held"
             );
-            assert!(!clock.tick(step, false), "50ms left");
-            assert!(clock.tick(step, false), "run out, never below zero");
+            assert!(!clock.tick(step, false, false), "50ms left");
+            assert!(clock.tick(step, false, false), "run out, never below zero");
+        }
+
+        #[test]
+        fn a_toast_raised_in_the_background_waits_to_be_seen() {
+            let mut clock = Clock::new(Duration::from_millis(250));
+            assert!(!clock.tick(Duration::from_secs(1), false, true), "hidden");
+            assert!(
+                !clock.tick(Duration::from_secs(60), false, false),
+                "the step that spans the background counts nothing"
+            );
+            assert_eq!(clock.left, Duration::from_millis(250));
+            assert!(!clock.tick(Duration::from_millis(100), false, false));
+            assert!(
+                clock.tick(Duration::from_millis(200), false, false),
+                "then it runs out on screen"
+            );
+        }
+
+        #[test]
+        fn a_late_wake_counts_the_time_that_passed() {
+            assert_eq!(elapsed(1_000.0, 2_500.0), Duration::from_millis(1_500));
+            assert_eq!(elapsed(2_000.0, 1_000.0), Duration::ZERO);
+        }
+
+        #[test]
+        fn only_tab_marks_keyboard_focus_in_a_toast() {
+            assert!(focuses(&Key::Tab));
+            assert!(!focuses(&Key::Enter));
+            assert!(!focuses(&Key::Character("a".to_owned())));
         }
 
         #[test]

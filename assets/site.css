@@ -147,3 +147,48 @@ body .reveal-pending.reveal-in {
     color: var(--text-subtle);
     opacity: 0.75;
 }
+
+/* ---- Feed (.feed, .feed-section, .feed-eyebrow) ----
+   One narrow column on the page color. A section after the first draws a rule at
+   its top edge that runs out to both sides of the window, so the sections read
+   as rows of a list. The column, type size and spacing are soft defaults. */
+
+:where(.feed) {
+    max-width: 46rem;
+    margin-inline: auto;
+    font-size: 0.875rem;
+}
+
+:where(.feed-section) {
+    padding-block: var(--space-5);
+}
+
+:where(.feed-section h2) {
+    margin: 0 0 var(--space-2);
+    font-size: 1.125rem;
+}
+
+:where(.feed-section p) {
+    margin: 0 0 var(--space-3);
+}
+
+.feed-section {
+    position: relative;
+}
+
+.feed-section + .feed-section::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: calc(50% - 50vw);
+    width: 100vw;
+    height: 1px;
+    background: var(--border-secondary);
+}
+
+/* The small label above a section's title. */
+.feed-eyebrow {
+    margin-bottom: var(--space-1);
+    font-size: 0.75rem;
+    color: var(--ink-text-muted, var(--text-muted));
+}

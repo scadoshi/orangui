@@ -39,10 +39,14 @@ Three markers tune the kit's behavior from your own markup:
 - `data-hint-floor` marks a header bar the hint card must stay below. The kit's `.app-nav` and `.nav-wrapper` and a `.screen`'s `header` count already.
 - `.round` keeps a round button round on iOS, where the kit masks buttons and chips to a squircle.
 
-Two variables do the same from your own sheet:
+Variables tune it from your own sheet:
 
 - `--dock-button-size` sizes the dock's buttons (2.4rem by default). Set it on `:root` or an element around both your screens and the `ToastStack`, so the toasts clear the dock by the same size.
-- `--on-accent-primary` and `--on-color-error`, in every theme, are the ink for text on a filled accent or error button. Reuse them for your own filled buttons.
+- `--on-accent-primary`, `--on-color-error`, `--on-color-success` and `--on-color-warning`, in every theme, are the ink for text on a button filled with that tone. Reuse them for your own filled buttons.
+- `--heat-color` is the color a `Heatmap`'s cells fill toward (the theme's `--accent-primary` by default). Name a theme variable, such as `var(--palette-6)`, so it follows the theme.
+- `--heat-pitch` is a unitless number of pixels from one heatmap cell to the next (13 by default). The whole grid, its labels and its loading ghost scale with it, and a cell stays 11/13 of the pitch.
+
+`ThemeSheet` lists every theme for the app's theme by default. To pick something else with it, such as an app icon, hand it your own signal as `theme`, draw each row's preview with `thumb` (it gets the row's theme and renders inside a `.theme-thumb` carrying that theme's class), put a row of your own above the themes with `leading`, controls in the header with `trailing`, and your Save as `children`. `title` names the sheet ("Themes" by default). A `theme` whose name no row has lights no row.
 
 In a confirm dialog the one affirmative action takes the accent fill, a destructive one is red and Cancel is gray. Mark any other choice gray with `ActionButton::neutral()`. A click on the dim never closes a confirm; Escape does.
 

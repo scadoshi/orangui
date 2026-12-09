@@ -26,6 +26,8 @@
 //! that shows one, and [`HeatReadout`] names its totals and a picked day.
 //! [`Heatmap`] puts them together into the one scroller every host shows.
 //! [`LinkButton`] and the [`icons`]' `ExternalArrow` mark a link that leaves, on any surface.
+//! [`Feed`], [`FeedSection`] and [`FeedChannel`] lay a page out as one narrow column of ruled
+//! sections, for the sites, styled by [`SITE_CSS`].
 //!
 //! The theme model ([`ThemeConfig`], [`ALLOWED_THEMES`], [`RETIRED_THEMES`], [`THEME_GROUPS`], [`COLORBLIND_THEMES`],
 //! [`display_theme_name`]) lives here beside the palettes it names. A host that
@@ -62,6 +64,7 @@ mod clear_wrap;
 mod collapse;
 mod diagram;
 mod entrance;
+mod feed;
 mod gallery;
 mod grid_cells;
 mod heat_axis;
@@ -131,6 +134,7 @@ pub use diagram::{DIAGRAM_NODE_HEIGHT, DiagramArrow, DiagramDefs, DiagramNode, D
 #[doc(no_inline)]
 pub use dioxus_primitives::toast::{ToastOptions, ToastType, Toasts, use_toast};
 pub use entrance::{CountUp, Decode, Figure, Replay};
+pub use feed::{Feed, FeedChannel, FeedSection};
 pub use gallery::{GalleryFooter, GalleryFrame};
 pub use grid_cells::{GRID_CELLS_JS, GridCells};
 pub use heat_axis::{HeatScrollParts, HeatWeekdays, open_on_newest_js, use_open_on_newest};

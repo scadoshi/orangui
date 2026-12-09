@@ -183,10 +183,13 @@ fn the_root_defaults_carry_every_ink() {
     }
 }
 
-/// The filled tones a dialog button takes, each with the ink drawn on it.
-const FILLS: [(&str, &str); 2] = [
+/// The filled tones a button takes (a dialog's confirm and delete, a dock's commit flash), each
+/// with the ink drawn on it.
+const FILLS: [(&str, &str); 4] = [
     ("accent-primary", "on-accent-primary"),
     ("color-error", "on-color-error"),
+    ("color-success", "on-color-success"),
+    ("color-warning", "on-color-warning"),
 ];
 
 /// How far a filled button's hover and press move it toward its ink turned inside out, as
@@ -261,4 +264,33 @@ fn the_root_defaults_carry_every_filled_tone_s_ink() {
     for (_, ink) in FILLS {
         assert!(root.contains(&format!("--{ink}:")), ":root has no --{ink}");
     }
+}
+
+/// What a dialog's body text is drawn in, from `assets/dialog.css`.
+fn dialog_body_color() -> Option<&'static str> {
+    const DIALOG: &str = include_str!("../assets/dialog.css");
+    DIALOG
+        .match_indices(".alert-dialog-description {")
+        .filter_map(|(at, _)| DIALOG.get(at..)?.split('}').next())
+        .flat_map(str::lines)
+        .find_map(|l| l.trim().strip_prefix("color:"))
+        .map(|v| v.trim().trim_end_matches(';'))
+}
+
+#[test]
+fn a_dialog_s_body_text_reads_on_its_raised_fill_in_every_theme() {
+    assert_eq!(dialog_body_color(), Some("var(--text-primary)"));
+    let blocks = blocks();
+    assert!(blocks.len() >= 100, "found {} theme blocks", blocks.len());
+    let failures: Vec<String> = blocks
+        .iter()
+        .filter_map(|block| {
+            let text = block.color("text-primary");
+            // `--bg-raised`, as the sheet derives it.
+            let raised = mix(text, block.color("bg-primary"), 0.06);
+            let reads = contrast(text, raised);
+            (reads < TARGET).then(|| format!("{} reads {reads:.2}", block.name))
+        })
+        .collect();
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
