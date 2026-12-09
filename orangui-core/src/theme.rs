@@ -25,6 +25,7 @@ pub const ALLOWED_THEMES: &[&str] = &[
     "monokai-pro-ristretto",
     "neovim",
     "nord",
+    "one-dark",
     "osaka-jade",
     "protanopia",
     "rose-pine",
@@ -78,7 +79,7 @@ pub const THEME_GROUPS: &[ThemeGroup] = &[
     },
     ThemeGroup {
         label: "Black & gray",
-        themes: &["matte-black", "vantablack", "vscode"],
+        themes: &["matte-black", "one-dark", "vantablack", "vscode"],
     },
     ThemeGroup {
         label: "High contrast & color blind",
@@ -269,6 +270,8 @@ mod tests {
         assert_eq!(top_theme(&slug), Some("rose-pine"), "{slug:?}");
         let spaced = filter_theme_groups("tokyo night");
         assert_eq!(top_theme(&spaced), Some("tokyo-night"), "{spaced:?}");
+        let spaced = filter_theme_groups("one dark");
+        assert_eq!(top_theme(&spaced), Some("one-dark"), "{spaced:?}");
     }
 
     #[test]
@@ -314,8 +317,8 @@ mod tests {
         assert_eq!(stored.resolve().css_class(), "theme-vscode-light");
     }
 
-    /// The themes cut from the list (Scotty, 2026-12-10).
-    const CUT: [&str; 26] = [
+    /// The themes cut from the list.
+    const CUT: [&str; 25] = [
         "bluloco",
         "darcula",
         "docs-rs",
@@ -333,7 +336,6 @@ mod tests {
         "monokai-pro-spectrum",
         "night-owl",
         "nightfox",
-        "one-dark",
         "oxocarbon",
         "poimandres",
         "powershell",
@@ -346,7 +348,7 @@ mod tests {
 
     #[test]
     fn a_saved_cut_theme_falls_back_to_gruvbox_in_its_own_mode() {
-        assert_eq!(ALLOWED_THEMES.len(), 24, "24 families");
+        assert_eq!(ALLOWED_THEMES.len(), 25, "25 families");
         for slug in CUT {
             assert!(!ALLOWED_THEMES.contains(&slug), "{slug} is cut");
             assert_eq!(current_theme(slug), None, "{slug}");
