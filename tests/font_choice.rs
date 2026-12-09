@@ -48,7 +48,12 @@ fn the_first_paint_script_has_the_face_and_the_class_before_anything_renders() {
         js.contains("@font-face{font-family:'Iosevka Aile';font-style:normal;font-weight:400;font-display:block;src:url(/assets/fonts/iosevka-aile-400.woff2)"),
         "the face rule, unconditionally: {js}"
     );
-    assert!(js.contains("iosevka-aile-700.woff2"), "{js}");
+    for weight in [500, 700] {
+        assert!(
+            js.contains(&format!("font-weight:{weight};font-display:block;src:url(/assets/fonts/iosevka-aile-{weight}.woff2)")),
+            "a face rule at {weight}: {js}"
+        );
+    }
     assert!(
         js.contains(r#"if(localStorage.getItem("zwiper-web.font")==="\"IosevkaAile\""){d.documentElement.classList.add("font-aile")"#),
         "the class only for a stored Iosevka pick: {js}"
@@ -70,6 +75,7 @@ fn a_web_host_serves_the_iosevka_files_and_their_license() {
         names,
         [
             "iosevka-aile-400.woff2",
+            "iosevka-aile-500.woff2",
             "iosevka-aile-700.woff2",
             "OFL-Iosevka.txt"
         ]

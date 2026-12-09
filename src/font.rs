@@ -27,6 +27,8 @@ const JBM_500: Asset = asset!("/assets/fonts/jetbrains-mono-500.woff2");
 const JBM_700: Asset = asset!("/assets/fonts/jetbrains-mono-700.woff2");
 /// Iosevka Aile, regular, subset to JetBrains Mono's characters (`scripts/subset_font.py`).
 const AILE_400: Asset = asset!("/assets/fonts/iosevka-aile-400.woff2");
+/// Iosevka Aile, medium, the nav links' weight, subset the same way.
+const AILE_500: Asset = asset!("/assets/fonts/iosevka-aile-500.woff2");
 /// Iosevka Aile, bold, subset the same way.
 const AILE_700: Asset = asset!("/assets/fonts/iosevka-aile-700.woff2");
 /// JetBrains Mono's SIL Open Font License, shipped beside its files.
@@ -34,14 +36,13 @@ const OFL_JBM: Asset = asset!("/assets/fonts/OFL-JetBrainsMono.txt");
 /// Iosevka's SIL Open Font License, shipped beside its files.
 const OFL_AILE: Asset = asset!("/assets/fonts/OFL-Iosevka.txt");
 
-/// The faces' weights a page asks for: 400, the nav's 500 and 700. Iosevka Aile ships 400 and
-/// 700, so a 500 in it draws at 400.
-const AILE_WEIGHTS: [u16; 2] = [400, 700];
+/// The faces' weights a page asks for: 400, the nav's 500 and 700. Both faces ship all three.
+const AILE_WEIGHTS: [u16; 3] = [400, 500, 700];
 
-/// The `@font-face` rules for both faces, JetBrains Mono at 400, 500 and 700 and Iosevka Aile at
-/// 400 and 700, from the kit's bundled files, with each face's license linked beside them. For a
-/// native app, whose bundle serves the files at once; mount it once in the app's head. A web app
-/// uses [`font_first_paint_js`] instead, which has the face before the first paint.
+/// The `@font-face` rules for both faces, each at 400, 500 and 700, from the kit's bundled files,
+/// with each face's license linked beside them. For a native app, whose bundle serves the files at
+/// once; mount it once in the app's head. A web app uses [`font_first_paint_js`] instead, which
+/// has the face before the first paint.
 #[component]
 pub fn FontFaces() -> Element {
     rsx! {
@@ -50,6 +51,7 @@ pub fn FontFaces() -> Element {
              @font-face{{font-family:'JetBrains Mono';font-style:normal;font-weight:500;font-display:swap;src:url({JBM_500}) format('woff2');}}\
              @font-face{{font-family:'JetBrains Mono';font-style:normal;font-weight:700;font-display:swap;src:url({JBM_700}) format('woff2');}}\
              @font-face{{font-family:'Iosevka Aile';font-style:normal;font-weight:400;font-display:swap;src:url({AILE_400}) format('woff2');}}\
+             @font-face{{font-family:'Iosevka Aile';font-style:normal;font-weight:500;font-display:swap;src:url({AILE_500}) format('woff2');}}\
              @font-face{{font-family:'Iosevka Aile';font-style:normal;font-weight:700;font-display:swap;src:url({AILE_700}) format('woff2');}}"
         }
         document::Link { rel: "license", href: OFL_JBM }
@@ -60,10 +62,14 @@ pub fn FontFaces() -> Element {
 /// The Iosevka Aile files and its license as a web app serves them, by file name: copy them to
 /// the path passed to [`font_first_paint_js`] (a host test that compares the bytes keeps the
 /// copies current). JetBrains Mono stays the host's own, as its pages load it already.
-pub const WEB_FONT_FILES: [(&str, &[u8]); 3] = [
+pub const WEB_FONT_FILES: [(&str, &[u8]); 4] = [
     (
         "iosevka-aile-400.woff2",
         include_bytes!("../assets/fonts/iosevka-aile-400.woff2"),
+    ),
+    (
+        "iosevka-aile-500.woff2",
+        include_bytes!("../assets/fonts/iosevka-aile-500.woff2"),
     ),
     (
         "iosevka-aile-700.woff2",
