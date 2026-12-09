@@ -1,6 +1,6 @@
 //! One radius: every container (a panel, a sheet, a dialog, a toast) rounds at the panel radius
 //! with the panel padding inside, and every chip and button at the chip radius, the same 14px
-//! squircle. A box that sits in a container's corner, nearer than the padding (the toast's close),
+//! squircle; a control under 36px scales it to 14/36 of its height, under 40% of it. A box that sits in a container's corner, nearer than the padding (the toast's close),
 //! takes the container's radius less the border and its inset instead, so the two curves match.
 //! Clickable and read-only chips share the corner and differ by border, hover, press and fill. No
 //! rule sets a radius of its own, except the shapes that are no container, chip or button: dots,
@@ -256,4 +256,68 @@ fn a_menu_s_rows_run_edge_to_edge_and_its_corners_clip_their_hover() {
         Some("auto"),
         "the menu clips its rows to its rounded corners"
     );
+}
+
+const SCREEN: &str = include_str!("../assets/screen.css");
+
+/// The formula a short control's corner takes: 14/36 of its height, never over the panel's 14px.
+const SCALED: &str = "min(var(--panel-radius), calc(var(--control-h, 2.25rem) * 14 / 36))";
+
+/// `length` in px at a 16px root, for the rem and px lengths these sheets use.
+fn px(length: &str) -> Option<f64> {
+    length
+        .strip_suffix("rem")
+        .and_then(|n| n.parse::<f64>().ok())
+        .map(|n| n * 16.0)
+        .or_else(|| length.strip_suffix("px")?.parse().ok())
+}
+
+/// The classes `selector` names, such as `chip` and `tag` in `:is(.chip, .tag)`.
+fn classes(selector: &str) -> Vec<String> {
+    selector
+        .split('.')
+        .skip(1)
+        .map(|rest| {
+            rest.chars()
+                .take_while(|c| c.is_alphanumeric() || *c == '-' || *c == '_')
+                .collect()
+        })
+        .collect()
+}
+
+#[test]
+fn a_short_control_s_corner_stays_under_40_percent_of_its_height() {
+    let all: Vec<(String, String)> = rules(COMPONENTS).into_iter().chain(rules(SCREEN)).collect();
+    let (selector, _) = all
+        .iter()
+        .find(|(_, body)| value(body, "--chip-radius").as_deref() == Some(SCALED))
+        .unwrap_or_else(|| panic!("a rule scales --chip-radius as {SCALED}"));
+    let scaled = classes(selector);
+    assert!(scaled.contains(&"chip".to_owned()), "{selector}");
+    for class in &scaled {
+        let height = all
+            .iter()
+            .filter(|(head, _)| classes(head).contains(class))
+            .find_map(|(_, body)| value(body, "--control-h"))
+            .unwrap_or_else(|| panic!(".{class} sets the --control-h it stands at"));
+        let h = px(&height).unwrap_or_else(|| panic!(".{class}: {height}"));
+        let radius = f64::min(14.0, h * 14.0 / 36.0);
+        assert!(radius <= 0.4 * h, ".{class}: {radius}px on {h}px");
+        assert!(h < 36.0, ".{class} is {h}px, tall enough for the full 14px");
+    }
+    // A rule that rounds at the chip radius at an explicit height under 36px scales its corner.
+    for (head, body) in &all {
+        let rounds = value(body, "border-radius").as_deref() == Some("var(--chip-radius)");
+        let short = value(body, "height")
+            .as_deref()
+            .and_then(px)
+            .is_some_and(|h| h < 36.0);
+        let covered = classes(head).iter().any(|c| scaled.contains(c))
+            || value(body, "--control-h").is_some()
+            || value(body, "--chip-radius").is_some();
+        assert!(
+            !(rounds && short) || covered,
+            "{head} is short and keeps the full corner"
+        );
+    }
 }
