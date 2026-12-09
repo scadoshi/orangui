@@ -3404,9 +3404,12 @@ html[data-wipe="left"]::view-transition-new(root) {
     background-color: color-mix(in srgb, var(--text-primary) 10%, transparent);
 }
 
+/* The text fill hides its letters too, since a host's color rule for the
+   control may load after this one and win over `color`. */
 .ghost-box {
     pointer-events: none;
     color: transparent;
+    -webkit-text-fill-color: transparent;
     animation: skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
