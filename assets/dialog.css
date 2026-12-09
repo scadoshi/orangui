@@ -99,6 +99,11 @@
     letter-spacing: 0;
 }
 
+/* The hidden button Escape clicks to close a confirm. */
+.alert-dialog-escape {
+    display: none;
+}
+
 .alert-dialog-title {
     margin: 0;
     font-weight: 700;
@@ -192,33 +197,35 @@
     --on-fill: var(--on-color-error, var(--bg-primary));
 }
 
-/* Hover and press deepen a gray button. */
+/* Hover and press deepen a gray button. Scoped to the confirm's row, so a
+   hint's footer keeps its own hover. */
 @media (hover: hover) {
-    :is(.alert-dialog-cancel, .alert-dialog-action-neutral):not(:disabled, [aria-disabled="true"]):hover {
+    .alert-dialog-actions > :is(.alert-dialog-cancel, .alert-dialog-action-neutral):not(:disabled, [aria-disabled="true"]):hover {
         background-color: color-mix(in srgb, var(--text-primary) 18%, transparent);
     }
 }
 
-:is(.alert-dialog-cancel, .alert-dialog-action-neutral):not(:disabled, [aria-disabled="true"]):active {
+.alert-dialog-actions > :is(.alert-dialog-cancel, .alert-dialog-action-neutral):not(:disabled, [aria-disabled="true"]):active {
     background-color: color-mix(in srgb, var(--text-primary) 24%, transparent);
 }
 
 /* Hover and press move a colored fill away from its ink, toward the ink
    turned inside out, so the label only gains contrast. A browser without
-   relative colors keeps the fill as it is. */
-@supports (color: rgb(from red r g b)) {
+   relative colors, or one that rejects math on a channel, keeps the fill
+   as it is. */
+@supports (color: rgb(from red calc(255 - r) g b)) {
     .alert-dialog-action,
     .alert-dialog-action-danger {
         --away: rgb(from var(--on-fill) calc(255 - r) calc(255 - g) calc(255 - b));
     }
 
     @media (hover: hover) {
-        :is(.alert-dialog-action, .alert-dialog-action-danger):not(:disabled):hover {
+        .alert-dialog-actions > :is(.alert-dialog-action, .alert-dialog-action-danger):not(:disabled):hover {
             background-color: color-mix(in srgb, var(--fill) 88%, var(--away));
         }
     }
 
-    :is(.alert-dialog-action, .alert-dialog-action-danger):not(:disabled):active {
+    .alert-dialog-actions > :is(.alert-dialog-action, .alert-dialog-action-danger):not(:disabled):active {
         background-color: color-mix(in srgb, var(--fill) 80%, var(--away));
     }
 }

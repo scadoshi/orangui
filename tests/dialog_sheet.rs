@@ -135,7 +135,7 @@ fn a_disabled_action_never_answers_hover_or_press_and_an_enabled_one_does_both()
 fn a_colored_fill_moves_away_from_its_ink_only_where_the_browser_can_say_so() {
     let css = orangui::DIALOG_CSS;
     let (_, gated) = css
-        .split_once("@supports (color: rgb(from red r g b)) {")
+        .split_once("@supports (color: rgb(from red calc(255 - r) g b)) {")
         .unwrap();
     assert!(
         gated.contains(
@@ -145,4 +145,23 @@ fn a_colored_fill_moves_away_from_its_ink_only_where_the_browser_can_say_so() {
     assert_eq!(css.matches("var(--away)").count(), 2, "hover and press");
     let before = css.split_once("@supports (color: rgb(from").unwrap().0;
     assert!(!before.contains("var(--away)"));
+}
+
+#[test]
+fn a_hint_footer_keeps_its_own_hover_because_the_confirm_s_states_stay_in_its_row() {
+    for line in orangui::DIALOG_CSS
+        .lines()
+        .filter(|l| l.contains(":hover") || l.contains(":active"))
+        .filter(|l| l.contains(".alert-dialog-action") || l.contains(".alert-dialog-cancel"))
+    {
+        assert!(
+            line.trim_start().starts_with(".alert-dialog-actions > "),
+            "{line}"
+        );
+    }
+}
+
+#[test]
+fn the_escape_button_never_shows() {
+    assert!(rule(".alert-dialog-escape").contains("display: none;"));
 }
