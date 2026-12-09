@@ -269,6 +269,17 @@ fn a_sheet_header_leads_with_a_bold_title_and_ends_on_a_plain_close_that_reads()
     let title = rule(COMPONENTS, ".sheet-title", "font-weight");
     assert_eq!(value(title, "font-weight"), "700");
     assert_eq!(value(title, "color"), "var(--text-primary)");
+    let hint = rule(
+        COMPONENTS,
+        ".bottom-sheet .sheet-header > .page-header-corner",
+        "position",
+    );
+    assert_eq!(
+        value(hint, "position"),
+        "relative",
+        "a tap area drawn around the ? is placed against it, not the header"
+    );
+    assert_eq!(value(hint, "inset"), "auto", "in the row, not the corner");
     let close = rule(COMPONENTS, ".sheet-close", "order");
     assert_eq!(value(close, "margin"), "0 0 0 auto");
     assert_eq!(value(close, "background"), "none");
