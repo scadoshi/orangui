@@ -1,10 +1,10 @@
 //! The app's toast stack, behind the `toast` feature. Styled by
 //! `assets/toast.css` ([`TOAST_CSS`](crate::TOAST_CSS)).
 //!
-//! Toasts collapse into a stack and expand on tap, the way grouped
-//! notifications do, so three of them cost about one toast of screen. A toast
-//! stamps as it lands, and one pushed under a key already showing
-//! ([`LiveToasts`]) changes in place.
+//! Toasts stack in a column in the bottom-left corner, the newest at the bottom, each one whole
+//! and none over another. A toast stamps as it lands, stays its life with its clock held while
+//! the pointer rests on it or the keyboard is in it, and one pushed under a key already showing ([`LiveToasts`]) changes in
+//! place.
 //!
 //! A host that tells the stack which screen is up (`ToastStack`'s `screen`) has each toast leave,
 //! by its usual exit, once the screen it landed on is left, unless its title carries
@@ -24,30 +24,24 @@ use dioxus::html::point_interaction::{
 use dioxus::html::{HasMouseData, Modifiers};
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{
-    Toast, ToastCloseButton, ToastContent, ToastDescription, ToastOptions, ToastProps,
-    ToastPropsWithOwner, ToastProvider, ToastTitle, ToastType, Toasts,
+    Toast, ToastCloseButton, ToastContent, ToastOptions, ToastProps, ToastPropsWithOwner,
+    ToastProvider, ToastTitle, ToastType, Toasts,
 };
 use orangui_core::live_toast::{LiveText, live_key, live_title};
 use orangui_core::toast::carried;
 
-use crate::{TOAST_NORMAL, entrance};
+use crate::{TOAST_LIFE, entrance};
 
-/// The toast provider with the collapsing stack. Wrap the router in it; every
-/// `use_toast` below reaches it.
+/// The toast provider with the column stack. Wrap the router in it; every `use_toast` below
+/// reaches it.
 #[component]
 pub fn ToastStack(
     /// How many toasts show at once.
     #[props(default = 3)]
     max_toasts: usize,
     /// How long a toast stays when its call passes no duration.
-    #[props(default = TOAST_NORMAL)]
+    #[props(default = TOAST_LIFE)]
     default_duration: Duration,
-    /// Fade each toast out in CSS on a life read off its type: 3s for info,
-    /// 5s for the rest. For a host whose info toasts all use `TOAST_QUICK`
-    /// and the rest `TOAST_NORMAL`; without it a toast drops in and the
-    /// library removes it.
-    #[props(default)]
-    timed_fade: bool,
     /// The screen the app is on, as any text that changes when the user leaves it, such as the
     /// route's path. Each toast notes it as it lands and leaves once it changes, unless its title
     /// carries the carry mark. Without it every toast lives out its own life.
@@ -62,39 +56,12 @@ pub fn ToastStack(
     });
     use_context_provider(|| LiveToasts(Signal::new(HashMap::new())));
     use_context_provider(|| ToastScreen(screen));
-    let expanded = use_signal(|| false);
-    // Set only for the length of a tap-driven toggle. The collapse offset is
-    // a margin, and an arriving toast changes that same margin by taking over
-    // as `:first-child`, so a permanent transition animated the stack
-    // expanding and dropping back every time one landed. CSS cannot tell the
-    // two apart; this can, because only the tap sets it.
-    let animating = use_signal(|| false);
-    let shown = use_signal(|| 0);
-    use_context_provider(|| StackTap {
-        expanded,
-        animating,
-        shown,
-    });
-    let mut class = String::from("toast-container");
-    if timed_fade {
-        class.push_str(" timed-fade");
-    }
-    if expanded() {
-        class.push_str(" expanded");
-    }
-    if animating() {
-        class.push_str(" animating");
-    }
 
     rsx! {
         ToastProvider {
             max_toasts,
             default_duration: Some(default_duration),
-            class,
-            // The library owns the container and list DOM and does not pass
-            // event handlers through `attributes`, so the tap target has to
-            // be the toast itself. `display: contents` keeps this wrapper out
-            // of the layout.
+            class: "toast-container",
             render_toast: move |props: ToastPropsWithOwner| {
                 let toast = DynamicNode::Component(props.into_vcomponent(StackToast));
                 rsx! { {toast} }
@@ -104,80 +71,9 @@ pub fn ToastStack(
     }
 }
 
-/// The stack's expanded state and whether a tap is animating it, for each toast's tap.
-#[derive(Clone, Copy)]
-struct StackTap {
-    expanded: Signal<bool>,
-    animating: Signal<bool>,
-    /// How many toasts are on the page.
-    shown: Signal<usize>,
-}
-
-impl StackTap {
-    /// Expands or collapses the stack on a tap, animating the change.
-    fn toggle(self) {
-        let Self {
-            mut expanded,
-            mut animating,
-            ..
-        } = self;
-        expanded.toggle();
-        animating.set(true);
-        spawn(async move {
-            // Outlasts the 0.2s transition in toast.css.
-            entrance::sleep_ms(250).await;
-            animating.set(false);
-        });
-    }
-}
-
-/// The class of the wrapper around a toast's ×.
-const CLOSE_CLASS: &str = "toast-close";
-
-/// A toast's ×: its click closes the toast and goes no further, so it never reaches the toast's
-/// tap and expands or collapses the stack. The wrapper has no box of its own (toast.css).
-#[component]
-fn CloseButton() -> Element {
-    rsx! {
-        span {
-            class: CLOSE_CLASS,
-            onclick: move |event: MouseEvent| event.stop_propagation(),
-            ToastCloseButton {}
-        }
-    }
-}
-
-/// The fewest toasts that make a stack to expand.
-const STACK_MIN: usize = 2;
-
-/// Counts a toast in the stack while it is mounted, and collapses the stack once fewer than
-/// [`STACK_MIN`] are left, so the next stack arrives collapsed. A tap on a toast's × also reaches
-/// its tap and expands the stack as the toast closes.
-fn use_stack_slot(tap: StackTap) {
-    let StackTap {
-        mut expanded,
-        mut shown,
-        ..
-    } = tap;
-    use_hook(move || {
-        let up = shown.peek().saturating_add(1);
-        shown.set(up);
-    });
-    use_drop(move || {
-        let left = shown.peek().saturating_sub(1);
-        shown.set(left);
-        if left < STACK_MIN && *expanded.peek() {
-            expanded.set(false);
-        }
-    });
-}
-
-/// One toast in the stack, tapped to expand or collapse it: a keyed one ([`LiveToast`]) or a
-/// plain one as the library draws it.
+/// One toast in the stack: a keyed one ([`LiveToast`]) or a plain one as the library draws it.
 #[expect(non_snake_case, reason = "a component, named as one")]
 fn StackToast(props: ToastProps) -> Element {
-    let tap = use_context::<StackTap>();
-    use_stack_slot(tap);
     let mut props = props;
     let carry = carried(&props.title).map(str::to_owned);
     let carries = carry.is_some();
@@ -188,22 +84,91 @@ fn StackToast(props: ToastProps) -> Element {
     if let Some(name) = live_key(&props.title).map(str::to_owned) {
         return rsx! { LiveToast { name, toast: props } };
     }
-    if props.children.is_none() {
-        // The library's own layout, with the × in the wrapper that keeps its click from the tap.
-        props.children = Some(rsx! {
-            ToastContent {
-                ToastTitle {}
-                ToastDescription {}
-            }
-            CloseButton {}
-        });
+    rsx! { StackItem { toast: props, updated: false } }
+}
+
+/// How often a toast's clock counts down, in milliseconds.
+const TICK_MS: u32 = 100;
+
+/// A toast's remaining life, counted down only while nothing holds it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Clock {
+    left: Duration,
+}
+
+impl Clock {
+    /// Counts `step` off the life unless `held`; true once the life has run out.
+    fn tick(&mut self, step: Duration, held: bool) -> bool {
+        if !held {
+            self.left = self.left.saturating_sub(step);
+        }
+        self.left.is_zero()
     }
+}
+
+/// What holds a toast's clock: a mouse resting on the toast, or keyboard focus inside it. A tap
+/// or a click holds nothing, so a toast clicked once still leaves.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct Hold {
+    pointer: bool,
+    keys: bool,
+}
+
+impl Hold {
+    const fn any(self) -> bool {
+        self.pointer || self.keys
+    }
+}
+
+/// A toast as the stack draws it, timed by its own [`Clock`] in place of the library's timer, so
+/// its life holds while the pointer rests on it or the keyboard is in it, with no stylesheet
+/// needed. `updated` marks a keyed toast's update, which holds its place rather than landing
+/// again (toast.css).
+#[component]
+fn StackItem(toast: ToastProps, updated: bool) -> Element {
+    let mut toast = toast;
+    let life = toast.duration.take();
+    let on_close = toast.on_close;
+    let mut hold = use_signal(Hold::default);
+    use_hook(move || {
+        let Some(life) = life else {
+            return;
+        };
+        spawn(async move {
+            let step = Duration::from_millis(u64::from(TICK_MS));
+            let mut clock = Clock { left: life };
+            loop {
+                entrance::sleep_ms(TICK_MS).await;
+                if clock.tick(step, hold.peek().any()) {
+                    close(on_close);
+                    break;
+                }
+            }
+        });
+    });
     rsx! {
-        div { class: "toast-tap", onclick: move |_| tap.toggle(),
-            {Toast(props)}
+        div {
+            class: "toast-item",
+            "data-live-update": updated.then_some("true"),
+            onpointerenter: move |e| {
+                if e.pointer_type() == "mouse" {
+                    hold.write().pointer = true;
+                }
+            },
+            onpointerleave: move |_| hold.write().pointer = false,
+            // Tab lands focus in the toast before its key comes up, so a key
+            // released inside is keyboard focus; a click raises none.
+            onkeyup: move |_| hold.write().keys = true,
+            onfocusout: move |_| hold.write().keys = false,
+            {Toast(toast)}
             ToastIcons {}
         }
     }
+}
+
+/// Closes a toast through its `on_close`, by the same exit as its ×, when no one clicked it.
+fn close(on_close: Callback<MouseEvent>) {
+    on_close.call(Event::new(Rc::new(MouseData::new(NoClick)), false));
 }
 
 /// The screen [`ToastStack`] was told about, if any, for each toast to leave with.
@@ -225,12 +190,12 @@ fn use_leave_with_screen(on_close: Callback<MouseEvent>, carries: bool) {
             return;
         }
         left.set(true);
-        on_close.call(Event::new(Rc::new(MouseData::new(NoClick)), false));
+        close(on_close);
     });
 }
 
-/// The click a toast's `on_close` takes when no one clicked: closing it because its screen was
-/// left. Nothing reads it; the library's `on_close` only removes the toast.
+/// The click a toast's `on_close` takes when no one clicked: closing it because its life ran out
+/// or its screen was left. Nothing reads it; the library's `on_close` only removes the toast.
 struct NoClick;
 
 impl InteractionLocation for NoClick {
@@ -339,11 +304,10 @@ fn LiveToast(name: String, toast: ToastProps) -> Element {
     }
 }
 
-/// A keyed toast's body, mounted afresh on each update so the library's timer starts over; an
-/// update holds its place rather than rising again (toast.css).
+/// A keyed toast's body, mounted afresh on each update so its clock starts over; an update holds
+/// its place rather than rising again (toast.css).
 #[component]
 fn LiveToastBody(text: LiveText, toast: ToastProps) -> Element {
-    let tap = use_context::<StackTap>();
     let updated = text.updates() > 0;
     let mut toast = toast;
     toast.children = Some(rsx! {
@@ -352,17 +316,9 @@ fn LiveToastBody(text: LiveText, toast: ToastProps) -> Element {
                 LiveTitle { text }
             }
         }
-        CloseButton {}
+        ToastCloseButton {}
     });
-    rsx! {
-        div {
-            class: "toast-tap",
-            "data-live-update": updated.then_some("true"),
-            onclick: move |_| tap.toggle(),
-            {Toast(toast)}
-            ToastIcons {}
-        }
-    }
+    rsx! { StackItem { toast, updated } }
 }
 
 /// Draws any icon token in the shown toasts' titles as its key, once its toast is on the page: an
@@ -424,102 +380,7 @@ mod tests {
         );
     }
 
-    mod stack_slots {
-        use std::cell::Cell;
-
-        use dioxus::dioxus_core::NoOpMutations;
-
-        use super::super::*;
-
-        thread_local! {
-            static PROBE: Cell<Option<(StackTap, Signal<usize>)>> = const { Cell::new(None) };
-        }
-
-        /// The stack's state and how many toasts the app shows.
-        fn probe() -> (StackTap, Signal<usize>) {
-            PROBE.with(Cell::get).unwrap()
-        }
-
-        /// A toast as the stack counts it.
-        #[component]
-        fn Slot() -> Element {
-            use_stack_slot(use_context::<StackTap>());
-            rsx! {}
-        }
-
-        fn app() -> Element {
-            let tap = StackTap {
-                expanded: use_signal(|| false),
-                animating: use_signal(|| false),
-                shown: use_signal(|| 0),
-            };
-            use_context_provider(|| tap);
-            let toasts = use_signal(|| 0_usize);
-            PROBE.with(|p| p.set(Some((tap, toasts))));
-            rsx! {
-                for i in 0..toasts() {
-                    Slot { key: "{i}" }
-                }
-            }
-        }
-
-        fn settle(dom: &mut VirtualDom) {
-            for _ in 0..8 {
-                dom.process_events();
-                dom.render_immediate(&mut NoOpMutations);
-            }
-        }
-
-        /// Shows `n` toasts.
-        fn show(dom: &mut VirtualDom, n: usize) {
-            let (_, mut toasts) = probe();
-            dom.in_runtime(|| toasts.set(n));
-            settle(dom);
-        }
-
-        fn expand(dom: &VirtualDom) {
-            let (tap, _) = probe();
-            let mut expanded = tap.expanded;
-            dom.in_runtime(|| expanded.set(true));
-        }
-
-        fn expanded(dom: &VirtualDom) -> bool {
-            let (tap, _) = probe();
-            dom.in_runtime(|| *tap.expanded.peek())
-        }
-
-        fn mount() -> VirtualDom {
-            let mut dom = VirtualDom::new(app);
-            dom.rebuild_in_place();
-            settle(&mut dom);
-            dom
-        }
-
-        #[test]
-        fn closing_a_lone_toast_its_tap_expanded_leaves_the_next_stack_collapsed() {
-            let mut dom = mount();
-            show(&mut dom, 1);
-            // The ×'s click bubbles to the toast's tap, which expands the stack as it closes.
-            expand(&dom);
-            show(&mut dom, 0);
-            assert!(!expanded(&dom), "no toast up, nothing to expand");
-            show(&mut dom, 2);
-            assert!(!expanded(&dom), "the next stack arrives collapsed");
-        }
-
-        #[test]
-        fn an_expanded_stack_collapses_once_one_toast_is_left_and_not_before() {
-            let mut dom = mount();
-            show(&mut dom, 3);
-            expand(&dom);
-            show(&mut dom, 2);
-            assert!(expanded(&dom), "two toasts are still a stack");
-            show(&mut dom, 1);
-            assert!(!expanded(&dom), "a lone toast has nothing to expand");
-        }
-    }
-
-    mod close_button {
+    mod clock {
         use std::time::Duration;
 
         use dioxus::dioxus_core::NoOpMutations;
@@ -527,20 +388,53 @@ mod tests {
 
         use super::super::*;
 
-        /// Pushes one plain toast and one keyed toast, neither timing out.
+        #[test]
+        fn a_clock_runs_out_after_its_life_and_holds_while_held() {
+            let step = Duration::from_millis(100);
+            let mut clock = Clock {
+                left: Duration::from_millis(250),
+            };
+            assert!(!clock.tick(step, false), "150ms left");
+            assert!(!clock.tick(step, true), "held");
+            assert!(!clock.tick(step, true), "still held");
+            assert_eq!(
+                clock.left,
+                Duration::from_millis(150),
+                "nothing counted while held"
+            );
+            assert!(!clock.tick(step, false), "50ms left");
+            assert!(clock.tick(step, false), "run out, never below zero");
+        }
+
+        #[test]
+        fn a_click_holds_nothing_and_a_mouse_or_the_keyboard_does() {
+            assert!(!Hold::default().any());
+            assert!(
+                Hold {
+                    pointer: true,
+                    keys: false
+                }
+                .any()
+            );
+            assert!(
+                Hold {
+                    pointer: false,
+                    keys: true
+                }
+                .any()
+            );
+        }
+
+        /// Pushes one short toast and one permanent one.
         #[component]
         fn Pusher() -> Element {
             let toasts = use_toast();
-            let live = use_live_toasts();
             use_hook(move || {
-                toasts.info("Saved".to_owned(), ToastOptions::default().permanent(true));
-                live.show(
-                    toasts,
-                    "count",
-                    "Pull-ups +1".to_owned(),
-                    ToastType::Info,
-                    ToastOptions::default().duration(Duration::from_secs(600)),
+                toasts.info(
+                    "Saved".to_owned(),
+                    ToastOptions::default().duration(Duration::from_millis(300)),
                 );
+                toasts.info("Kept".to_owned(), ToastOptions::default().permanent(true));
             });
             rsx! {}
         }
@@ -551,8 +445,8 @@ mod tests {
             }
         }
 
-        fn render() -> String {
-            // The library times each toast on tokio.
+        #[test]
+        fn a_timed_toast_leaves_on_its_own_with_no_stylesheet_and_a_permanent_one_stays() {
             let tokio = tokio::runtime::Builder::new_current_thread()
                 .enable_time()
                 .build()
@@ -564,28 +458,21 @@ mod tests {
                 dom.process_events();
                 dom.render_immediate(&mut NoOpMutations);
             }
-            dioxus_ssr::render(&dom)
-        }
-
-        #[test]
-        fn every_toast_s_close_sits_in_the_wrapper_that_keeps_its_click_from_the_tap() {
-            let html = render();
-            let closes = html.matches("aria-label=\"close\"").count();
-            assert_eq!(closes, 2, "a plain toast and a keyed one: {html}");
-            let wrapped = html
-                .matches(&format!("<span class=\"{CLOSE_CLASS}\"><button"))
-                .count();
-            assert_eq!(wrapped, closes, "each × in the wrapper: {html}");
-            // Split, so only the wrapper's own line holds it whole.
-            let stops = [
-                "onclick: move |event: MouseEvent| event.",
-                "stop_propagation(),",
-            ]
-            .concat();
-            assert!(
-                include_str!("toast_stack.rs").contains(&stops),
-                "the wrapper stops the ×'s click"
-            );
+            let html = dioxus_ssr::render(&dom);
+            assert!(html.contains("Saved") && html.contains("Kept"), "{html}");
+            for _ in 0..40 {
+                tokio.block_on(async {
+                    let _ =
+                        tokio::time::timeout(Duration::from_millis(50), dom.wait_for_work()).await;
+                });
+                dom.render_immediate(&mut NoOpMutations);
+                if !dioxus_ssr::render(&dom).contains("Saved") {
+                    break;
+                }
+            }
+            let html = dioxus_ssr::render(&dom);
+            assert!(!html.contains("Saved"), "the timed toast left: {html}");
+            assert!(html.contains("Kept"), "the permanent toast stayed: {html}");
         }
     }
 

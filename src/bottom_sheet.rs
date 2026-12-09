@@ -569,8 +569,8 @@ pub enum SheetWide {
     /// A centered modal, for a short form or list.
     Modal,
     /// A drawer: an inset panel along the right edge under the bar, for a
-    /// sheet that edits what stays in view beside it. The page dims only a
-    /// little. `--sheet-drawer-top` on the root sets where it starts.
+    /// sheet that edits what stays in view beside it. `--sheet-drawer-top` on
+    /// the root sets where it starts.
     Drawer,
 }
 

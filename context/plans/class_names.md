@@ -126,7 +126,7 @@ Keep, no host use: `banner-header`, `banner-category`, `banner-text`, `banner-di
 | `panel-card` | panel | zwiper 2/0, zite 7/0, portfolio 6/0 | keep |  | the root could be `panel`, but zite already has its own `.panel` rule; the suffix costs nothing |
 | `panel-eyebrow-row` | panel | zite 1/0, portfolio 1/0 | keep |  |  |
 | `panel-title` | panel | zwiper 1/0, zite 3/1, portfolio 1/0 | keep |  |  |
-| `panel-rule` | panel | zite 0/1 | keep |  |  |
+| `panel-rule` | panel | zite 0/1 | drop |  |  |
 | `panel-body` | panel | zite 3/0 | keep |  |  |
 | `panel-actions` | panel | zite 1/0 | keep |  |  |
 | `panel-action` | panel | zite 0/14, portfolio 5/12 | keep |  |  |
@@ -263,13 +263,9 @@ Keep, no host use: `gallery-prev`, `gallery-next`.
 
 | Class | Emitted by | Host uses (css/rs) | Verdict | Proposed | Why |
 |---|---|---|---|---|---|
-| `expanded` | toast_stack | zwiper 1/3, zite 2/4, zwipe-components 2/1 | keep |  |  |
+| `expanded` | toast_stack | zwiper 1/3, zite 2/4, zwipe-components 2/1 | drop |  |  |
 
-Keep, no host use: `toast-container`, `animating`, `toast-tap`.
-
-#### toast.css: Timed fade (ToastStack's `timed_fade`)
-
-Keep, no host use: `timed-fade`.
+Keep, no host use: `toast-container`, `toast-item`, `toast-clock`.
 
 #### No sheet: emitted by a component, styled by the hosts
 

@@ -1,8 +1,8 @@
-//! Shadow levels: three elevations shared by every theme, each larger and softer than the one
-//! below, not just darker, and all cast from straight above. `sm` is for what sits on the page
-//! (chips, buttons, inputs, cards, bars), `md` for what floats over it (the dock, toasts,
-//! banners, dropdowns) and `lg` for what covers it (sheets, drawers, modals and dialogs). A dark
-//! theme keeps them faint, since a black shadow on a near-black page reads as a smudge.
+//! Shadow levels shared by every theme, all cast from straight above. `md` is the one shadow of
+//! the kit: everything that floats over the page (dock buttons, toasts, banners, menus, hints,
+//! sheets, drawers, dialogs) casts it, in three layers that grow larger and softer, and `lg`
+//! names the same value for hosts that use it. Nothing of the kit's that sits on the page casts
+//! one; `sm`, smaller and fainter, stays for the hosts. A light theme halves them.
 
 #![expect(
     clippy::string_slice,
@@ -89,9 +89,9 @@ fn layers(value: &str) -> Vec<Layer> {
         .collect()
 }
 
-/// The three levels, small to large, as `body` sets them.
-fn scale(body: &str) -> [Vec<Layer>; 3] {
-    ["--shadow-sm", "--shadow-md", "--shadow-lg"].map(|name| {
+/// The two levels in `body`, `sm` then `md`.
+fn scale(body: &str) -> [Vec<Layer>; 2] {
+    ["--shadow-sm", "--shadow-md"].map(|name| {
         let value = token(body, name);
         assert!(!value.is_empty(), "{name} is set in {body:?}");
         layers(value)
@@ -105,35 +105,38 @@ fn most(layers: &[Layer], pick: fn(&Layer) -> f64) -> f64 {
 
 #[test]
 fn every_theme_takes_one_shared_scale() {
-    for name in ["--shadow-sm:", "--shadow-md:", "--shadow-lg:"] {
+    for name in ["--shadow-sm:", "--shadow-md:"] {
         assert_eq!(
             THEMES.matches(name).count(),
             2,
             "{name} is set once for dark themes and once for light ones, never in a theme's own block"
         );
     }
+    assert_eq!(
+        THEMES.matches("--shadow-lg:").count(),
+        1,
+        "lg is set once, as md"
+    );
+    assert_eq!(token(block(DARK_BLOCK), "--shadow-lg"), "var(--shadow-md)");
 }
 
 #[test]
-fn each_level_is_larger_and_softer_from_one_light() {
+fn the_float_shadow_is_larger_and_softer_from_one_light() {
     for (mode, body) in [("dark", block(DARK_BLOCK)), ("light", block(LIGHT_BLOCK))] {
-        let levels = scale(body);
-        for pair in levels.windows(2) {
-            let (lower, upper) = (&pair[0], &pair[1]);
+        let [sm, md] = scale(body);
+        assert_eq!(md.len(), 3, "{mode}: three layers: {md:?}");
+        assert!(
+            most(&md, |l| l.y) > most(&sm, |l| l.y)
+                && most(&md, |l| l.blur) > most(&sm, |l| l.blur),
+            "{mode}: md is larger than sm: {md:?} against {sm:?}"
+        );
+        for pair in md.windows(2) {
             assert!(
-                upper.len() > lower.len(),
-                "{mode}: more layers a level up: {levels:?}"
-            );
-            assert!(
-                most(upper, |l| l.y) > most(lower, |l| l.y),
-                "{mode}: a longer offset a level up: {levels:?}"
-            );
-            assert!(
-                most(upper, |l| l.blur) >= 2.0 * most(lower, |l| l.blur),
-                "{mode}: at least twice the blur a level up: {levels:?}"
+                pair[1].y > pair[0].y && pair[1].blur > pair[0].blur,
+                "{mode}: each layer larger than the last: {md:?}"
             );
         }
-        for layer in levels.iter().flatten() {
+        for layer in sm.iter().chain(&md) {
             assert_eq!(layer.x, 0.0, "{mode}: cast from straight above: {layer:?}");
             assert!(
                 layer.blur >= layer.y,
@@ -144,13 +147,13 @@ fn each_level_is_larger_and_softer_from_one_light() {
 }
 
 #[test]
-fn dark_shadows_stay_faint_and_light_ones_fainter() {
+fn dark_shadows_stay_soft_and_light_ones_halve() {
     let dark = scale(block(DARK_BLOCK));
     let light = scale(block(LIGHT_BLOCK));
     for layer in dark.iter().flatten() {
         assert!(
-            layer.alpha <= 0.3,
-            "dark: faint on a near-black page: {layer:?}"
+            layer.alpha <= 0.4,
+            "dark: soft on a near-black page: {layer:?}"
         );
     }
     for (d, l) in dark.iter().zip(&light) {
@@ -162,69 +165,51 @@ fn dark_shadows_stay_faint_and_light_ones_fainter() {
 }
 
 #[test]
-fn each_surface_takes_its_level() {
-    let surfaces: [(&str, &'static str, &str, &str); 22] = [
-        ("components", COMPONENTS, ".chip", "sm"),
-        ("components", COMPONENTS, ".btn", "sm"),
-        ("app", APP, ".input", "sm"),
-        ("app", APP, ".settings-list", "sm"),
-        ("components", COMPONENTS, ".panel-card", "sm"),
-        ("components", COMPONENTS, ".release-card", "sm"),
-        ("components", COMPONENTS, ".stats-strip .stat", "sm"),
-        ("components", COMPONENTS, ".nav-wrapper", "sm"),
-        ("site", SITE, ".gallery-nav", "sm"),
-        ("site", SITE, ".site-footer", "sm"),
-        ("components", COMPONENTS, ".action-dock", "md"),
-        (
-            "toast",
-            TOAST,
-            ".toast-container [role=\"alertdialog\"]",
-            "md",
-        ),
-        ("components", COMPONENTS, ".banner", "md"),
-        ("components", COMPONENTS, ".nav-dropdown-content", "md"),
-        ("components", COMPONENTS, ".release-card:hover", "md"),
-        ("components", COMPONENTS, ".bottom-sheet", "lg"),
+fn each_floating_surface_casts_the_float_shadow() {
+    let surfaces: [(&str, &'static str, &str); 8] = [
+        ("components", COMPONENTS, ".action-dock-btn"),
+        ("toast", TOAST, ".toast-container [role=\"alertdialog\"]"),
+        ("components", COMPONENTS, ".banner"),
+        ("components", COMPONENTS, ".nav-dropdown-content"),
+        ("components", COMPONENTS, ".bottom-sheet"),
         (
             "components",
             COMPONENTS,
             ".sheet-form-drawer > .bottom-sheet",
-            "lg",
         ),
         (
             "components",
             COMPONENTS,
             ".nav-wrapper:has(.nav-panel-open)",
-            "lg",
         ),
-        ("dialog", DIALOG, ".alert-dialog", "lg"),
-        ("components", COMPONENTS, ".panel-action", "sm"),
-        ("components", COMPONENTS, ".mode-toggle", "sm"),
-        (
-            "nav_fold",
-            NAV_FOLD,
-            ".nav-panel .nav-links a.nav-dropdown-item:visited",
-            "sm",
-        ),
+        ("dialog", DIALOG, ".alert-dialog"),
     ];
-    for (file, sheet, selector, level) in surfaces {
+    for (file, sheet, selector) in surfaces {
         let body = rule(sheet, selector);
         assert!(
-            body.contains(&format!("box-shadow: var(--shadow-{level});")),
-            "{file}: {selector} sits at {level}: {body:?}"
+            body.contains("box-shadow: var(--shadow-md);"),
+            "{file}: {selector} floats: {body:?}"
         );
     }
 }
 
 #[test]
-fn no_surface_stacks_a_level_on_itself() {
-    for sheet in [COMPONENTS, TOAST, DIALOG, APP, SITE, NAV_FOLD] {
-        for level in ["sm", "md", "lg"] {
-            let doubled = format!("var(--shadow-{level}), var(--shadow-{level})");
-            assert!(
-                !sheet.contains(&doubled),
-                "the next level up, not {doubled}"
-            );
-        }
+fn nothing_on_the_page_casts_a_shadow() {
+    for (name, sheet) in [
+        ("components", COMPONENTS),
+        ("dialog", DIALOG),
+        ("app", APP),
+        ("site", SITE),
+        ("nav_fold", NAV_FOLD),
+    ] {
+        assert!(
+            !sheet.contains("var(--shadow-sm)") && !sheet.contains("var(--shadow-lg)"),
+            "{name}: only md, and only on what floats"
+        );
     }
+}
+
+#[test]
+fn a_dock_inside_a_sheet_casts_nothing_since_the_sheet_floats() {
+    assert!(rule(COMPONENTS, ".sheet-dock .action-dock-btn").contains("box-shadow: none;"));
 }

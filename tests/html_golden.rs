@@ -364,3 +364,37 @@ fn a_sheet_is_a_dialog_named_by_its_title_and_modal_while_it_dims_the_page() {
         "a sheet beside a page in view: {html}"
     );
 }
+
+#[test]
+fn an_external_link_ends_on_the_arrow_hidden_from_readers() {
+    fn link() -> Element {
+        rsx! {
+            a { href: "https://example.com", "GitHub" orangui::icons::ExternalArrow {} }
+        }
+    }
+    golden("external_link", &render(link));
+}
+
+#[test]
+fn a_link_button_reads_its_words_then_the_arrow() {
+    fn link() -> Element {
+        rsx! {
+            orangui::LinkButton { href: "https://github.com/sponsors", "Sponsor" }
+        }
+    }
+    golden("link_button", &render(link));
+}
+
+#[test]
+fn a_skeleton_names_what_loads_and_hides_its_shapes() {
+    fn loading() -> Element {
+        rsx! {
+            orangui::Skeleton { label: "Loading decks", class: "deck-list",
+                orangui::SkeletonBar { class: "deck-row-art" }
+                p { orangui::GhostText { chars: 12 } }
+                span { class: "chip ghost-box", "Commander" }
+            }
+        }
+    }
+    golden("skeleton", &render(loading));
+}

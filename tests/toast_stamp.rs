@@ -105,52 +105,18 @@ fn a_toast_stamps_lands_squashes_rebounds_and_settles_in_one_motion() {
 }
 
 #[test]
-fn a_timed_toast_stamps_in_its_first_400ms_then_holds_still() {
-    for (name, lands, squash, rebound, settled, held) in [
-        (
-            "toast-life-3000",
-            "5.33%",
-            "7.73%",
-            "10.4%",
-            "13.33%",
-            "92%",
-        ),
-        ("toast-life-5000", "3.2%", "4.64%", "6.24%", "8%", "95%"),
-    ] {
-        let got = stops(TOAST, name);
-        assert_eq!(
-            got.get(..6),
-            Some(
-                [
-                    ("0%", Some(BELOW_THE_EDGE), Some(STAMP_FROM), Some(DROP)),
-                    (lands, Some(REST), Some("1"), Some(OUT)),
-                    (squash, None, Some(SQUASH), Some(SWAY)),
-                    (rebound, None, Some(REBOUND), Some(OUT)),
-                    (settled, Some(REST), Some("1"), None),
-                    (held, Some(REST), None, None),
-                ]
-                .as_slice()
-            ),
-            "{name}: {got:?}"
-        );
-    }
-}
-
-#[test]
 fn a_toast_lands_with_its_shadow_pressed_short() {
-    for name in ["toast-rise-in", "toast-life-3000", "toast-life-5000"] {
-        let frames = TOAST
-            .split_once(&format!("@keyframes {name} {{"))
-            .and_then(|(_, rest)| rest.split_once("\n}"))
-            .map_or("", |(body, _)| body);
-        let long = frames.find("box-shadow: var(--shadow-lg);");
-        let short = frames.find("box-shadow: var(--shadow-sm);");
-        let rest = frames.find("box-shadow: var(--shadow-md);");
-        assert!(
-            long < short && short < rest && long.is_some(),
-            "{name}: long in the air, short on impact, resting after"
-        );
-    }
+    let frames = TOAST
+        .split_once("@keyframes toast-rise-in {")
+        .and_then(|(_, rest)| rest.split_once("\n}"))
+        .map_or("", |(body, _)| body);
+    let air = frames.find("box-shadow: var(--shadow-md);");
+    let short = frames.find("box-shadow: var(--shadow-sm);");
+    let rest = frames.rfind("box-shadow: var(--shadow-md);");
+    assert!(
+        air < short && short < rest && air.is_some(),
+        "floating in the air, short on impact, floating at rest"
+    );
 }
 
 #[test]
@@ -164,22 +130,14 @@ fn no_script_stamps_a_toast_after_it_lands() {
 
 #[test]
 fn a_keyed_toast_s_update_holds_its_place_and_starts_its_life_over() {
-    let plain = rule(
+    let held = rule(
         TOAST,
-        ".toast-container:not(.timed-fade) .toast-tap[data-live-update] > [role=\"alertdialog\"]",
+        ".toast-item[data-live-update] > [role=\"alertdialog\"]",
     );
-    assert!(plain.contains("animation: none;"), "no rise again: {plain}");
-    let info = rule(
-        TOAST,
-        ".toast-container.timed-fade .toast-tap[data-live-update] > [data-type=\"info\"]",
-    );
+    assert!(held.contains("animation: none;"), "no rise again: {held}");
     assert!(
-        info.contains("animation-name: toast-hold-3000;"),
-        "its life over, from where it sits: {info}"
-    );
-    assert!(
-        TOAST.contains("@keyframes toast-hold-3000 {\n    0% {\n        transform: translateY(0);"),
-        "starts in place"
+        TOAST_STACK.contains("LiveToastBody { key: \"{update}\""),
+        "each update mounts afresh, so its clock starts over"
     );
 }
 
@@ -188,7 +146,7 @@ fn an_update_crossfades_the_part_that_changed_by_opacity() {
     let old = rule(TOAST, ".toast-live-old");
     assert!(old.contains("position: absolute;"), "{old}");
     assert!(old.contains("animation: toast-live-out"), "{old}");
-    let new = rule(TOAST, ".toast-tap[data-live-update] .toast-live-new");
+    let new = rule(TOAST, ".toast-item[data-live-update] .toast-live-new");
     assert!(new.contains("animation: toast-live-in"), "{new}");
     assert!(
         TOAST.contains("@keyframes toast-live-in {\n    from {\n        opacity: 0;"),

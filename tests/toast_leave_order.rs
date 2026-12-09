@@ -1,7 +1,6 @@
-//! A leaving toast keeps its place in the stack's order for the whole of its leave: its copy sits
-//! in the live toasts' own stacking context, beside their container, so a host whose app shell
-//! isolates its layers can't lift the copy over every live toast; behind them when a newer toast
-//! is still up, in front when none is.
+//! A leaving toast's copy sits in the live toasts' own stacking context, beside their container,
+//! so a host whose app shell isolates its layers can't lift it over them, and always behind every
+//! live toast, so the toasts closing up over its space pass over it as it drifts away.
 
 const LEAVE: &str = include_str!("../assets/toast-leave.js");
 
@@ -22,10 +21,9 @@ fn the_copy_sits_beside_the_live_toasts_not_on_the_page() {
 }
 
 #[test]
-fn the_copy_goes_behind_whenever_a_newer_toast_is_up() {
-    assert!(
-        LEAVE.contains("record.previousSibling"),
-        "read off the list as the toast leaves it, an add in the same batch included: {LEAVE}"
-    );
-    assert!(LEAVE.contains("front ? '10000' : '9998'"), "{LEAVE}");
+fn the_copy_always_goes_behind_the_live_toasts() {
+    let toasts = include_str!("../assets/toast.css");
+    assert!(toasts.contains("z-index: 9999;"), "the live stack's layer");
+    assert!(LEAVE.contains("z-index: 9998;"), "{LEAVE}");
+    assert!(!LEAVE.contains("10000"), "never in front: {LEAVE}");
 }

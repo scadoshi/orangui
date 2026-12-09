@@ -25,6 +25,7 @@
 //! base in [`SITE_CSS`]. [`HeatGrid`] draws a year of days for any surface
 //! that shows one, and [`HeatReadout`] names its totals and a picked day.
 //! [`Heatmap`] puts them together into the one scroller every host shows.
+//! [`LinkButton`] and the [`icons`]' `ExternalArrow` mark a link that leaves, on any surface.
 //!
 //! The theme model ([`ThemeConfig`], [`ALLOWED_THEMES`], [`RETIRED_THEMES`], [`THEME_GROUPS`], [`COLORBLIND_THEMES`],
 //! [`display_theme_name`]) lives here beside the palettes it names. A host that
@@ -74,6 +75,7 @@ pub mod icons;
 mod ink;
 mod js_str;
 mod lifecycle;
+mod link_button;
 #[cfg(feature = "links")]
 mod links;
 mod nav_bar;
@@ -90,6 +92,7 @@ mod password_input;
 mod release_card;
 mod sheet_focus;
 mod shortcuts_sheet;
+mod skeleton;
 mod splash;
 mod stats_strip;
 mod text_input;
@@ -105,7 +108,7 @@ mod toast_stack;
 pub use action_bar::ActionBar;
 pub use action_dock::{ActionDock, DockAction, DockFilter, DockPlace};
 pub use alert_dialog::{
-    ActionButton, AlertDialog, DialogAction, DialogHost, DialogHostView, DialogSpec,
+    ActionButton, AlertDialog, DialogAction, DialogForm, DialogHost, DialogHostView, DialogSpec,
     use_dialog_host, use_hosted_dialog,
 };
 pub use banner::{Banner, BannerStatus};
@@ -147,6 +150,7 @@ pub use ink::ink_color;
 pub use lifecycle::{
     AppLifecycle, AppPhase, use_app_lifecycle, use_app_lifecycle_root, use_on_resume,
 };
+pub use link_button::LinkButton;
 #[cfg(feature = "links")]
 pub use links::{OpenUrlError, open_url, use_in_app_links};
 pub use nav_bar::{BRAND_RESET_JS, NavBar, NavCtaIcon, NavPanelOpen};
@@ -166,7 +170,7 @@ pub use orangui_core::theme::{
 };
 #[doc(inline)]
 pub use orangui_core::toast::{
-    CARRY_MARK as TOAST_CARRY_MARK, LONG as TOAST_LONG, NORMAL as TOAST_NORMAL,
+    CARRY_MARK as TOAST_CARRY_MARK, LIFE as TOAST_LIFE, LONG as TOAST_LONG, NORMAL as TOAST_NORMAL,
     QUICK as TOAST_QUICK, carry_title,
 };
 pub use os_back::{fill_window, use_os_back};
@@ -189,6 +193,7 @@ pub use sheet_focus::{OpenFocus, use_sheet_entry, use_sheet_focus};
 pub use shortcuts_sheet::{
     GOT_IT, PageShortcuts, SHORTCUTS_TITLE, ShortcutGroup, ShortcutRow, ShortcutsSheet,
 };
+pub use skeleton::{GhostText, Skeleton, SkeletonBar};
 pub use splash::{SPLASH_JS, Splash, SplashGate};
 pub use stats_strip::StatsStrip;
 pub use text_input::{FieldLabel, TextInput};

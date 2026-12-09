@@ -1,51 +1,38 @@
 // A toast leaving drifts up a little from where it sat and fades out, like a puff of smoke, by
 // transform and opacity alone; under reduced motion it only fades. The toast library takes a
 // toast's element out of the page outright, with no closing state, so this keeps each shown
-// toast's last box and, as one goes, fades a copy of it from there. A timed toast that already
-// faded by its own keyframes is let go without one.
+// toast's last box and, as one goes, fades a copy of it from there.
 //
-// The copy keeps the leaving toast's place in the stack's order for its whole leave: it sits
-// beside the live toasts' container, in the same stacking context, so an app shell that isolates
-// its layers can't lift it over them. It goes behind every live toast when a newer one is still
-// up, read off the list as the toast leaves it, and in front when none is.
+// The copy sits beside the live toasts' container, in the same stacking context, and always
+// behind every live toast: the toasts left close up over the space at once, so a copy drifting
+// up from the bottom passes under them, never over.
 (() => {
     if (window.__oranguiToastLeave) return;
     window.__oranguiToastLeave = true;
     const seen = new Map();
     let frame = 0;
-    // Each shown toast's box and whether it has already faded out, every frame while any is up:
-    // only the box it last had is left to fade from once the library removes it.
+    // Each shown toast's box, every frame while any is up: only the box it last had is left to
+    // fade from once the library removes it.
     const measure = () => {
         const items = [...document.querySelectorAll('.toast-container:not(.toast-ghost) li')];
         items.forEach((li) => {
             const toast = li.querySelector('[role="alertdialog"]');
             if (!toast) return;
-            const box = toast.getBoundingClientRect();
-            const style = getComputedStyle(toast);
-            const gone = style.animationName.startsWith('toast-life') && Number(style.opacity) <= 0.02;
-            seen.set(li, { box, gone });
+            seen.set(li, toast.getBoundingClientRect());
         });
         frame = items.length ? requestAnimationFrame(measure) : 0;
     };
     const watch = () => {
         if (!frame) frame = requestAnimationFrame(measure);
     };
-    // Whether a toast still showing sat before the one that left: the list runs newest first.
-    const newer = (record) => {
-        for (let node = record.previousSibling; node; node = node.previousSibling) {
-            if (node.nodeType === 1 && node.tagName === 'LI' && node.isConnected) return true;
-        }
-        return false;
-    };
-    const fade = (li, container, front) => {
-        const last = seen.get(li);
+    const fade = (li, container) => {
+        const box = seen.get(li);
         seen.delete(li);
-        if (!last || last.gone || !container || !container.parentNode) return;
-        const { box } = last;
+        if (!box || !container || !container.parentNode) return;
         const holder = document.createElement('div');
         holder.className = 'toast-container toast-ghost';
         holder.setAttribute('aria-hidden', 'true');
-        holder.style.cssText = `left: 0px; top: 0px; bottom: auto; max-width: none; pointer-events: none; z-index: ${front ? '10000' : '9998'};`;
+        holder.style.cssText = `left: 0px; top: 0px; bottom: auto; max-width: none; pointer-events: none; z-index: 9998;`;
         const list = document.createElement('ol');
         const copy = li.cloneNode(true);
         list.appendChild(copy);
@@ -79,7 +66,7 @@
                 if (!seen.has(node)) return;
                 const at = record.target.nodeType === 1 ? record.target : null;
                 const container = at ? at.closest('.toast-container:not(.toast-ghost)') : null;
-                fade(node, container, !newer(record));
+                fade(node, container);
             });
             if (record.addedNodes.length) watch();
         }

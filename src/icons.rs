@@ -76,6 +76,9 @@ pub const INFO: &str = "M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 11v5M12 8v0.01";
 /// Two chain links.
 pub const LINK: &str = "M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1";
 
+/// The external-link arrow: a shaft rising to the right under its head.
+pub const ARROW_UP_RIGHT: &str = "M7 17L17 7M8 7h9v9";
+
 /// The edit icon: a pencil, the same drawing as [`EditIcon`], for an [`IconButton`](crate::IconButton)
 /// that changes a setting.
 pub const PENCIL: &str = "M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4zM13.5 6.5l4 4";
@@ -90,6 +93,23 @@ pub fn DockIcon(path: &'static str) -> Element {
             xmlns: "http://www.w3.org/2000/svg",
             "aria-hidden": "true",
             path { d: path }
+        }
+    }
+}
+
+/// The arrow after a link that leaves the site or app, in the link's own color and sized to its
+/// text: a heavy stroke with round caps and joins, so it matches the logo icons' weight and the
+/// squircle corners where a thin `↗` glyph would look frail. Hidden from screen readers; the link's
+/// words name it.
+#[component]
+pub fn ExternalArrow() -> Element {
+    rsx! {
+        svg {
+            class: "external-arrow",
+            view_box: "0 0 24 24",
+            xmlns: "http://www.w3.org/2000/svg",
+            "aria-hidden": "true",
+            path { d: ARROW_UP_RIGHT }
         }
     }
 }

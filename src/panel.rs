@@ -1,18 +1,16 @@
 //! Shared content panel.
 //!
 //! The canonical card/dialog shape: an optional header (eyebrow + title +
-//! status pill), a rule, the body, and an optional actions row under a second
-//! rule: `header <hr> body <hr> actions`. Used for content cards on the site,
-//! in the app, and on the portfolio so they all read as one system. `eyebrow`,
-//! `title`, `status`, `title_bar` and `actions` are all optional; a rule is
-//! only drawn where the adjacent section exists. Styling is in
-//! `assets/components.css`.
+//! status pill), the body, and an optional actions row, set apart by space
+//! alone. Used for content cards on the site, in the app, and on the portfolio
+//! so they all read as one system. `eyebrow`, `title`, `status`, `title_bar`
+//! and `actions` are all optional. Styling is in `assets/components.css`.
 
 use dioxus::prelude::*;
 
 use crate::banner::BannerStatus;
 
-/// A content panel: `header <hr> body <hr> actions`.
+/// A content panel: a header, the body and an actions row.
 ///
 /// The body is `children`; the footer button row is the `actions` slot (each
 /// consumer supplies its own links/buttons, since internal routing is app-specific).
@@ -50,7 +48,7 @@ pub fn Panel(
     /// Overrides the status pill's default label.
     #[props(default)]
     status_label: Option<String>,
-    /// A title bar the host builds, drawn in the head over its rule in place
+    /// A title bar the host builds, drawn in the head in place
     /// of the eyebrow row and the title, which it overrides. For a head that
     /// carries a control beside its heading, such as a "?" button.
     #[props(default)]
@@ -82,7 +80,6 @@ pub fn Panel(
         div { class: card_class, "data-reveal": "true",
             if let Some(bar) = title_bar {
                 div { class: "panel-head", {bar} }
-                hr { class: "panel-rule" }
             } else if has_header {
                 div { class: "panel-head",
                     if eyebrow.is_some() || status.is_some() {
@@ -107,11 +104,9 @@ pub fn Panel(
                         PanelTitle { title, title_h1, title_trailing }
                     }
                 }
-                hr { class: "panel-rule" }
             }
             div { class: "panel-body", {children} }
             if let Some(actions) = actions {
-                hr { class: "panel-rule" }
                 div { class: "panel-actions", {actions} }
             }
         }

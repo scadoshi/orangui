@@ -1,6 +1,5 @@
-// The collapsed stack takes the newest toast's width, so a toast arriving or leaving changes
-// every toast's width at once, and tapping the stack open lets each one hug its own message.
-// This eases each toast from the width it had to the one it now takes instead of jumping there.
+// A toast hugs its message, so a keyed toast's new text changes its width. This eases each toast
+// from the width it had to the one it now takes instead of jumping there.
 // Widths are layout widths (offsetWidth), so the arrival's scale never reads as a change.
 (() => {
     if (window.__oranguiToastWidth) return;
@@ -68,20 +67,13 @@
         for (const record of records) {
             const at = record.target.nodeType === 1 ? record.target : null;
             if (!at || at.closest('.toast-ghost')) continue;
-            if (record.type === 'attributes') {
-                if (at.classList.contains('toast-container')) changed = true;
-            } else if (at.closest('.toast-container')) {
+            if (at.closest('.toast-container')) {
                 const lis = [...record.addedNodes, ...record.removedNodes];
                 if (lis.some((n) => n.nodeType === 1 && n.tagName === 'LI')) changed = true;
             }
             if (record.addedNodes.length) watch();
         }
         if (changed) ease();
-    }).observe(document.body, {
-        childList: true,
-        subtree: true,
-        attributes: true,
-        attributeFilter: ['class'],
-    });
+    }).observe(document.body, { childList: true, subtree: true });
     watch();
 })();
