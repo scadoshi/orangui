@@ -36,8 +36,8 @@ struct Arm {
 }
 
 /// How long the sheet takes to slide away, matching the `.bottom-sheet`
-/// transform transition in components.css.
-const SLIDE_MS: u32 = 300;
+/// transform transition in components.css (house rules, Motion: close ~180ms).
+const SLIDE_MS: u32 = 180;
 
 /// A sheet's pull by its header, shared by [`BottomSheet`] and any other sheet that slides up
 /// from the bottom: [`start`](Self::start) on the header's pointer down (or
@@ -401,7 +401,12 @@ pub fn BottomSheet(
     let wide = crate::page_keys::use_media(KIT_WIDE_QUERY);
     let pull = sheet_pull(form, wide());
     let drag = use_sheet_drag_toward(open.into(), dismiss, pull.unwrap_or_default());
-    let pulls = if pull.is_some() { " sheet-pulls" } else { "" };
+    let pulls = match pull {
+        Some(Pull::Down) => " sheet-pulls",
+        Some(Pull::Right | Pull::Left) => " sheet-pulls sheet-pulls-side",
+        None => "",
+    };
+    let sideways = matches!(pull, Some(Pull::Right | Pull::Left));
 
     // The sheet's layer holds through its slide away, so it leaves from where
     // it was rather than under what it covered.
@@ -506,7 +511,15 @@ pub fn BottomSheet(
                     }
                 }
             }
-            div { class: "sheet-content",
+            // A drawer pulls from anywhere on its body too, once the pointer moves along the
+            // pull more than across it; a move across leaves the body to scroll.
+            div {
+                class: "sheet-content",
+                onpointerdown: move |evt| {
+                    if sideways {
+                        drag.arm(&evt);
+                    }
+                },
                 div { class: "flex-col", style: "gap: 0.5rem;", {children} }
             }
             if let Some(f) = footer {
@@ -550,9 +563,10 @@ pub enum SheetWide {
     Sheet,
     /// A centered modal, for a short form or list.
     Modal,
-    /// A drawer: an inset panel along the right edge under the bar, for a
-    /// sheet that edits what stays in view beside it. `--sheet-drawer-top` on
-    /// the root sets where it starts.
+    /// A drawer: an inset panel along the right edge, under the bar on a wide
+    /// window, for a sheet that edits what stays in view beside it, pulled
+    /// right to close at every width (house rules, No bottom sheets).
+    /// `--sheet-drawer-top` on the root sets where it starts on a wide window.
     Drawer,
     /// A drawer at every width, the phone's too: an inset panel floating along the right edge,
     /// pulled right to close, for the app's menu ([`MenuDrawer`](crate::MenuDrawer)).
@@ -581,15 +595,13 @@ pub struct SheetForm(pub SheetWide);
 pub const KIT_WIDE_QUERY: &str = "(min-width: 60rem)";
 
 /// The way a sheet in `form` pulls to close, `wide` the kit's wide window ([`KIT_WIDE_QUERY`]):
-/// below it every sheet is a bottom sheet pulled down; on it a bottom sheet still pulls down, a
-/// drawer toward its edge (the right), and a centered modal doesn't pull. A side drawer pulls
-/// right at every width.
+/// a drawer and a side drawer pull right at every width; a bottom sheet pulls down; a modal is
+/// a bottom sheet pulled down below the wide window and holds still, centered, on it.
 #[must_use]
 pub fn sheet_pull(form: SheetWide, wide: bool) -> Option<Pull> {
     match (form, wide) {
-        (SheetWide::Side, _) | (SheetWide::Drawer, true) => Some(Pull::Right),
-        (SheetWide::Sheet | SheetWide::Drawer | SheetWide::Modal, false)
-        | (SheetWide::Sheet, true) => Some(Pull::Down),
+        (SheetWide::Side | SheetWide::Drawer, _) => Some(Pull::Right),
+        (SheetWide::Sheet, _) | (SheetWide::Modal, false) => Some(Pull::Down),
         (SheetWide::Modal, true) => None,
     }
 }
@@ -683,27 +695,18 @@ mod tests {
     }
 
     #[test]
-    fn a_sheet_pulls_down_on_a_phone_and_by_its_form_on_a_wide_window() {
-        for form in [SheetWide::Sheet, SheetWide::Modal, SheetWide::Drawer] {
-            assert_eq!(
-                sheet_pull(form, false),
-                Some(Pull::Down),
-                "{form:?} below the wide window"
-            );
-        }
-        assert_eq!(sheet_pull(SheetWide::Sheet, true), Some(Pull::Down));
+    fn a_drawer_pulls_right_at_every_width_and_a_sheet_down() {
         for wide in [false, true] {
-            assert_eq!(
-                sheet_pull(SheetWide::Side, wide),
-                Some(Pull::Right),
-                "a side drawer pulls right at every width"
-            );
+            for form in [SheetWide::Side, SheetWide::Drawer] {
+                assert_eq!(
+                    sheet_pull(form, wide),
+                    Some(Pull::Right),
+                    "{form:?} pulls right, wide {wide}"
+                );
+            }
+            assert_eq!(sheet_pull(SheetWide::Sheet, wide), Some(Pull::Down));
         }
-        assert_eq!(
-            sheet_pull(SheetWide::Drawer, true),
-            Some(Pull::Right),
-            "a drawer toward its edge"
-        );
+        assert_eq!(sheet_pull(SheetWide::Modal, false), Some(Pull::Down));
         assert_eq!(
             sheet_pull(SheetWide::Modal, true),
             None,

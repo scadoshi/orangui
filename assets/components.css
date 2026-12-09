@@ -1494,10 +1494,12 @@ a.nav-dropdown-item.active:visited {
     inset: 0;
     background: transparent;
     pointer-events: none;
+    /* The dim rides along with its sheet: out in 180ms, in over 240ms on the
+       chip curve (house rules, Motion). */
     transition:
-        background 0.3s ease,
-        backdrop-filter 0.3s ease,
-        -webkit-backdrop-filter 0.3s ease;
+        background 180ms ease-in,
+        backdrop-filter 180ms ease-in,
+        -webkit-backdrop-filter 180ms ease-in;
     z-index: var(--overlay-z, 200);
 }
 
@@ -1508,6 +1510,10 @@ a.nav-dropdown-item.active:visited {
     -webkit-backdrop-filter: blur(6px);
     backdrop-filter: blur(6px);
     pointer-events: auto;
+    transition:
+        background 240ms cubic-bezier(0.2, 0.8, 0.3, 1),
+        backdrop-filter 240ms cubic-bezier(0.2, 0.8, 0.3, 1),
+        -webkit-backdrop-filter 240ms cubic-bezier(0.2, 0.8, 0.3, 1);
 }
 
 /* A sheet that previews its change live (SheetDim::Phone) leaves the page
@@ -1532,7 +1538,9 @@ a.nav-dropdown-item.active:visited {
     box-shadow: var(--shadow-md);
     transform: translateY(100%);
     visibility: hidden;
-    transition: transform 0.3s ease, visibility 0s linear 0.3s;
+    /* Away in 180ms; in over 240ms on the chip curve (.show). SLIDE_MS in
+       bottom_sheet.rs keeps the close's length. */
+    transition: transform 180ms ease-in, visibility 0s linear 180ms;
     display: flex;
     flex-direction: column;
     z-index: calc(var(--overlay-z, 200) + 1);
@@ -1659,7 +1667,13 @@ html:has(.bottom-sheet.show) body,
 .bottom-sheet.show {
     transform: translateY(0);
     visibility: visible;
-    transition: transform 0.3s ease;
+    transition: transform 240ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+/* A drawer pulled sideways from anywhere on its body leaves vertical moves
+   to the browser's scroll and gives the sideways ones to the pull. */
+.bottom-sheet.sheet-pulls-side > .sheet-content {
+    touch-action: pan-y;
 }
 
 /* The first render, before the slide is allowed to animate. */
@@ -1960,6 +1974,38 @@ html:has(.bottom-sheet.show) body,
         position: absolute;
         right: 1rem;
         bottom: 1rem;
+    }
+}
+
+/* Below the wide window a drawer is still a drawer (house rules, No bottom
+   sheets): inset along the right edge, a sliver of page beside it, sliding
+   in from the right, as the side drawer does. */
+@media (max-width: 59.99rem) {
+    .sheet-form-drawer > .bottom-sheet {
+        top: calc(env(safe-area-inset-top, 0px) + var(--space-3));
+        bottom: calc(env(safe-area-inset-bottom, 0px) + var(--space-4) + var(--sheet-drawer-floor, 0px));
+        left: auto;
+        right: calc(env(safe-area-inset-right, 0px) + var(--space-4));
+        width: min(25rem, calc(100vw - 2 * var(--space-4) - var(--space-3)));
+        max-height: none;
+        border-radius: var(--panel-radius);
+        border: 1px solid var(--border-primary);
+        box-shadow: var(--shadow-md);
+        transform: translateX(calc(100% + var(--space-4)));
+    }
+
+    .sheet-form-drawer > .bottom-sheet.show {
+        transform: none;
+    }
+
+    .sheet-form-drawer > .bottom-sheet.drawer-left {
+        left: calc(env(safe-area-inset-left, 0px) + var(--space-4));
+        right: auto;
+        transform: translateX(calc(-100% - var(--space-4)));
+    }
+
+    .sheet-form-drawer > .bottom-sheet.drawer-left.show {
+        transform: none;
     }
 }
 
