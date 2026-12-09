@@ -318,3 +318,38 @@ fn a_label_sits_left_in_the_text_color_in_normal_case() {
         "flex-start"
     );
 }
+
+#[test]
+fn a_tinted_key_s_text_reads_on_its_tint_on_every_surface_in_every_theme() {
+    let mut failures = Vec::new();
+    for tone in ["success", "warning", "error"] {
+        let fill = value(
+            rule(COMPONENTS, &format!(".hint-key-{tone}"), "--fill"),
+            "--fill",
+        );
+        let head = format!("color-mix(in srgb, var(--color-{tone}) ");
+        let tail = fill
+            .strip_prefix(&head)
+            .unwrap_or_else(|| panic!("{tone}: {fill}"));
+        assert!(
+            tail.ends_with("%, transparent)"),
+            "over the surface: {fill}"
+        );
+        let step = share(&tail[..=tail.find('%').unwrap()]);
+        for block in &blocks_with_root() {
+            let text = block.color("text-primary");
+            for surface in [Surface::Page, Surface::Raised] {
+                let tint = mix(
+                    block.color(&format!("color-{tone}")),
+                    surface.color(block),
+                    step,
+                );
+                let reads = contrast(text, tint);
+                if reads < TARGET {
+                    failures.push(format!("{} {tone} {surface:?}: {reads:.2}", block.name));
+                }
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}

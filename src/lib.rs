@@ -146,8 +146,8 @@ pub use heat_grid::{
 pub use heat_readout::{HEAT_PICK_MS, HeatPick, HeatReadout, use_heat_pick};
 pub use heatmap::{HEAT_LEFT, HEAT_TOP, HEATMAP_PARTS, HeatGhost, Heatmap};
 pub use hint::{
-    HintBullet, HintBullets, HintChip, HintDialog, HintKey, HintLine, InfoButton, ScreenHint,
-    use_screen_hint, use_screen_hint_slot,
+    HintBullet, HintBullets, HintChip, HintDialog, HintKey, HintLine, InfoButton, KeyLook, KeyTone,
+    ScreenHint, use_screen_hint, use_screen_hint_slot,
 };
 pub use icon_button::IconButton;
 pub use icon_text::{IconText, names_an_icon, spoken};
