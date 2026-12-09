@@ -67,20 +67,13 @@
         for (const record of records) {
             const at = record.target.nodeType === 1 ? record.target : null;
             if (!at || at.closest('.toast-ghost')) continue;
-            if (record.type === 'attributes') {
-                if (at.classList.contains('toast-container')) changed = true;
-            } else if (at.closest('.toast-container')) {
+            if (at.closest('.toast-container')) {
                 const lis = [...record.addedNodes, ...record.removedNodes];
                 if (lis.some((n) => n.nodeType === 1 && n.tagName === 'LI')) changed = true;
             }
             if (record.addedNodes.length) watch();
         }
         if (changed) ease();
-    }).observe(document.body, {
-        childList: true,
-        subtree: true,
-        attributes: true,
-        attributeFilter: ['class'],
-    });
+    }).observe(document.body, { childList: true, subtree: true });
     watch();
 })();

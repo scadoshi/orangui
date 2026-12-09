@@ -16,7 +16,7 @@ const TOAST: &str = include_str!("../assets/toast.css");
 const COMPONENTS: &str = include_str!("../assets/components.css");
 const TOAST_STACK: &str = include_str!("../src/toast_stack.rs");
 
-/// What a toast's entrance starts from and its timed exit ends on: its own height, the corner
+/// What a toast's entrance starts from: its own height, the corner
 /// gap and the keyboard below its spot, and its shadow's reach, so it is wholly below the edge.
 const BELOW_THE_EDGE: &str =
     "0 calc(100% + var(--corner-gap) + var(--keyboard-inset, 0px) + var(--space-4))";
@@ -196,25 +196,6 @@ fn toasts_stack_in_a_column_none_over_another() {
     assert_eq!(
         value(rule(TOAST, ".toast-container"), "max-width"),
         Some("min(28rem, calc(100vw - 2 * var(--corner-gap)))")
-    );
-}
-
-#[test]
-fn a_toast_s_life_pauses_while_the_pointer_rests_on_it() {
-    let clock = rule(TOAST, ".toast-clock");
-    assert_eq!(
-        value(clock, "animation"),
-        Some("toast-clock var(--toast-life) linear forwards")
-    );
-    assert!(TOAST.contains(
-        ".toast-container li:hover .toast-clock {\n        animation-play-state: paused;"
-    ));
-    assert!(TOAST.contains(
-        ".toast-container li:focus-within .toast-clock {\n    animation-play-state: paused;"
-    ));
-    assert!(
-        TOAST_STACK.contains("onanimationend: move |_| close(on_close)"),
-        "the clock's end closes the toast"
     );
 }
 

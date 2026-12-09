@@ -2,8 +2,8 @@
 //! `assets/toast.css` ([`TOAST_CSS`](crate::TOAST_CSS)).
 //!
 //! Toasts stack in a column in the bottom-left corner, the newest at the bottom, each one whole
-//! and none over another. A toast stamps as it lands, stays its life with the clock paused while
-//! the pointer rests on it, and one pushed under a key already showing ([`LiveToasts`]) changes in
+//! and none over another. A toast stamps as it lands, stays its life with its clock held while
+//! the pointer rests on it or the keyboard is in it, and one pushed under a key already showing ([`LiveToasts`]) changes in
 //! place.
 //!
 //! A host that tells the stack which screen is up (`ToastStack`'s `screen`) has each toast leave,
@@ -30,7 +30,7 @@ use dioxus_primitives::toast::{
 use orangui_core::live_toast::{LiveText, live_key, live_title};
 use orangui_core::toast::carried;
 
-use crate::TOAST_LIFE;
+use crate::{TOAST_LIFE, entrance};
 
 /// The toast provider with the column stack. Wrap the router in it; every `use_toast` below
 /// reaches it.
@@ -87,26 +87,80 @@ fn StackToast(props: ToastProps) -> Element {
     rsx! { StackItem { toast: props, updated: false } }
 }
 
-/// A toast as the stack draws it, with its clock beside it in place of the library's timer, so
-/// the life pauses while the pointer rests on it. `updated` marks a keyed toast's update, which
-/// holds its place rather than landing again (toast.css).
+/// How often a toast's clock counts down, in milliseconds.
+const TICK_MS: u32 = 100;
+
+/// A toast's remaining life, counted down only while nothing holds it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Clock {
+    left: Duration,
+}
+
+impl Clock {
+    /// Counts `step` off the life unless `held`; true once the life has run out.
+    fn tick(&mut self, step: Duration, held: bool) -> bool {
+        if !held {
+            self.left = self.left.saturating_sub(step);
+        }
+        self.left.is_zero()
+    }
+}
+
+/// What holds a toast's clock: a mouse resting on the toast, or keyboard focus inside it. A tap
+/// or a click holds nothing, so a toast clicked once still leaves.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct Hold {
+    pointer: bool,
+    keys: bool,
+}
+
+impl Hold {
+    const fn any(self) -> bool {
+        self.pointer || self.keys
+    }
+}
+
+/// A toast as the stack draws it, timed by its own [`Clock`] in place of the library's timer, so
+/// its life holds while the pointer rests on it or the keyboard is in it, with no stylesheet
+/// needed. `updated` marks a keyed toast's update, which holds its place rather than landing
+/// again (toast.css).
 #[component]
 fn StackItem(toast: ToastProps, updated: bool) -> Element {
     let mut toast = toast;
     let life = toast.duration.take();
     let on_close = toast.on_close;
+    let mut hold = use_signal(Hold::default);
+    use_hook(move || {
+        let Some(life) = life else {
+            return;
+        };
+        spawn(async move {
+            let step = Duration::from_millis(u64::from(TICK_MS));
+            let mut clock = Clock { left: life };
+            loop {
+                entrance::sleep_ms(TICK_MS).await;
+                if clock.tick(step, hold.peek().any()) {
+                    close(on_close);
+                    break;
+                }
+            }
+        });
+    });
     rsx! {
         div {
             class: "toast-item",
             "data-live-update": updated.then_some("true"),
-            {Toast(toast)}
-            if let Some(life) = life {
-                span {
-                    class: "toast-clock",
-                    style: "--toast-life: {life.as_millis()}ms",
-                    onanimationend: move |_| close(on_close),
+            onpointerenter: move |e| {
+                if e.pointer_type() == "mouse" {
+                    hold.write().pointer = true;
                 }
-            }
+            },
+            onpointerleave: move |_| hold.write().pointer = false,
+            // Tab lands focus in the toast before its key comes up, so a key
+            // released inside is keyboard focus; a click raises none.
+            onkeyup: move |_| hold.write().keys = true,
+            onfocusout: move |_| hold.write().keys = false,
+            {Toast(toast)}
             ToastIcons {}
         }
     }
@@ -327,17 +381,59 @@ mod tests {
     }
 
     mod clock {
+        use std::time::Duration;
+
         use dioxus::dioxus_core::NoOpMutations;
         use dioxus_primitives::toast::use_toast;
 
         use super::super::*;
 
-        /// Pushes one timed toast and one permanent one.
+        #[test]
+        fn a_clock_runs_out_after_its_life_and_holds_while_held() {
+            let step = Duration::from_millis(100);
+            let mut clock = Clock {
+                left: Duration::from_millis(250),
+            };
+            assert!(!clock.tick(step, false), "150ms left");
+            assert!(!clock.tick(step, true), "held");
+            assert!(!clock.tick(step, true), "still held");
+            assert_eq!(
+                clock.left,
+                Duration::from_millis(150),
+                "nothing counted while held"
+            );
+            assert!(!clock.tick(step, false), "50ms left");
+            assert!(clock.tick(step, false), "run out, never below zero");
+        }
+
+        #[test]
+        fn a_click_holds_nothing_and_a_mouse_or_the_keyboard_does() {
+            assert!(!Hold::default().any());
+            assert!(
+                Hold {
+                    pointer: true,
+                    keys: false
+                }
+                .any()
+            );
+            assert!(
+                Hold {
+                    pointer: false,
+                    keys: true
+                }
+                .any()
+            );
+        }
+
+        /// Pushes one short toast and one permanent one.
         #[component]
         fn Pusher() -> Element {
             let toasts = use_toast();
             use_hook(move || {
-                toasts.info("Saved".to_owned(), ToastOptions::default());
+                toasts.info(
+                    "Saved".to_owned(),
+                    ToastOptions::default().duration(Duration::from_millis(300)),
+                );
                 toasts.info("Kept".to_owned(), ToastOptions::default().permanent(true));
             });
             rsx! {}
@@ -350,7 +446,7 @@ mod tests {
         }
 
         #[test]
-        fn a_timed_toast_runs_the_stack_s_clock_and_a_permanent_one_none() {
+        fn a_timed_toast_leaves_on_its_own_with_no_stylesheet_and_a_permanent_one_stays() {
             let tokio = tokio::runtime::Builder::new_current_thread()
                 .enable_time()
                 .build()
@@ -364,15 +460,19 @@ mod tests {
             }
             let html = dioxus_ssr::render(&dom);
             assert!(html.contains("Saved") && html.contains("Kept"), "{html}");
-            assert_eq!(
-                html.matches("toast-clock").count(),
-                1,
-                "only the timed toast has a clock: {html}"
-            );
-            assert!(
-                html.contains(&format!("--toast-life: {}ms", TOAST_LIFE.as_millis())),
-                "the default life: {html}"
-            );
+            for _ in 0..40 {
+                tokio.block_on(async {
+                    let _ =
+                        tokio::time::timeout(Duration::from_millis(50), dom.wait_for_work()).await;
+                });
+                dom.render_immediate(&mut NoOpMutations);
+                if !dioxus_ssr::render(&dom).contains("Saved") {
+                    break;
+                }
+            }
+            let html = dioxus_ssr::render(&dom);
+            assert!(!html.contains("Saved"), "the timed toast left: {html}");
+            assert!(html.contains("Kept"), "the permanent toast stayed: {html}");
         }
     }
 
