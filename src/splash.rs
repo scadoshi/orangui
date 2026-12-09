@@ -1,7 +1,8 @@
 //! The opening: a short overlay over the first screen while it mounts and
-//! styles underneath. The backdrop rains in, the host's mark resolves over
-//! it and then leaves the way it came, and the whole thing fades out and
-//! unmounts. Styled by `assets/app.css`.
+//! styles underneath. It is flat on the page color: the host's mark resolves
+//! in the middle and then leaves the way it came, and the whole thing fades
+//! out and unmounts. Laid out by `assets/app.css`, filled by
+//! `assets/components.css`.
 //!
 //! The host hands in its mark, already dressed the way its home screen draws
 //! it, so the two match:
@@ -26,7 +27,6 @@ use orangui_core::decode;
 use orangui_core::splash::{FADE_MS, LEAVE_AT_MS, MARK_AT_MS, OUT_AT_MS, paced};
 
 use crate::entrance;
-use crate::grid_cells::GridCells;
 
 /// Whether the opening is over. A host provides one at its root, closed; the
 /// [`Splash`] opens it as it starts to fade, and the entrances ([`crate::CountUp`],
@@ -54,7 +54,7 @@ pub(crate) struct SplashLeave(pub(crate) Signal<bool>, pub(crate) u32, pub(crate
 /// it guards itself.
 pub const SPLASH_JS: &str = include_str!("../assets/splash.js");
 
-/// The overlay. `children` is the mark; it mounts once the field is landing.
+/// The overlay. `children` is the mark; it mounts at the timeline's mark beat.
 /// `pace` runs the timeline, the mark's passes included, at that percent of
 /// its full length; the fade itself keeps its length. `prerendered` hands the
 /// timeline to the page's script, as the module doc says.
@@ -113,7 +113,6 @@ pub fn Splash(
                 "data-out-at": "{paced(OUT_AT_MS, pace)}",
                 "data-fade": "{FADE_MS}",
                 "data-tick": "{decode::TICK_MS}",
-                GridCells {}
                 div { class: "splash-mark", {children} }
             }
         };
@@ -122,7 +121,6 @@ pub fn Splash(
         div {
             class: if out() { "splash splash-out" } else { "splash" },
             aria_hidden: "true",
-            GridCells {}
             if mark() {
                 div { class: "splash-mark", {children} }
             }
@@ -150,6 +148,31 @@ mod tests {
             assert!(SPLASH_JS.contains(&format!("at('{key}')")), "{key}");
         }
         assert!(SPLASH_JS.contains(".splash[data-prerendered]"));
+    }
+
+    #[test]
+    fn the_overlay_is_flat_on_the_page_color_with_no_cells() {
+        for prerendered in [false, true] {
+            let mut dom = VirtualDom::new_with_props(
+                |props: SplashProps| rsx! { Splash { ..props } },
+                SplashProps {
+                    children: rsx! { pre { class: "logo", "MARK" } },
+                    pace: 100,
+                    prerendered,
+                },
+            );
+            dom.rebuild_in_place();
+            let html = dioxus_ssr::render(&dom);
+            assert!(html.contains(r#"class="splash""#), "{html}");
+            assert!(
+                !html.contains("grid-cells"),
+                "prerendered {prerendered}: {html}"
+            );
+        }
+        assert!(
+            crate::COMPONENTS_CSS
+                .contains(":where(.splash) {\n    background-color: var(--bg-primary);\n}")
+        );
     }
 
     #[test]

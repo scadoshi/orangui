@@ -3476,6 +3476,13 @@ html[data-wipe="left"]::view-transition-new(root) {
     vertical-align: -0.3em;
 }
 
+/* ---- Splash fill (orangui::Splash) ----
+   The opening overlay is flat on the page color. Here rather than in
+   app.css, so the sites that lay the overlay out themselves get it too. */
+:where(.splash) {
+    background-color: var(--bg-primary);
+}
+
 /* ---- Grid cells (orangui::GridCells) ----
    The backdrop as shaded squares on a fixed layer under everything. The
    layer paints the sink and sets the ink; grid-cells.js draws the field on
