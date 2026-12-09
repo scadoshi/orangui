@@ -2673,6 +2673,7 @@ html:has(.bottom-sheet.show) body,
 }
 
 /* The caret's chevron: the back caret's drawing at its weight, round caps and joins, turned to point right while shut and down while open. */
+.fold-caret,
 .collapse-caret-glyph {
     display: block;
     flex: none;
@@ -2687,6 +2688,7 @@ html:has(.bottom-sheet.show) body,
     transition: transform 0.2s ease;
 }
 
+[aria-expanded="true"] > .fold-caret,
 .collapse-caret[aria-expanded="true"] .collapse-caret-glyph {
     transform: rotate(270deg);
 }
@@ -2708,8 +2710,113 @@ html:has(.bottom-sheet.show) body,
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .fold-caret,
     .collapse-caret-glyph,
     .collapse-body {
+        transition: none;
+    }
+}
+
+/* ---- GroupHeading (orangui::GroupHeading, FoldCaret) ----
+   A fold group's head: the heading, sized to its toggle (caret, title,
+   muted count) on the page color with no fill, then the accessory's blocks
+   8px apart. The blocks wrap under the heading in a narrow column. */
+
+/* Soft: the caret's ink. */
+:where(.fold-caret) {
+    color: var(--ink-text-muted, var(--text-muted));
+}
+
+.group-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: var(--space-2);
+}
+
+/* Soft: the heading's size, weight and ink. */
+:where(.group-heading) {
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--text-primary);
+}
+
+:where(h3.group-heading) {
+    font-size: 1rem;
+}
+
+.group-heading {
+    display: flex;
+    flex: 0 1 auto;
+    min-width: 0;
+    margin: 0;
+}
+
+.group-toggle {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--chip-radius);
+    background: none;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.15s ease;
+}
+
+.group-toggle:focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
+}
+
+:where(.group-count) {
+    color: var(--ink-text-muted, var(--text-muted));
+    font-size: 0.75rem;
+    font-weight: 400;
+}
+
+.group-accessory {
+    display: flex;
+    flex: none;
+    align-items: stretch;
+    gap: var(--space-2);
+}
+
+@media (hover: hover) {
+    .group-toggle:hover {
+        background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
+    }
+}
+
+/* ---- List row (.list-row) ----
+   A filled row in a list, the text at 6% over the page. Under a mouse it
+   takes the accent tint and, where motion is welcome, grows slightly as a
+   transform so its neighbors stay put. A loading ghost (.list-row-ghost or
+   aria-hidden) stays still. */
+.list-row {
+    background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
+    transition:
+        background-color 200ms cubic-bezier(0.2, 0.8, 0.3, 1),
+        transform 200ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+@media (hover: hover) {
+    .list-row:not(.list-row-ghost, [aria-hidden="true"]):hover {
+        background-color: color-mix(in srgb, var(--accent-primary) 8%, var(--bg-primary));
+    }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .list-row:not(.list-row-ghost, [aria-hidden="true"]):hover {
+        transform: scale(1.01);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .group-toggle,
+    .list-row {
         transition: none;
     }
 }

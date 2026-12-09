@@ -69,6 +69,7 @@ mod feed;
 mod font;
 mod gallery;
 mod grid_cells;
+mod group_heading;
 mod heat_axis;
 mod heat_grid;
 mod heat_readout;
@@ -141,6 +142,7 @@ pub use feed::{Feed, FeedChannel, FeedSection};
 pub use font::{FontChoice, FontFaces, WEB_FONT_FILES, font_first_paint_js, use_persisted_font};
 pub use gallery::{GalleryFooter, GalleryFrame};
 pub use grid_cells::{GRID_CELLS_JS, GridCells};
+pub use group_heading::{FoldCaret, GroupHeading, HeadingLevel};
 pub use heat_axis::{HeatScrollParts, HeatWeekdays, open_on_newest_js, use_open_on_newest};
 pub use heat_grid::{
     HEAT_CELL, HEAT_GAP, HEAT_ROWS, HEAT_STEP, HeatCell, HeatGrid, HeatHit, heat_span,

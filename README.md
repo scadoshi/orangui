@@ -53,6 +53,10 @@ Variables tune it from your own sheet:
 
 `MenuDrawer` is an app menu as a raised drawer along the right edge at every width: your rows (`MenuRow`, or a `ul` of links, the one with `aria-current="page"` lit) over a row of `MenuSquare` icons. Mark the current screen's row or square `lit` rather than hiding it: the menu never changes between screens. With `NavBar { fold: NavFold::Drawer }`, the hamburger opens a `MenuDrawer` of the bar's links and trailing item in place of the drop-down panel; above the fold they sit in the bar. The bar tells which from whether its hamburger shows, so a host that folds wider with `NAV_FOLD_CSS` gets the same.
 
+`GroupHeading` is a fold group's head: a heading sized to its content holding the `FoldCaret`, your title (a name or pips) and a muted `count`, with no fill until a mouse is over it. You hold the fold state and pass `open` and `on_toggle`; `level: HeadingLevel::H3` makes it an `h3`, and an `accessory` (a price, a button) follows it as blocks 8px apart. `FoldCaret` on its own is the round chevron, pointing right and turning down inside anything marked `aria-expanded="true"`.
+
+Mark a filled row in a list `.list-row`: the text at 6%, the accent tint under a mouse and a slight grow where motion is welcome. Mark a loading ghost `.list-row-ghost` or `aria-hidden` and it stays still.
+
 In a confirm dialog the one affirmative action takes the accent fill, a destructive one is red and Cancel is gray. Mark any other choice gray with `ActionButton::neutral()`. A click on the dim never closes a confirm; Escape does.
 
 Your own sheet can load before or after them. The rules the kit sticks to, and the tests that check them, are in [context/](context/).
