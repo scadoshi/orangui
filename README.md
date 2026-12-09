@@ -42,7 +42,7 @@ Three markers tune the kit's behavior from your own markup:
 Two variables do the same from your own sheet:
 
 - `--dock-button-size` sizes the dock's buttons (2.4rem by default). Set it on `:root` or an element around both your screens and the `ToastStack`, so the toasts clear the dock by the same size.
-- `--on-accent-primary` and `--on-color-error`, in every theme, are the ink for text on a filled accent or error button. Reuse them for your own filled buttons.
+- `--on-accent-primary`, `--on-color-error`, `--on-color-success` and `--on-color-warning`, in every theme, are the ink for text on a button filled with that tone. Reuse them for your own filled buttons.
 
 In a confirm dialog the one affirmative action takes the accent fill, a destructive one is red and Cancel is gray. Mark any other choice gray with `ActionButton::neutral()`. A click on the dim never closes a confirm; Escape does.
 

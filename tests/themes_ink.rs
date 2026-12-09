@@ -183,10 +183,13 @@ fn the_root_defaults_carry_every_ink() {
     }
 }
 
-/// The filled tones a dialog button takes, each with the ink drawn on it.
-const FILLS: [(&str, &str); 2] = [
+/// The filled tones a button takes (a dialog's confirm and delete, a dock's commit flash), each
+/// with the ink drawn on it.
+const FILLS: [(&str, &str); 4] = [
     ("accent-primary", "on-accent-primary"),
     ("color-error", "on-color-error"),
+    ("color-success", "on-color-success"),
+    ("color-warning", "on-color-warning"),
 ];
 
 /// How far a filled button's hover and press move it toward its ink turned inside out, as
