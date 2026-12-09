@@ -22,6 +22,7 @@ src/
 ├── theme_wipe.rs        # use_theme_wipe, use_theme_follow: a theme change sweeps across the page
 ├── diagram.rs           # DiagramNode, DiagramArrow, DiagramDefs: boxes and arrows in an inline svg
 ├── entrance.rs          # CountUp, Decode, Figure, Replay: the figures that resolve on arrival
+├── feed.rs              # Feed, FeedSection, FeedChannel: the narrow ruled column the sites' text pages share
 ├── chart_tip.rs         # ChartTip: the chip over a chart's point
 ├── heat_grid.rs         # HeatGrid: a year of days, a column per week
 ├── heat_readout.rs      # HeatReadout, use_heat_pick: the tags under a heatmap, a picked day's for a few seconds on touch
