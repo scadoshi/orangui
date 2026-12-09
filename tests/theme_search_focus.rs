@@ -1,5 +1,6 @@
-//! The theme search field's states: a keyboard user sees where focus is, from a ring at least
-//! 2px thick drawn in place of the browser's, and a mouse sees the field answer its hover.
+//! The theme search field's states: focus turns its edge the accent with no ring and no fill
+//! change, as every field's does (house rules, Input focus), and a mouse sees the field answer
+//! its hover.
 
 const COMPONENTS: &str = include_str!("../assets/components.css");
 
@@ -13,17 +14,14 @@ fn rule(selector: &str) -> &'static str {
 }
 
 #[test]
-fn the_focused_search_draws_a_ring_of_its_own() {
+fn the_focused_search_turns_its_edge_the_accent() {
     let focus = rule(".theme-search:focus");
-    assert!(!focus.is_empty(), "a focus rule");
     assert!(
-        !focus.contains("outline: none"),
-        "keeps a ring, not none: {focus}"
+        focus.contains("border-color: var(--accent-primary);"),
+        "{focus}"
     );
-    assert!(
-        focus.contains("outline: 2px solid var(--accent-primary)"),
-        "a 2px ring in the accent: {focus}"
-    );
+    assert!(focus.contains("outline: none;"), "no ring: {focus}");
+    assert!(!focus.contains("background"), "no fill change: {focus}");
 }
 
 #[test]
