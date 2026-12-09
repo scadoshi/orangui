@@ -10,6 +10,36 @@ pub(crate) struct Block {
     vars: Vec<(String, String)>,
 }
 
+/// Every `.theme-*` block in [`THEMES`], then the `:root` defaults a page with no theme class
+/// draws in, named `root`.
+pub(crate) fn blocks_with_root() -> Vec<Block> {
+    let mut out = blocks();
+    let start = THEMES.find(":root {").unwrap_or(0);
+    let body = THEMES
+        .get(start..)
+        .and_then(|rest| rest.split_once('}'))
+        .map_or("", |(body, _)| body);
+    out.push(Block {
+        name: "root".to_string(),
+        vars: vars(body),
+    });
+    out
+}
+
+/// Every `--name: value;` declared in `body`, one per line.
+fn vars(body: &str) -> Vec<(String, String)> {
+    body.lines()
+        .filter_map(|l| {
+            let l = l.trim().strip_prefix("--")?;
+            let (k, v) = l.split_once(':')?;
+            Some((
+                k.trim().to_string(),
+                v.trim().trim_end_matches(';').trim().to_string(),
+            ))
+        })
+        .collect()
+}
+
 /// Every `.theme-*` block in [`THEMES`].
 pub(crate) fn blocks() -> Vec<Block> {
     let mut out = Vec::new();
@@ -23,18 +53,10 @@ pub(crate) fn blocks() -> Vec<Block> {
             break;
         };
         let body = &after[body_start..body_start + end];
-        let vars = body
-            .lines()
-            .filter_map(|l| {
-                let l = l.trim().strip_prefix("--")?;
-                let (k, v) = l.split_once(':')?;
-                Some((
-                    k.trim().to_string(),
-                    v.trim().trim_end_matches(';').trim().to_string(),
-                ))
-            })
-            .collect();
-        out.push(Block { name, vars });
+        out.push(Block {
+            name,
+            vars: vars(body),
+        });
         rest = &after[body_start + end..];
     }
     out

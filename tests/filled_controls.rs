@@ -12,7 +12,7 @@
 
 mod support;
 
-use support::{Block, blocks, contrast, mix};
+use support::{Block, blocks_with_root, contrast, mix};
 
 const COMPONENTS: &str = include_str!("../assets/components.css");
 const APP: &str = include_str!("../assets/app.css");
@@ -72,18 +72,38 @@ fn share(value: &str) -> f64 {
     value.trim_end_matches('%').parse::<f64>().unwrap() / 100.0
 }
 
-/// The gray's steps on each surface, read from the stylesheet: rest, hover, press.
-fn gray_steps(surface: Surface) -> [f64; 3] {
+/// Every selector list in `css` whose rule draws `background: var(--bg-raised)`: the raised
+/// surfaces.
+fn raised_surfaces(css: &str) -> Vec<String> {
+    css.match_indices("background: var(--bg-raised);")
+        .map(|(at, _)| {
+            let head = &css[..at];
+            let brace = head.rfind('{').unwrap();
+            let start = head[..brace].rfind(['}', '/']).map_or(0, |i| i + 1);
+            head[start..brace].trim().to_string()
+        })
+        .collect()
+}
+
+/// The rule that sets the gray's steps for a raised surface: the one besides `:root` and the nav's
+/// icon squares that sets `--gray-hover`, with its selector.
+fn raised_rule() -> (&'static str, &'static str) {
+    COMPONENTS
+        .match_indices("\n    --gray-hover:")
+        .find_map(|(at, _)| {
+            let head = &COMPONENTS[..at];
+            let brace = head.rfind('{')?;
+            let start = head[..brace].rfind('\n')? + 1;
+            let selector = head[start..brace].trim();
+            let end = at + COMPONENTS[at..].find("\n}")?;
+            (selector.starts_with(":is(")).then(|| (selector, &COMPONENTS[brace + 1..end]))
+        })
+        .unwrap()
+}
+
+/// The gray's steps where `on` sets them, falling back to `:root`'s: rest, hover, press.
+fn steps_in(on: &str) -> [f64; 3] {
     let root = rule(COMPONENTS, ":root", "--gray-rest");
-    let raised = rule(
-        COMPONENTS,
-        ":is(.sheet-form-side > .bottom-sheet, .banner, .alert-dialog, .hint-popover)",
-        "--gray-hover",
-    );
-    let on = match surface {
-        Surface::Page => root,
-        Surface::Raised => raised,
-    };
     let step = |name: &str| {
         let set = on
             .lines()
@@ -95,6 +115,54 @@ fn gray_steps(surface: Surface) -> [f64; 3] {
         step("--gray-hover"),
         step("--gray-press"),
     ]
+}
+
+/// The gray's steps on each surface, read from the stylesheet: rest, hover, press.
+fn gray_steps(surface: Surface) -> [f64; 3] {
+    match surface {
+        Surface::Page => steps_in(rule(COMPONENTS, ":root", "--gray-rest")),
+        Surface::Raised => steps_in(raised_rule().1),
+    }
+}
+
+#[test]
+fn every_raised_surface_takes_the_raised_steps() {
+    let (selector, _) = raised_rule();
+    let surfaces: Vec<String> = [COMPONENTS, DIALOG]
+        .into_iter()
+        .flat_map(raised_surfaces)
+        .collect();
+    assert!(surfaces.len() >= 4, "{surfaces:?}");
+    for surface in surfaces {
+        assert!(
+            selector.contains(&surface),
+            "{surface} is raised but not in {selector}"
+        );
+    }
+}
+
+#[test]
+fn a_nav_icon_square_s_gray_reads_at_every_step() {
+    let icon = rule(COMPONENTS, ".nav-icon", "--gray-rest");
+    let steps = steps_in(icon);
+    assert_eq!(
+        steps,
+        [0.06, 0.14, 0.14],
+        "the nav's icon squares: 6% and 14%"
+    );
+    let failures: Vec<String> = blocks_with_root()
+        .iter()
+        .flat_map(|block| {
+            let text = block.color("text-primary");
+            let page = block.color("bg-primary");
+            steps.map(|step| {
+                let reads = contrast(text, mix(text, page, step));
+                (reads < TARGET).then(|| format!("{} at {step}: {reads:.2}", block.name))
+            })
+        })
+        .flatten()
+        .collect();
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
 /// How far a colored fill's hover and press move it toward its ink turned inside out, read from
@@ -128,7 +196,7 @@ fn the_gray_reads_at_every_step_on_every_surface_in_every_theme() {
         assert!(css.contains("var(--text-primary) var(--gray-hover), transparent"));
         assert!(css.contains("var(--text-primary) var(--gray-press), transparent"));
     }
-    let blocks = blocks();
+    let blocks = blocks_with_root();
     assert!(blocks.len() >= 100, "found {} theme blocks", blocks.len());
     let mut failures = Vec::new();
     for block in &blocks {
@@ -161,7 +229,7 @@ fn each_colored_fill_s_ink_reads_at_rest_on_hover_and_pressed_in_every_theme() {
     for body in fills {
         let fill_name = first_var(value(body, "--fill"));
         let ink_name = first_var(value(body, "--on-fill"));
-        for block in &blocks() {
+        for block in &blocks_with_root() {
             let (fill, ink) = (block.color(fill_name), block.color(ink_name));
             let away = ink.map(|c| 1.0 - c);
             for &step in &steps {
@@ -207,7 +275,7 @@ fn a_sheet_header_leads_with_a_bold_title_and_ends_on_a_plain_close_that_reads()
     assert_eq!(value(close, "border"), "none");
 
     let ink = first_var(value(close, "color"));
-    let failures: Vec<String> = blocks()
+    let failures: Vec<String> = blocks_with_root()
         .iter()
         .flat_map(|block| {
             [Surface::Page, Surface::Raised].map(|surface| {

@@ -13,7 +13,7 @@
 
 mod support;
 
-use support::{Block, THEMES as CSS, blocks, contrast, mix};
+use support::{Block, THEMES as CSS, blocks, blocks_with_root, contrast, mix};
 
 /// The tones a chip, a tag or a stat takes its color from.
 const TONES: [&str; 14] = [
@@ -223,7 +223,7 @@ const NEUTRAL: [(&str, f64); 5] = [
 
 #[test]
 fn a_neutral_button_s_text_reads_on_its_gray_in_every_theme() {
-    let blocks = blocks();
+    let blocks = blocks_with_root();
     assert!(blocks.len() >= 100, "found {} theme blocks", blocks.len());
     let failures: Vec<String> = blocks
         .iter()
