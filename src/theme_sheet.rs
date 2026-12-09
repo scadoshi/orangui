@@ -49,13 +49,12 @@ fn ThemeRow(
     enter_target: bool,
     theme: String,
     mode: String,
-    mut selected: Signal<String>,
     mut live: Signal<ThemeConfig>,
     dark: Memo<bool>,
     on_pick: EventHandler<ThemeConfig>,
     thumb: Option<Callback<ThemeConfig, Element>>,
 ) -> Element {
-    let is_selected = selected() == theme;
+    let is_selected = live.read().name == theme;
     let tile = ThemeConfig {
         name: theme.clone(),
         is_dark: dark(),
@@ -71,10 +70,9 @@ fn ThemeRow(
                 (false, false) => "pref-row",
             },
             onclick: move |_| {
-                if *selected.peek() == click_theme {
+                if live.peek().name == click_theme {
                     return;
                 }
-                selected.set(click_theme.clone());
                 let picked = ThemeConfig {
                     name: click_theme.clone(),
                     is_dark: dark(),
@@ -146,16 +144,14 @@ pub fn ThemeSheet(
         document::eval(THEME_KEYS_JS);
     });
     crate::theme_cursor::use_theme_cursor(open);
-    let mut selected = use_signal(|| theme.peek().name.clone());
     // The mode follows the live theme, so a mode flipped while the sheet is up shows in its dots
     // and stays through a pick.
     let dark = use_memo(move || theme.read().is_dark);
     let mut query = use_signal(String::new);
 
-    // Opening reads the live theme, so the sheet marks what the app draws.
+    // Each open starts with an empty search. The lit row is always the one `theme` names.
     use_effect(move || {
         if open() {
-            selected.set(theme.peek().name.clone());
             query.set(String::new());
         }
     });
@@ -168,8 +164,7 @@ pub fn ThemeSheet(
     // closes; an empty search only closes; a search that matches nothing stays open.
     let apply_top = move |()| match enter_press(&query.peek(), top) {
         EnterPress::Apply(name) => {
-            if *selected.peek() != name {
-                selected.set(name.to_string());
+            if theme.peek().name != name {
                 let picked = ThemeConfig {
                     name: name.to_string(),
                     is_dark: *dark.peek(),
@@ -208,7 +203,6 @@ pub fn ThemeSheet(
                         enter_target: target == Some(t),
                         theme: t.to_string(),
                         mode: mode.clone(),
-                        selected,
                         live: theme,
                         dark,
                         on_pick: on_save,
@@ -302,6 +296,28 @@ mod tests {
             "{html}"
         );
         assert!(!html.contains("pref-row selected"), "nothing lit: {html}");
+    }
+
+    #[test]
+    fn the_lit_row_follows_the_theme_a_host_sets() {
+        let mut dom = VirtualDom::new(|| {
+            let open = use_signal(|| true);
+            let theme = use_context_provider(|| {
+                Signal::new(ThemeConfig {
+                    name: "nord".to_owned(),
+                    is_dark: true,
+                })
+            });
+            rsx! { ThemeSheet { open, theme, on_save: |_| {}, search: false } }
+        });
+        dom.rebuild_in_place();
+        let lit = |dom: &VirtualDom| dioxus_ssr::render(dom).matches("pref-row selected").count();
+        assert_eq!(lit(&dom), 1);
+        dom.in_scope(ScopeId::APP, || {
+            consume_context::<Signal<ThemeConfig>>().write().name = String::new();
+        });
+        dom.render_immediate(&mut dioxus::core::NoOpMutations);
+        assert_eq!(lit(&dom), 0, "a host's pick of no row lights none");
     }
 
     #[test]
