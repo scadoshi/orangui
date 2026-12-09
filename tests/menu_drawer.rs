@@ -53,6 +53,14 @@ fn the_page_under_a_drawer_dims_and_blurs() {
 #[test]
 fn menu_rows_sit_separate_a_small_gap_apart() {
     assert!(rule(":where(.menu-rows)").contains("gap: var(--space-2);"));
+    assert!(
+        rule(":where(.menu-icons)").contains("gap: 2px;"),
+        "the icon row is one 2px gap apart"
+    );
+    assert!(
+        CSS.contains("    .menu-square:not(.on):hover {"),
+        "hover leaves a lit square lit"
+    );
     assert!(rule(".menu-rows").contains("flex-direction: column;"));
     let row = rule(":where(.menu-row, .menu-rows > ul > li > a, .menu-rows > ul > li > button)");
     assert!(row.contains("height: 48px;"), "{row}");

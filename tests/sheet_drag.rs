@@ -66,7 +66,7 @@ fn a_sheet_on_the_left_insets_and_slides_from_the_left() {
         "the shown left sheet rests in place"
     );
     assert!(
-        css.contains("    .sheet-form-drawer > .bottom-sheet.drawer-left {\n        left: 1rem;\n        right: auto;"),
+        css.contains("    .sheet-form-drawer > .bottom-sheet.drawer-left {\n        left: calc(env(safe-area-inset-left, 0px) + var(--sheet-edge, 1rem));\n        right: auto;"),
         "a wide drawer on the left keeps the page gutter"
     );
 }

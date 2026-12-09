@@ -11,11 +11,6 @@
    The space between stacked panels on every screen of every app and site.
    The entrance curve and length an opening surface shares: a soft ease-out
    that starts quick and settles. */
-:where(:root) {
-    /* The words' face for a host that reads var(--font-ui) with no face class set. */
-    --font-ui: "JetBrains Mono", monospace;
-}
-
 :root {
     --space-1: 0.25rem;
     --space-2: 0.5rem;
@@ -55,6 +50,11 @@
 [class*="theme-"][class*="-light"] {
     --nav-faint: color-mix(in srgb, var(--text-primary) 6%, transparent);
     --nav-current: color-mix(in srgb, var(--text-primary) 3%, transparent);
+}
+
+/* The words' face for a host that reads var(--font-ui) with no face class set. Zero specificity, so a face class wins. */
+:where(:root) {
+    --font-ui: "JetBrains Mono", monospace;
 }
 
 /* A control shorter than 36px rounds at 14/36 of its height, so its
@@ -101,7 +101,7 @@
 }
 
 :where(.hint-key) {
-    --control-h: 1.125rem;
+    --control-h: 1.3rem;
 }
 
 /* Every rounded corner is a squircle. Soft, so a host rule rounds a shape of
@@ -347,7 +347,7 @@ a.stat-chip {
     border: 1px solid transparent;
     border-radius: var(--chip-radius);
     color: var(--on-fill);
-    font-family: var(--font-ui, "JetBrains Mono", monospace);
+    font-family: var(--font-ui);
     font-size: 1rem;
     font-weight: 400;
     cursor: pointer;
@@ -365,7 +365,7 @@ a.stat-chip {
     background-color: var(--fill);
     border: 1px solid transparent;
     color: var(--on-fill);
-    font-family: var(--font-ui, "JetBrains Mono", monospace);
+    font-family: var(--font-ui);
     font-weight: 400;
     cursor: pointer;
     transition: all 0.2s ease;
@@ -381,7 +381,7 @@ a.stat-chip {
     background-color: var(--fill);
     border: 1px solid transparent;
     color: var(--on-fill);
-    font-family: var(--font-ui, "JetBrains Mono", monospace);
+    font-family: var(--font-ui);
     font-weight: 400;
     cursor: pointer;
     transition: all 0.1s ease;
@@ -1967,26 +1967,20 @@ html:has(.bottom-sheet.show) body,
 @media (min-width: 60rem) {
     .sheet-form-drawer > .bottom-sheet {
         top: var(--sheet-drawer-top, 5.5rem);
-        bottom: calc(1rem + var(--sheet-drawer-floor, 0px));
-        right: 1rem;
+        bottom: calc(env(safe-area-inset-bottom, 0px) + var(--sheet-edge, 1rem) + var(--sheet-drawer-floor, 0px));
+        right: calc(env(safe-area-inset-right, 0px) + var(--sheet-edge, 1rem));
         width: min(24rem, calc(100vw - 2rem));
     }
 
     .sheet-form-drawer > .bottom-sheet.drawer-left {
-        left: 1rem;
+        left: calc(env(safe-area-inset-left, 0px) + var(--sheet-edge, 1rem));
         right: auto;
     }
 
-    /* Dimmed, the drawer is a task: it runs the window's height over the bar, 12px in. */
+    /* Dimmed, the drawer is a task: it runs the window's height over the bar, 12px in. The safe area stays, for a tablet's status bar. */
     .sheet-form-drawer > .sheet-backdrop:not(.sheet-dim-phone) + .bottom-sheet {
-        top: var(--space-3);
-        bottom: calc(var(--space-3) + var(--sheet-drawer-floor, 0px));
-        right: var(--space-3);
-    }
-
-    .sheet-form-drawer > .sheet-backdrop:not(.sheet-dim-phone) + .bottom-sheet.drawer-left {
-        left: var(--space-3);
-        right: auto;
+        --sheet-edge: var(--space-3);
+        top: calc(env(safe-area-inset-top, 0px) + var(--space-3));
     }
 }
 
@@ -2185,7 +2179,7 @@ html:has(.bottom-sheet.show) body,
 }
 
 :where(.menu-icons) {
-    gap: var(--space-2);
+    gap: 2px;
     padding-top: var(--space-4);
 }
 
@@ -2200,6 +2194,9 @@ html:has(.bottom-sheet.show) body,
 /* A sheet's dock (.action-dock.sheet-dock) is anchored inside the drawer's bottom right corner at every width (house rules, main action at the drawer's bottom), never at the window's, so it slides and rises with the drawer and lifts over the keyboard. It floats over the sheet's content, which ends with room to scroll its last row clear of it: the dock's height and gap, the safe area and the keyboard's inset. The room is the content column's padding inside the scroller, not the scroller's own, which iOS WebKit can leave out of the scroll height once the content grows. */
 .bottom-sheet .sheet-dock {
     position: absolute;
+    /* Inside the drawer's padding like its action row, 36px squares as every icon square. */
+    --dock-button-size: 2.25rem;
+    margin-right: 0;
     right: 1rem;
     bottom: calc(1rem + var(--keyboard-inset, 0px));
     z-index: 2;
