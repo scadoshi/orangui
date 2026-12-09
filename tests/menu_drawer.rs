@@ -1,0 +1,68 @@
+//! The menu drawer floats raised along the right edge at every width, over the page's dim and
+//! blur, with its rows separate and a small gap apart.
+
+const CSS: &str = orangui::COMPONENTS_CSS;
+
+/// The body of the rule that opens with exactly `selector`.
+fn rule(selector: &str) -> &'static str {
+    let head = format!("\n{selector} {{\n");
+    CSS.split_once(head.as_str())
+        .and_then(|(_, rest)| rest.split_once("\n}"))
+        .map_or("", |(body, _)| body)
+}
+
+#[test]
+fn a_side_drawer_floats_inset_along_the_right_edge_at_every_width() {
+    let sheet = rule(".sheet-form-side > .bottom-sheet");
+    for line in [
+        "left: auto;",
+        "right: var(--sheet-side-inset);",
+        "max-height: none;",
+        "border: 0;",
+        "transform: translateX(calc(100% + var(--sheet-side-inset)));",
+    ] {
+        assert!(sheet.contains(line), "{line} in {sheet}");
+    }
+    let soft = rule(":where(.sheet-form-side > .bottom-sheet)");
+    for line in [
+        "background: var(--bg-raised);",
+        "box-shadow: var(--shadow-md);",
+    ] {
+        assert!(soft.contains(line), "{line} in {soft}");
+    }
+    // Outside any media query: a phone gets the drawer too.
+    let (before, _) = CSS
+        .split_once("\n.sheet-form-side > .bottom-sheet {")
+        .unwrap();
+    assert!(
+        before.matches('{').count() == before.matches('}').count(),
+        "the side drawer rule sits at the top level"
+    );
+}
+
+#[test]
+fn the_page_under_a_drawer_dims_and_blurs() {
+    let backdrop = rule(".sheet-backdrop.show");
+    assert!(
+        backdrop.contains("background: var(--bg-overlay);"),
+        "{backdrop}"
+    );
+    assert!(
+        backdrop.contains("backdrop-filter: blur(6px);"),
+        "{backdrop}"
+    );
+}
+
+#[test]
+fn menu_rows_sit_separate_a_small_gap_apart() {
+    assert!(rule(":where(.menu-rows)").contains("gap: var(--space-2);"));
+    assert!(rule(".menu-rows").contains("flex-direction: column;"));
+    let row = rule(":where(.menu-row, .menu-rows > ul > li > a, .menu-rows > ul > li > button)");
+    assert!(row.contains("height: 48px;"), "{row}");
+    assert!(row.contains("border-radius: var(--chip-radius);"), "{row}");
+    let lit = rule(
+        ".menu-row.on,\n.menu-rows > ul > li > a[aria-current=\"page\"],\n.menu-rows > ul > li > button[aria-current=\"page\"]",
+    );
+    assert!(lit.contains("background: var(--accent-primary);"), "{lit}");
+    assert!(lit.contains("color: var(--on-accent-primary);"), "{lit}");
+}

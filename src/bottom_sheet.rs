@@ -566,7 +566,7 @@ impl SheetWide {
             Self::Sheet => "sheet-form",
             Self::Modal => "sheet-form sheet-form-modal",
             Self::Drawer => "sheet-form sheet-form-drawer",
-            Self::Side => "sheet-form sheet-form-drawer sheet-form-side",
+            Self::Side => "sheet-form sheet-form-side",
         }
     }
 }

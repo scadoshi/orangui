@@ -1,0 +1,147 @@
+//! An app's menu as a drawer along the right edge at every width: the host's rows, separate and a
+//! small gap apart, over a row of icon squares at its foot. It floats raised over the page's dim
+//! and blur, slides in from the right and is pulled right, or tapped outside, to close.
+//!
+//! The host keeps what the menu holds: its routes, which row stands for the screen on view, and
+//! what each square does. [`MenuRow`] and [`MenuSquare`] are the row and square drawn the menu's
+//! way; a host's own list of links (`ul > li > a`, as [`NavBar`](crate::NavBar) takes) draws as
+//! rows too, the one marked `aria-current="page"` lit.
+
+use dioxus::prelude::*;
+
+use crate::{BottomSheet, SheetFrame, SheetWide};
+
+/// The menu drawer, open while `open` is: `children` as its rows in `nav.menu-rows`, then `icons`
+/// in `div.menu-icons` at the foot. Its header carries `title` and a ×.
+#[component]
+pub fn MenuDrawer(
+    /// Open state, host-owned: a row that navigates closes it.
+    open: Signal<bool>,
+    /// The header's title.
+    #[props(default = "Menu".to_owned())]
+    title: String,
+    /// The rows: [`MenuRow`]s, or a `ul` of link items.
+    children: Element,
+    /// The icon squares at the foot ([`MenuSquare`]s).
+    #[props(default)]
+    icons: Option<Element>,
+) -> Element {
+    rsx! {
+        SheetFrame { wide: SheetWide::Side,
+            BottomSheet { open, title, closable: true,
+                div { class: "menu-drawer-body",
+                    nav { class: "menu-rows", {children} }
+                    if let Some(icons) = icons {
+                        div { class: "menu-icons", {icons} }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// One row of a [`MenuDrawer`]: `label` on a filled squircle across the drawer, cut short with an
+/// ellipsis, lit in the accent and marked the current page when `lit`.
+#[component]
+pub fn MenuRow(
+    label: String,
+    /// Whether the row stands for the screen on view.
+    #[props(default)]
+    lit: bool,
+    onclick: EventHandler<()>,
+) -> Element {
+    rsx! {
+        button {
+            class: if lit { "menu-row on" } else { "menu-row" },
+            r#type: "button",
+            "aria-current": lit.then_some("page"),
+            onclick: move |_| onclick.call(()),
+            span { "{label}" }
+        }
+    }
+}
+
+/// One icon square at a [`MenuDrawer`]'s foot: `children` (an icon) on a small filled squircle,
+/// `label` its accessible name and tooltip. `action` sets `data-action`, the hook a page key
+/// presses it by (`"themes"` for [`THEMES_ACTION`](crate::THEMES_ACTION)).
+#[component]
+pub fn MenuSquare(
+    label: String,
+    onclick: EventHandler<()>,
+    #[props(default)] action: Option<String>,
+    children: Element,
+) -> Element {
+    rsx! {
+        button {
+            class: "menu-square",
+            r#type: "button",
+            "aria-label": "{label}",
+            title: "{label}",
+            "data-action": action,
+            onclick: move |_| onclick.call(()),
+            {children}
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn render(app: fn() -> Element) -> String {
+        let mut dom = VirtualDom::new(app);
+        dom.rebuild_in_place();
+        dioxus_ssr::render(&dom)
+    }
+
+    #[test]
+    fn a_menu_is_a_side_drawer_of_rows_over_its_icon_squares() {
+        let html = render(|| {
+            let open = use_signal(|| true);
+            rsx! {
+                MenuDrawer { open,
+                    icons: rsx! {
+                        MenuSquare { label: "Settings", onclick: |()| {}, "S" }
+                        MenuSquare { label: "Theme", action: "themes", onclick: |()| {}, "T" }
+                    },
+                    MenuRow { label: "Home", onclick: |()| {} }
+                    MenuRow { label: "Pull-ups", lit: true, onclick: |()| {} }
+                }
+            }
+        });
+        assert!(
+            html.contains(r#"class="sheet-form sheet-form-side""#),
+            "{html}"
+        );
+        assert!(html.contains("Menu"), "{html}");
+        let rows = html.find(r#"class="menu-rows""#);
+        let icons = html.find(r#"class="menu-icons""#);
+        assert!(rows.is_some() && rows < icons, "rows over icons: {html}");
+        assert!(
+            html.contains(r#"<button class="menu-row on" type="button" aria-current="page"><span>Pull-ups</span>"#),
+            "{html}"
+        );
+        assert!(
+            html.contains(r#"<button class="menu-row" type="button"><span>Home</span>"#),
+            "{html}"
+        );
+        assert!(
+            html.contains(r#"aria-label="Theme" title="Theme" data-action="themes""#),
+            "{html}"
+        );
+    }
+
+    #[test]
+    fn a_menu_with_no_icons_draws_no_icon_row() {
+        let html = render(|| {
+            let open = use_signal(|| true);
+            rsx! {
+                MenuDrawer { open, title: "Go to",
+                    MenuRow { label: "Home", onclick: |()| {} }
+                }
+            }
+        });
+        assert!(!html.contains("menu-icons"), "{html}");
+        assert!(html.contains("Go to"), "{html}");
+    }
+}
