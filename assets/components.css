@@ -3159,25 +3159,39 @@ html[data-wipe="left"]::view-transition-new(root) {
 }
 
 /* ---- InfoButton (orangui::InfoButton) ----
-   The "?" beside a label, faded like the header corners but sized for a
-   label row. Shared by the apps' hints and the sites. */
+   The "?" right after a title or label: a small filled squircle, the
+   neutral fill of every secondary button. While its hint is open it stays
+   lit in the accent (.hint-lit, set by the hint). Shared by the apps' hints
+   and the sites. */
 
 .info-button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 1.5rem;
-    min-height: 1.5rem;
-    margin-left: var(--space-1);
+    min-width: 1.75rem;
+    min-height: 1.75rem;
+    margin-left: var(--space-2);
     padding: 0;
-    border: 1px solid var(--border-primary);
+    border: none;
     border-radius: var(--chip-radius);
-    background: var(--bg-primary);
-    color: var(--ink-text-muted, var(--text-muted));
-    font-family: "JetBrains Mono", monospace;
-    font-size: 0.75rem;
+    background: color-mix(in srgb, var(--text-primary) 12%, transparent);
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 0.8125rem;
+    font-weight: 500;
     line-height: 1;
     flex-shrink: 0;
+}
+
+@media (hover: hover) {
+    .info-button:not(.hint-lit):hover {
+        background: color-mix(in srgb, var(--text-primary) 18%, transparent);
+    }
+}
+
+.hint-lit {
+    background: var(--accent-secondary);
+    color: var(--bg-primary);
 }
 
 :where(.info-button) {

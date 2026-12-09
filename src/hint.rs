@@ -9,12 +9,11 @@ use std::fmt;
 
 use dioxus::prelude::*;
 
-use crate::{AlertDialog, DialogAction, ink};
+use crate::{DialogAction, DialogForm, DialogSpec, ink, use_hosted_dialog};
 
-/// A hint's dialog: the title, the body in a `hint-body` block, and a single
-/// dismiss button, "Got it" unless `dismiss` names another. `actions` go
-/// after the dismiss button, so a call to action sits in the footer rather
-/// than in the body, with the dismiss button first as in every dialog.
+/// A hint: a floating card dropped from the "?" that opened it, with its title, a plain × and
+/// the body in a `hint-body` block ([`DialogForm::Hint`]). No dim and no dismiss button: its ×,
+/// Escape or a click outside closes it. `actions`, such as a link to the guide, sit in its footer.
 ///
 /// Compose the body from [`HintLine`], [`HintBullets`], [`HintKey`] and
 /// [`HintChip`].
@@ -24,21 +23,19 @@ pub fn HintDialog(
     title: String,
     children: Element,
     #[props(default)] actions: Vec<DialogAction>,
-    #[props(default = "Got it".to_string())] dismiss: String,
 ) -> Element {
-    rsx! {
-        AlertDialog { open, title, actions: hint_actions(actions, dismiss),
+    let spec = DialogSpec {
+        title,
+        body: rsx! {
             div { class: "hint-body", {children} }
-        }
-    }
-}
-
-/// The dismiss button, then the host's actions.
-fn hint_actions(actions: Vec<DialogAction>, dismiss: String) -> Vec<DialogAction> {
-    let mut all = Vec::with_capacity(actions.len().saturating_add(1));
-    all.push(DialogAction::Dismiss(dismiss));
-    all.extend(actions);
-    all
+        },
+        actions,
+        form: DialogForm::Hint,
+    };
+    let mut latest = use_hook(|| CopyValue::new(spec.clone()));
+    latest.set(spec);
+    use_hosted_dialog(open, move || latest.cloned());
+    rsx! {}
 }
 
 /// The slot a screen offers its hint through, for an app whose header is
@@ -179,26 +176,7 @@ mod tests {
     use crate::{DialogHostView, use_dialog_host, use_overlay_back_stack};
 
     #[test]
-    fn hint_actions_start_with_the_dismiss() {
-        let actions = hint_actions(
-            vec![DialogAction::Dismiss("Dictionary".into())],
-            "Got it".into(),
-        );
-        let labels: Vec<_> = actions
-            .iter()
-            .map(|a| {
-                if let DialogAction::Dismiss(label) = a {
-                    label.as_str()
-                } else {
-                    ""
-                }
-            })
-            .collect();
-        assert_eq!(labels, ["Got it", "Dictionary"]);
-    }
-
-    #[test]
-    fn hint_dialog_draws_its_body_and_got_it() {
+    fn a_hint_drops_as_a_card_with_its_title_a_close_and_no_got_it() {
         fn app() -> Element {
             let stack = use_overlay_back_stack();
             use_context_provider(|| stack);
@@ -221,7 +199,19 @@ mod tests {
         assert!(
             html.contains(r#"<span class="stat-chip hint-chip stat-chip-error">40 to go</span>"#)
         );
-        assert!(html.contains(">Got it</button>"));
+        assert!(
+            html.contains(
+                r#"<div class="hint-popover" role="dialog" aria-label="Goal" data-state="open">"#
+            ),
+            "{html}"
+        );
+        assert!(
+            html.contains(r#"<h2 class="hint-title">Goal</h2>"#),
+            "{html}"
+        );
+        assert!(html.contains(r#"class="hint-close""#), "{html}");
+        assert!(!html.contains("Got it"), "{html}");
+        assert!(!html.contains("alert-dialog-overlay"), "no dim: {html}");
     }
 
     thread_local! {

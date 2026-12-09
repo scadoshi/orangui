@@ -16,9 +16,14 @@
 
 /* ---- Hints (orangui::HintDialog, HintLine, HintBullets, HintChip) ---- */
 
-/* The body's padding is a soft default. */
+/* The body's padding is a soft default; the hint's own header and footer
+   space it, and its last line sets no gap of its own. */
 :where(.hint-body) {
-    padding: var(--space-4) 0;
+    padding: 0;
+}
+
+.hint-body > :last-child {
+    margin-bottom: 0;
 }
 
 .hint-line {

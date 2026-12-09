@@ -31,7 +31,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use dioxus::prelude::*;
 
-use crate::icons::DockIcon;
+use crate::icons::{DockIcon, ExternalArrow};
 use crate::use_overlay_back;
 
 /// One button in a dialog's action row. `Dismiss`, `Confirm`, `Link` and
@@ -329,6 +329,23 @@ pub struct DialogSpec {
     pub body: Element,
     /// The action row.
     pub actions: Vec<DialogAction>,
+    /// How it shows: a centered dialog over a dim, or a hint dropped from its "?".
+    pub form: DialogForm,
+}
+
+/// How a hosted dialog shows.
+///
+/// Exhaustive on purpose: the host view draws each form its own way.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default)]
+pub enum DialogForm {
+    /// Centered over a dimmed, blurred page that ignores clicks.
+    #[default]
+    Modal,
+    /// A floating card dropped from the "?" that opened it (the last `.info-button`,
+    /// `.page-header-corner` or `[data-hint-anchor]` clicked), or near the top when nothing
+    /// opened it. No dim: a click outside, its ×, or Escape closes it, and the "?" stays lit while
+    /// it shows. Phones draw it the screen's width less a margin.
+    Hint,
 }
 
 /// The dialog on screen, with the owner that put it there.
@@ -448,7 +465,8 @@ fn link_opens_tab(href: &str) -> bool {
 
 /// The page-wide keys for an open dialog, installed once per page by
 /// [`DialogHostView`]. Escape clicks the open dim, so it closes the dialog as
-/// a tap there does and holds while busy work runs. Enter clicks the first
+/// a tap there does and holds while busy work runs; on an open hint it clicks the hint's ×, and
+/// no other key is the hint's. Enter clicks the first
 /// enabled `.alert-dialog-action`, which is a non-danger `Confirm` or a
 /// non-danger [`ActionButton`] with a handler. With none, and every action
 /// an enabled dismiss button (a hint's `Got it`), it clicks the first, so
@@ -462,7 +480,11 @@ if (!window.__oranguiDialogKeys) {
     window.__oranguiDialogKeys = true;
     document.addEventListener('keydown', (e) => {
         const dialog = document.querySelector('.alert-dialog[data-state="open"]');
-        if (!dialog) return;
+        if (!dialog) {
+            const hint = document.querySelector('.hint-popover[data-state="open"]');
+            if (hint && e.key === 'Escape') hint.querySelector('.hint-close').click();
+            return;
+        }
         if (e.key === 'Escape') {
             const overlay = document.querySelector('.alert-dialog-overlay[data-state="open"]');
             if (overlay) overlay.click();
@@ -543,6 +565,7 @@ pub fn AlertDialog(
         title,
         body: children,
         actions,
+        form: DialogForm::Modal,
     };
     let mut latest = use_hook(|| CopyValue::new(spec.clone()));
     latest.set(spec);
@@ -557,7 +580,20 @@ pub fn DialogHostView() -> Element {
     let host = use_context::<DialogHost>();
     use_effect(|| {
         document::eval(DIALOG_KEYS_JS);
+        document::eval(HINT_PLACE_JS);
     });
+    let hint_open = host
+        .slot
+        .read()
+        .as_ref()
+        .is_some_and(|shown| shown.spec.form == DialogForm::Hint && !shown.leaving);
+    use_effect(use_reactive!(|hint_open| {
+        document::eval(if hint_open {
+            "window.__oranguiHint && window.__oranguiHint.place()"
+        } else {
+            "window.__oranguiHint && window.__oranguiHint.unlight()"
+        });
+    }));
     let Some(shown) = host.slot.read().clone() else {
         return rsx! {};
     };
@@ -575,51 +611,163 @@ pub fn DialogHostView() -> Element {
             close.call(());
         }
     };
-    rsx! {
-        div {
-            class: "alert-dialog-overlay",
-            "data-state": state,
-            onclick: move |_| dismiss(),
+    let gone = move |evt: Event<AnimationData>| {
+        if matches!(
+            evt.animation_name().as_str(),
+            "alert-dialog-out" | "hint-out"
+        ) {
+            let mut slot = host.slot;
+            if slot
+                .peek()
+                .as_ref()
+                .is_some_and(|s| s.owner == owner && s.leaving)
+            {
+                slot.set(None);
+            }
         }
-        div {
-            class: "alert-dialog",
-            role: "dialog",
-            aria_modal: "true",
-            "data-state": state,
-            onanimationend: move |evt| {
-                if evt.animation_name() == "alert-dialog-out" {
-                    let mut slot = host.slot;
-                    if slot.peek().as_ref().is_some_and(|s| s.owner == owner && s.leaving) {
-                        slot.set(None);
+    };
+    let row = Row {
+        host,
+        owner,
+        close,
+        running,
+    };
+    match spec.form {
+        DialogForm::Modal => rsx! {
+            div {
+                class: "alert-dialog-overlay",
+                "data-state": state,
+                onclick: move |_| dismiss(),
+            }
+            div {
+                class: "alert-dialog",
+                role: "dialog",
+                aria_modal: "true",
+                "data-state": state,
+                onanimationend: gone,
+                h2 { class: "alert-dialog-title", "{spec.title}" }
+                div { class: "alert-dialog-description", {spec.body} }
+                div { class: "alert-dialog-actions", {row.actions(spec.actions)} }
+            }
+        },
+        DialogForm::Hint => rsx! {
+            div {
+                class: "hint-catcher",
+                "data-state": state,
+                onclick: move |_| dismiss(),
+            }
+            div {
+                class: "hint-popover",
+                role: "dialog",
+                aria_label: "{spec.title}",
+                "data-state": state,
+                onanimationend: gone,
+                div { class: "hint-head",
+                    h2 { class: "hint-title", "{spec.title}" }
+                    button {
+                        class: "hint-close",
+                        r#type: "button",
+                        aria_label: "Close",
+                        onclick: move |_| dismiss(),
+                        "×"
                     }
                 }
-            },
-            h2 { class: "alert-dialog-title", "{spec.title}" }
-            div { class: "alert-dialog-description", {spec.body} }
-            div { class: "alert-dialog-actions",
-                for (index , action) in spec.actions.into_iter().enumerate() {
-                    match action {
-                        DialogAction::Dismiss(label) => rsx! {
-                            button {
-                                class: "alert-dialog-cancel",
-                                r#type: "button",
-                                disabled: busy,
-                                onclick: move |_| dismiss(),
-                                "{label}"
-                            }
-                        },
-                        DialogAction::Confirm { label, danger, on_confirm } => rsx! {
-                            button {
-                                class: if danger { "alert-dialog-action-danger" } else { "alert-dialog-action" },
-                                r#type: "button",
-                                disabled: busy,
-                                onclick: move |_| host.close_then(owner, close, on_confirm),
-                                "{label}"
-                            }
-                        },
-                        DialogAction::Link { label, href } => {
-                            let new_tab = link_opens_tab(&href);
-                            rsx! {
+                div { class: "hint-text", {spec.body} }
+                if !spec.actions.is_empty() {
+                    div { class: "hint-foot", {row.actions(spec.actions)} }
+                }
+            }
+        },
+    }
+}
+
+/// Places an open hint under the "?" that opened it and lights that "?", installed once per page
+/// by [`DialogHostView`]. A click on a "?" notes it; a hint opening within a second of that drops
+/// from it, clamped inside the window, and any other hint sits near the top. Phones take the
+/// position from the stylesheet and only the top from here.
+const HINT_PLACE_JS: &str = r#"
+if (!window.__oranguiHint) {
+    let anchor = null;
+    let at = 0;
+    let lit = null;
+    document.addEventListener('click', (e) => {
+        const hit = e.target.closest && e.target.closest('.info-button, .page-header-corner, [data-hint-anchor]');
+        if (hit) { anchor = hit; at = performance.now(); }
+    }, true);
+    window.__oranguiHint = {
+        place() {
+            requestAnimationFrame(() => {
+                const pop = document.querySelector('.hint-popover[data-state="open"]');
+                if (!pop) return;
+                const from = anchor && anchor.isConnected && performance.now() - at < 1000 ? anchor : null;
+                anchor = null;
+                if (!from) return;
+                const box = from.getBoundingClientRect();
+                const margin = 8;
+                const x = Math.max(margin, Math.min(box.left, innerWidth - pop.offsetWidth - margin));
+                pop.style.setProperty('--hint-x', `${x}px`);
+                pop.style.setProperty('--hint-y', `${box.bottom + margin}px`);
+                pop.classList.add('hint-anchored');
+                from.classList.add('hint-lit');
+                lit = from;
+            });
+        },
+        unlight() {
+            if (lit) lit.classList.remove('hint-lit');
+            lit = null;
+        },
+    };
+}
+"#;
+
+/// What an action row needs to wire its buttons to the open dialog.
+#[derive(Clone, Copy)]
+struct Row {
+    host: DialogHost,
+    owner: u64,
+    close: Callback<()>,
+    running: Option<usize>,
+}
+
+impl Row {
+    /// The buttons for `actions`, left to right.
+    fn actions(self, actions: Vec<DialogAction>) -> Element {
+        let Self {
+            host,
+            owner,
+            close,
+            running,
+        } = self;
+        let busy = running.is_some();
+        let dismiss = move || {
+            if !busy && host.leave(owner) {
+                close.call(());
+            }
+        };
+        rsx! {
+            for (index , action) in actions.into_iter().enumerate() {
+                match action {
+                    DialogAction::Dismiss(label) => rsx! {
+                        button {
+                            class: "alert-dialog-cancel",
+                            r#type: "button",
+                            disabled: busy,
+                            onclick: move |_| dismiss(),
+                            "{label}"
+                        }
+                    },
+                    DialogAction::Confirm { label, danger, on_confirm } => rsx! {
+                        button {
+                            class: if danger { "alert-dialog-action-danger" } else { "alert-dialog-action" },
+                            r#type: "button",
+                            disabled: busy,
+                            onclick: move |_| host.close_then(owner, close, on_confirm),
+                            "{label}"
+                        }
+                    },
+                    DialogAction::Link { label, href } => {
+                        let new_tab = link_opens_tab(&href);
+                        rsx! {
                             a {
                                 class: "alert-dialog-cancel",
                                 href,
@@ -633,50 +781,52 @@ pub fn DialogHostView() -> Element {
                                     dismiss();
                                 },
                                 "{label}"
-                            }
-                            }
-                        }
-                        DialogAction::Button(button) => {
-                            let this_running = running == Some(index);
-                            let activity = match running {
-                                None => Activity::Idle,
-                                Some(i) if i == index => Activity::ThisRunning,
-                                Some(_) => Activity::OtherRunning,
-                            };
-                            let (label, enabled) = button.face(activity);
-                            let class = match (&button.run, button.danger) {
-                                (None, false) => "alert-dialog-cancel",
-                                (_, true) => "alert-dialog-action-danger",
-                                (Some(_), false) => "alert-dialog-action",
-                            };
-                            let run = button.run;
-                            rsx! {
-                                button {
-                                    class,
-                                    r#type: "button",
-                                    disabled: !enabled,
-                                    aria_busy: if this_running { "true" },
-                                    onclick: move |_| {
-                                        if enabled {
-                                            host.activate(owner, close, index, run.as_ref());
-                                        }
-                                    },
-                                    "{label}"
+                                if new_tab {
+                                    ExternalArrow {}
                                 }
                             }
                         }
-                        DialogAction::Icon { label, path, on_click } => rsx! {
-                            button {
-                                class: "btn-action btn-icon alert-dialog-icon",
-                                r#type: "button",
-                                "aria-label": "{label}",
-                                title: "{label}",
-                                disabled: busy,
-                                onclick: move |_| host.close_then(owner, close, on_click),
-                                DockIcon { path }
-                            }
-                        },
                     }
+                    DialogAction::Button(button) => {
+                        let this_running = running == Some(index);
+                        let activity = match running {
+                            None => Activity::Idle,
+                            Some(i) if i == index => Activity::ThisRunning,
+                            Some(_) => Activity::OtherRunning,
+                        };
+                        let (label, enabled) = button.face(activity);
+                        let class = match (&button.run, button.danger) {
+                            (None, false) => "alert-dialog-cancel",
+                            (_, true) => "alert-dialog-action-danger",
+                            (Some(_), false) => "alert-dialog-action",
+                        };
+                        let run = button.run;
+                        rsx! {
+                            button {
+                                class,
+                                r#type: "button",
+                                disabled: !enabled,
+                                aria_busy: if this_running { "true" },
+                                onclick: move |_| {
+                                    if enabled {
+                                        host.activate(owner, close, index, run.as_ref());
+                                    }
+                                },
+                                "{label}"
+                            }
+                        }
+                    }
+                    DialogAction::Icon { label, path, on_click } => rsx! {
+                        button {
+                            class: "btn-action btn-icon alert-dialog-icon",
+                            r#type: "button",
+                            "aria-label": "{label}",
+                            title: "{label}",
+                            disabled: busy,
+                            onclick: move |_| host.close_then(owner, close, on_click),
+                            DockIcon { path }
+                        }
+                    },
                 }
             }
         }

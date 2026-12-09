@@ -107,7 +107,7 @@ mod toast_stack;
 pub use action_bar::ActionBar;
 pub use action_dock::{ActionDock, DockAction, DockFilter, DockPlace};
 pub use alert_dialog::{
-    ActionButton, AlertDialog, DialogAction, DialogHost, DialogHostView, DialogSpec,
+    ActionButton, AlertDialog, DialogAction, DialogForm, DialogHost, DialogHostView, DialogSpec,
     use_dialog_host, use_hosted_dialog,
 };
 pub use banner::{Banner, BannerStatus};
