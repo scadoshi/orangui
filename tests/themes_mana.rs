@@ -5,15 +5,20 @@
 //! palette, each a hex. The `:root` default repeats gruvbox dark. Any two of a
 //! block's five must sit at least 3 apart in OKLab; pairs under 8 are printed,
 //! never failed, since a theme with no blue of its own (miasma) keeps the
-//! colors it has.
-//! Where white (light) or black (dark) falls under 3:1 on the page, `--mana-white-ink` or `--mana-black-ink` names the theme's yellow or purple at 3:1 or better, else the text ink, for the pip's or chip's ring, glyph and picked fill; elsewhere it is unset.
+//! colors it has. `--mana-white-ink` and `--mana-black-ink` follow the rule in styling.md.
 
 #![expect(
     clippy::print_stdout,
     clippy::arithmetic_side_effects,
     clippy::many_single_char_names,
-    reason = "a test: the close-pair report is its output, an overflow fails it, and the color math keeps the standard one-letter channel names"
+    clippy::string_slice,
+    reason = "a test: the close-pair report is its output, an overflow or a bad slice fails it, and the color math keeps the standard one-letter channel names"
 )]
+
+#[expect(dead_code, reason = "the mana gate takes only the contrast math")]
+mod support;
+
+use support::contrast;
 
 const CSS: &str = include_str!("../assets/themes.css");
 
@@ -147,14 +152,14 @@ fn root_mana_repeats_gruvbox_dark() {
     }
 }
 
-/// WCAG contrast between two colors.
-fn contrast(a: [f64; 3], b: [f64; 3]) -> f64 {
-    let lum = |c: [f64; 3]| {
-        let [r, g, b] = c.map(lin);
-        0.2126 * r + 0.7152 * g + 0.0722 * b
-    };
-    let (x, y) = (lum(a), lum(b));
-    (x.max(y) + 0.05) / (x.min(y) + 0.05)
+/// The color `key` holds in `body`, through one `var()`; fails the test when it is no hex.
+fn color(body: &str, key: &str) -> [f64; 3] {
+    let raw = value(body, key).unwrap_or_default();
+    let raw = raw
+        .strip_prefix("var(")
+        .and_then(|v| v.strip_suffix(')'))
+        .map_or(raw, |inner| value(body, inner).unwrap_or_default());
+    hex(raw).unwrap_or_else(|| panic!("{key} is not a hex color: {raw}"))
 }
 
 /// HSL hue in degrees and saturation.
@@ -185,11 +190,10 @@ fn hue_sat(c: [f64; 3]) -> (f64, f64) {
 const SHOWS: f64 = 3.0;
 
 /// The ink a block owes `mana`: none while it shows on the page, else the first of `tokens` in
-/// the hue band `hues` that shows, else the text ink.
+/// the hue band `hues` that shows, else the text ink, which must show.
 fn expected_ink(body: &str, mana: &str, tokens: &[&str], hues: (f64, f64)) -> Option<String> {
-    let page = value(body, "--bg-primary").and_then(hex)?;
-    let color = value(body, mana).and_then(hex)?;
-    if contrast(color, page) >= SHOWS {
+    let page = color(body, "--bg-primary");
+    if contrast(color(body, mana), page) >= SHOWS {
         return None;
     }
     let stand_in = tokens.iter().find(|token| {
@@ -198,48 +202,54 @@ fn expected_ink(body: &str, mana: &str, tokens: &[&str], hues: (f64, f64)) -> Op
             (hues.0..=hues.1).contains(&hue) && sat > 0.05 && contrast(c, page) >= SHOWS
         })
     });
+    if stand_in.is_none() {
+        assert!(
+            contrast(color(body, "--text-primary"), page) >= SHOWS,
+            "{mana}: the text ink"
+        );
+    }
     Some(format!(
         "var({})",
         stand_in.copied().unwrap_or("--text-primary")
     ))
 }
 
+/// Per mode: the mana color, its ink token, the stand-in tokens in order and their hue band.
+type StandIn = (
+    &'static str,
+    &'static str,
+    &'static str,
+    &'static [&'static str],
+    (f64, f64),
+);
+
+const STAND_INS: [StandIn; 2] = [
+    (
+        "-light",
+        "--mana-white",
+        "--mana-white-ink",
+        &["--color-warning", "--palette-5"],
+        (35.0, 65.0),
+    ),
+    (
+        "-dark",
+        "--mana-black",
+        "--mana-black-ink",
+        &["--palette-4", "--accent-tertiary", "--syntax-constant"],
+        (230.0, 350.0),
+    ),
+];
+
 #[test]
 fn a_vanishing_white_or_black_takes_the_themes_yellow_or_purple_or_the_text_ink() {
     for (name, body) in blocks() {
-        let light = name.ends_with("-light");
-        let white = light
-            .then(|| {
-                expected_ink(
-                    body,
-                    "--mana-white",
-                    &["--color-warning", "--palette-5"],
-                    (35.0, 65.0),
-                )
-            })
-            .flatten();
-        let black = (!light)
-            .then(|| {
-                expected_ink(
-                    body,
-                    "--mana-black",
-                    &["--palette-4", "--accent-tertiary", "--syntax-constant"],
-                    (230.0, 350.0),
-                )
-            })
-            .flatten();
-        for (key, want) in [("--mana-white-ink", white), ("--mana-black-ink", black)] {
-            assert_eq!(value(body, key).map(str::to_owned), want, "{name} {key}");
-            let token = want
-                .as_deref()
-                .and_then(|w| w.strip_prefix("var(")?.strip_suffix(')'));
-            if let Some(token) = token {
-                let page = value(body, "--bg-primary")
-                    .and_then(hex)
-                    .expect("a page color");
-                let ink = value(body, token).and_then(hex).expect("a hex stand-in");
-                assert!(contrast(ink, page) >= SHOWS, "{name} {key} {token}");
-            }
+        let mode = if name == "root" { "-dark" } else { name };
+        for (suffix, mana, ink, tokens, hues) in STAND_INS {
+            let want = mode
+                .ends_with(suffix)
+                .then(|| expected_ink(body, mana, tokens, hues))
+                .flatten();
+            assert_eq!(value(body, ink).map(str::to_owned), want, "{name} {ink}");
         }
     }
 }
