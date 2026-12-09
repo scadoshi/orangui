@@ -262,3 +262,32 @@ fn the_root_defaults_carry_every_filled_tone_s_ink() {
         assert!(root.contains(&format!("--{ink}:")), ":root has no --{ink}");
     }
 }
+
+/// What a dialog's body text is drawn in, from `assets/dialog.css`.
+fn dialog_body_color() -> Option<&'static str> {
+    const DIALOG: &str = include_str!("../assets/dialog.css");
+    DIALOG
+        .match_indices(".alert-dialog-description {")
+        .filter_map(|(at, _)| DIALOG.get(at..)?.split('}').next())
+        .flat_map(str::lines)
+        .find_map(|l| l.trim().strip_prefix("color:"))
+        .map(|v| v.trim().trim_end_matches(';'))
+}
+
+#[test]
+fn a_dialog_s_body_text_reads_on_its_raised_fill_in_every_theme() {
+    assert_eq!(dialog_body_color(), Some("var(--text-primary)"));
+    let blocks = blocks();
+    assert!(blocks.len() >= 100, "found {} theme blocks", blocks.len());
+    let failures: Vec<String> = blocks
+        .iter()
+        .filter_map(|block| {
+            let text = block.color("text-primary");
+            // `--bg-raised`, as the sheet derives it.
+            let raised = mix(text, block.color("bg-primary"), 0.06);
+            let reads = contrast(text, raised);
+            (reads < TARGET).then(|| format!("{} reads {reads:.2}", block.name))
+        })
+        .collect();
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
