@@ -341,9 +341,9 @@ fn a_field_s_clear_is_red_squared_whole_and_reaches_44px() {
     assert_eq!(value(clear, "background-color"), "var(--bg-primary)");
     assert!(
         COMPONENTS.contains(
-            ":not(.action-dock-btn, .gallery-nav, .round, .input-clear-btn, :focus-visible)"
+            ":not(.action-dock-btn, .gallery-nav, .round, .input-clear-btn, .pref-row, :focus-visible)"
         ),
-        "the squircle mask would cut its outline"
+        "the squircle mask would cut its outline, and an outlined theme row's"
     );
     let inset = value(
         rule(COMPONENTS, ".input-clear-btn::before", "inset"),

@@ -1,0 +1,164 @@
+//! House rules: read-only chips are filled (line 11), every button is filled with no outline
+//! (line 40), Show/Hide is a small filled button (line 69), a field's focus changes only its
+//! border (line 68), and the menu's icon squares rest at 6% (line 15).
+
+const COMPONENTS: &str = include_str!("../assets/components.css");
+const APP: &str = include_str!("../assets/app.css");
+
+/// The body of the first rule in `css` whose selector list is exactly `selector`.
+fn rule<'css>(css: &'css str, selector: &str) -> &'css str {
+    let head = format!("\n{selector} {{\n");
+    css.split_once(head.as_str())
+        .and_then(|(_, rest)| rest.split_once("\n}"))
+        .map_or("", |(body, _)| body)
+}
+
+fn holds(body: &str, declaration: &str) -> bool {
+    body.lines().any(|line| line.trim() == declaration)
+}
+
+#[test]
+fn a_read_only_chip_is_a_tint_with_no_outline() {
+    let tone = rule(COMPONENTS, ".tag,\n.stat-chip");
+    assert!(holds(tone, "border: 1px solid transparent;"), "{tone}");
+    assert!(!COMPONENTS.contains("--tone-edge"), "no tone outline left");
+    for status in [".status-done", ".status-doing"] {
+        let body = rule(COMPONENTS, status);
+        assert!(!body.contains("border-color"), "{status}: {body}");
+        assert!(body.contains("background-color"), "{status} is filled");
+    }
+}
+
+#[test]
+fn show_hide_and_a_panel_action_are_filled_gray_buttons() {
+    for selector in [".password-toggle-btn", ".panel-action"] {
+        let body = rule(COMPONENTS, selector);
+        assert!(
+            holds(
+                body,
+                "background-color: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);"
+            ),
+            "{selector}: {body}"
+        );
+        assert!(
+            holds(body, "color: var(--text-primary);"),
+            "{selector}: {body}"
+        );
+        assert!(
+            !body.contains("var(--border-primary)"),
+            "{selector} has no outline: {body}"
+        );
+    }
+}
+
+#[test]
+fn a_focused_field_changes_only_its_border() {
+    let focus = rule(APP, ".input:focus");
+    assert!(
+        holds(focus, "border-color: var(--accent-primary);"),
+        "{focus}"
+    );
+    assert!(!focus.contains("background"), "no fill change: {focus}");
+}
+
+#[test]
+fn the_menu_s_icon_squares_rest_at_6_percent() {
+    let square = rule(COMPONENTS, ":where(.menu-square)");
+    assert!(
+        holds(
+            square,
+            "background: color-mix(in srgb, var(--text-primary) 6%, transparent);"
+        ),
+        "{square}"
+    );
+}
+
+const SITE: &str = include_str!("../assets/site.css");
+
+#[test]
+fn grouping_boxes_lose_their_frames_and_the_shell_its_rules() {
+    for (css, selector) in [
+        (COMPONENTS, ".panel-card"),
+        (COMPONENTS, ".stats-strip .stat"),
+        (COMPONENTS, ".release-card"),
+        (APP, ".settings-list"),
+        (COMPONENTS, ".nav-wrapper"),
+        (SITE, ".site-footer"),
+        (SITE, ".gallery-nav"),
+    ] {
+        let body = rule(css, selector);
+        assert!(!body.is_empty(), "a rule for {selector}");
+        assert!(
+            !body.lines().any(|line| {
+                let line = line.trim();
+                line.starts_with("border:")
+                    && !line.contains("none")
+                    && !line.contains("transparent")
+                    || line.starts_with("border-top:")
+                    || line.starts_with("border-bottom:")
+            }),
+            "{selector} draws no frame or rule: {body}"
+        );
+    }
+    assert!(
+        !COMPONENTS.contains(".release-card:hover"),
+        "a release in a feed does not float"
+    );
+}
+
+#[test]
+fn a_release_s_notes_take_the_small_square_muted_bullet() {
+    let bullet = rule(COMPONENTS, ".release-card-notes li::before");
+    for want in [
+        "content: \"\";",
+        "width: 0.3rem;",
+        "height: 0.3rem;",
+        "background-color: var(--ink-text-muted, var(--text-muted));",
+    ] {
+        assert!(holds(bullet, want), "{want} in {bullet}");
+    }
+}
+
+const DIALOG: &str = include_str!("../assets/dialog.css");
+
+#[test]
+fn a_hint_s_list_takes_the_small_square_muted_bullet() {
+    assert!(holds(rule(APP, ".hint-bullets"), "list-style: none;"));
+    let bullet = rule(APP, ".hint-bullets li::before");
+    for want in [
+        "width: 0.3rem;",
+        "height: 0.3rem;",
+        "background-color: var(--ink-text-muted, var(--text-muted));",
+    ] {
+        assert!(holds(bullet, want), "{want} in {bullet}");
+    }
+}
+
+#[test]
+fn a_dialog_grows_from_96_percent_in_240ms_and_leaves_in_180ms_with_its_dim() {
+    let open = rule(DIALOG, ".alert-dialog[data-state=\"open\"]");
+    assert!(
+        holds(
+            open,
+            "animation: alert-dialog-grow 240ms cubic-bezier(0.2, 0.8, 0.3, 1) forwards;"
+        ),
+        "{open}"
+    );
+    let dim = rule(DIALOG, ".alert-dialog-overlay[data-state=\"open\"]");
+    assert!(
+        dim.contains("240ms cubic-bezier(0.2, 0.8, 0.3, 1)"),
+        "the dim rides along: {dim}"
+    );
+    assert!(rule(DIALOG, ".alert-dialog[data-state=\"closed\"]").contains("180ms"));
+    assert!(rule(DIALOG, ".alert-dialog-overlay[data-state=\"closed\"]").contains("180ms"));
+    let grow = DIALOG
+        .split_once("@keyframes alert-dialog-grow {")
+        .map_or("", |(_, rest)| {
+            rest.split_once("\n}").map_or("", |(body, _)| body)
+        });
+    assert!(grow.contains("scale: 0.96;"), "{grow}");
+    assert!(
+        !grow.contains("transform"),
+        "the scale leaves the centering alone: {grow}"
+    );
+}
