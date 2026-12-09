@@ -125,13 +125,13 @@
     font-weight: 400;
 }
 
-/* Paragraphs in a dialog's body sit a small gap apart, whatever a host's
-   reset does to their margins. */
-:where(.alert-dialog-description > p) {
+/* Paragraphs in a dialog's body sit a small gap apart. A class in the
+   selector outranks a host's element reset such as `* { margin: 0 }`. */
+.alert-dialog-description > p {
     margin: 0;
 }
 
-:where(.alert-dialog-description > p + p) {
+.alert-dialog-description > p + p {
     margin-top: var(--space-2);
 }
 

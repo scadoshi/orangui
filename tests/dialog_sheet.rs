@@ -167,9 +167,7 @@ fn the_escape_button_never_shows() {
 }
 
 #[test]
-fn a_dialog_s_paragraphs_sit_a_small_gap_apart() {
-    assert!(rule(":where(.alert-dialog-description > p)").contains("margin: 0;"));
-    assert!(
-        rule(":where(.alert-dialog-description > p + p)").contains("margin-top: var(--space-2);")
-    );
+fn a_dialog_s_paragraphs_sit_a_small_gap_apart_over_a_host_margin_reset() {
+    assert!(rule(".alert-dialog-description > p").contains("margin: 0;"));
+    assert!(rule(".alert-dialog-description > p + p").contains("margin-top: var(--space-2);"));
 }
