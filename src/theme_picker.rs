@@ -103,11 +103,17 @@ pub fn DarkModeButton(is_dark: bool, onclick: EventHandler<MouseEvent>) -> Eleme
 }
 
 /// Light and dark as two icon squares, the sun then the moon, the mode in use
-/// lit. A press sets that mode on `theme` and keeps its name. `shown` is what
-/// shows as current when that should lag behind `theme`, as during a wipe.
+/// lit. A press sets that mode on `theme`, keeps its name and hands the new
+/// theme to `on_change`, for the host to save. `shown` is what shows as
+/// current when that should lag behind `theme`, as during a wipe.
 #[component]
-pub fn ModePair(theme: Signal<ThemeConfig>, shown: ReadSignal<ThemeConfig>) -> Element {
-    let mut theme = theme;
+pub fn ModePair(
+    theme: Signal<ThemeConfig>,
+    shown: ReadSignal<ThemeConfig>,
+    /// Called with the theme after a press sets it on `theme`, such as to save it.
+    #[props(default)]
+    on_change: Option<EventHandler<ThemeConfig>>,
+) -> Element {
     let is_dark = shown.read().is_dark;
     rsx! {
         div { class: "mode-pair", role: "group", "aria-label": "Mode",
@@ -119,10 +125,7 @@ pub fn ModePair(theme: Signal<ThemeConfig>, shown: ReadSignal<ThemeConfig>) -> E
                     "aria-label": label,
                     title: label,
                     "aria-pressed": if dark == is_dark { "true" } else { "false" },
-                    onclick: move |_| {
-                        let name = theme.read().name.clone();
-                        theme.set(ThemeConfig { name, is_dark: dark });
-                    },
+                    onclick: move |_| set_mode(theme, dark, on_change),
                     ModeIcon { dark }
                 }
             }
@@ -130,10 +133,27 @@ pub fn ModePair(theme: Signal<ThemeConfig>, shown: ReadSignal<ThemeConfig>) -> E
     }
 }
 
+/// Sets `dark` on `theme`, keeping its name, then hands the new theme to `on_change`.
+fn set_mode(
+    mut theme: Signal<ThemeConfig>,
+    dark: bool,
+    on_change: Option<EventHandler<ThemeConfig>>,
+) {
+    let name = theme.read().name.clone();
+    let next = ThemeConfig {
+        name,
+        is_dark: dark,
+    };
+    theme.set(next.clone());
+    if let Some(on_change) = on_change {
+        on_change.call(next);
+    }
+}
+
 /// The theme button: the palette as a nav icon square, no name. It opens the
 /// themes in a [`ThemeSheet`] (`div.theme-picker-sheet`, after
 /// `div.theme-picker`), a drawer on a wide window, with a [`ModePair`] in its
-/// header.
+/// header. Each pick and each mode press goes to `on_change`.
 #[component]
 pub fn ThemePicker(
     theme: Signal<ThemeConfig>,
@@ -149,6 +169,9 @@ pub fn ThemePicker(
     /// A hint's open signal, for the sheet header's "?".
     #[props(default)]
     hint: Option<Signal<bool>>,
+    /// Called with the theme after a pick or a mode press sets it on `theme`, such as to save it.
+    #[props(default)]
+    on_change: Option<EventHandler<ThemeConfig>>,
 ) -> Element {
     // Always taken, so the hook order holds whether or not the host passes one.
     let own_open = use_signal(|| false);
@@ -187,8 +210,12 @@ pub fn ThemePicker(
                     open,
                     theme,
                     hint,
-                    on_save: |_| {},
-                    trailing: rsx! { ModePair { theme, shown } },
+                    on_save: move |picked| {
+                        if let Some(on_change) = on_change {
+                            on_change.call(picked);
+                        }
+                    },
+                    trailing: rsx! { ModePair { theme, shown, on_change } },
                 }
             }
         }
@@ -235,6 +262,44 @@ mod tests {
         );
         assert!(html.contains("<circle"), "the sun: {html}");
         assert!(!html.contains(">Light<"), "{html}");
+    }
+
+    thread_local! {
+        static SAVED: std::cell::RefCell<Vec<(ThemeConfig, ThemeConfig)>> = const { std::cell::RefCell::new(Vec::new()) };
+        static PAIR: std::cell::Cell<Option<(Signal<ThemeConfig>, EventHandler<ThemeConfig>)>> =
+            const { std::cell::Cell::new(None) };
+    }
+
+    #[test]
+    fn a_mode_press_sets_the_mode_then_hands_the_theme_to_on_change() {
+        fn app() -> Element {
+            let theme = use_signal(|| ThemeConfig {
+                name: "rustbelt".to_string(),
+                is_dark: false,
+            });
+            // Keeps what the host is told beside what the signal holds as it is told.
+            let saved = use_callback(move |picked: ThemeConfig| {
+                let held = theme.peek().clone();
+                SAVED.with(|s| s.borrow_mut().push((picked, held)));
+            });
+            let on_change = EventHandler::new(move |picked| saved.call(picked));
+            PAIR.with(|p| p.set(Some((theme, on_change))));
+            rsx! { ModePair { theme, shown: theme, on_change } }
+        }
+        let mut dom = VirtualDom::new(app);
+        dom.rebuild_in_place();
+        let (theme, on_change) = PAIR.with(std::cell::Cell::get).unwrap();
+        dom.in_scope(ScopeId::APP, || set_mode(theme, true, Some(on_change)));
+        let dark = ThemeConfig {
+            name: "rustbelt".to_string(),
+            is_dark: true,
+        };
+        dom.in_runtime(|| assert_eq!(*theme.peek(), dark));
+        SAVED.with(|s| assert_eq!(*s.borrow(), vec![(dark.clone(), dark)]));
+        // With no handler the press still sets the mode.
+        dom.in_scope(ScopeId::APP, || set_mode(theme, false, None));
+        dom.in_runtime(|| assert!(!theme.peek().is_dark));
+        SAVED.with(|s| assert_eq!(s.borrow().len(), 1));
     }
 
     #[test]

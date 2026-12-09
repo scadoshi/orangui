@@ -4,7 +4,7 @@
 //! takes the container's radius less the border and its inset instead, so the two curves match.
 //! Clickable and read-only chips share the corner and differ by border, hover, press and fill. No
 //! rule sets a radius of its own, except the shapes that are no container, chip or button: dots,
-//! bars, handles, focus rings, round buttons and a field's squared clear, and the iOS mask's box,
+//! bars, handles, focus rings and round buttons, and the iOS mask's box,
 //! square under the mask.
 
 #![expect(
@@ -47,7 +47,7 @@ fn nested(radius: &str) -> bool {
 }
 
 /// Rules whose shape is no container, chip or button, each with its own radius.
-const OUT_OF_SCOPE: [&str; 6] = [
+const OUT_OF_SCOPE: [&str; 5] = [
     // The hamburger's bars.
     ".nav-toggle-bar",
     // A theme's color dot.
@@ -58,8 +58,6 @@ const OUT_OF_SCOPE: [&str; 6] = [
     ":where(a):not([class]):focus-visible",
     // The gallery's round arrows.
     ".gallery-nav",
-    // A field's clear, squared so its red outline draws whole.
-    ".input-clear-btn",
 ];
 
 /// `css` without its comments, the same length so offsets still line up.
