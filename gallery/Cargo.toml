@@ -1,0 +1,18 @@
+[package]
+name = "gallery"
+version = "0.0.0"
+edition = "2024"
+description = "The kit gallery: every state of every orangui element on one page, built from the real components"
+publish = false
+
+[dependencies]
+# The kit, with its toast feature on so the later sections can show the stack.
+orangui = { path = "..", features = ["toast"] }
+dioxus = { version = "0.7.9", features = ["web"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+# The page's query string, which picks the section, the theme and the mode.
+web-sys = { version = "0.3", features = ["Window", "Location"] }
+
+[lints]
+workspace = true

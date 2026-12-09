@@ -1,0 +1,148 @@
+/* The host's base, as every orangui host writes it (body, the themed
+   wrapper), then the gallery's own layout: the section frame, the specimen
+   grid and the captions. Every element drawn inside a specimen takes its look
+   from the kit's sheets alone. */
+html {
+    color-scheme: dark;
+}
+
+html:has(.theme-wrapper[class$="-light"]) {
+    color-scheme: light;
+}
+
+body {
+    font-family: "JetBrains Mono", monospace;
+    line-height: 1.6;
+    font-size: 14px;
+    margin: 0;
+}
+
+.theme-wrapper {
+    min-height: 100vh;
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+}
+
+.frame-page {
+    min-height: 0;
+}
+
+.gallery-index {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3) var(--space-5);
+    padding: var(--space-4) var(--space-5);
+    border-bottom: 1px solid var(--border-secondary);
+    font-size: 0.8rem;
+}
+
+.gallery-index a {
+    color: var(--accent-primary);
+    text-decoration: none;
+}
+
+.gallery-section {
+    padding: var(--space-6) var(--space-5);
+    border-bottom: 1px solid var(--border-secondary);
+}
+
+.gallery-section > h2 {
+    margin: 0 0 var(--space-2);
+    font-size: 1.125rem;
+}
+
+.gallery-section > .gallery-lede {
+    margin: 0 0 var(--space-5);
+    color: var(--text-muted);
+    font-size: 0.8rem;
+}
+
+.specimens {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-5);
+    align-items: flex-start;
+}
+
+.specimen {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+    max-width: 100%;
+}
+
+.specimen-caption {
+    margin: 0;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+
+.specimen-stage {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    overflow-x: auto;
+    border: 1px dashed var(--border-secondary);
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.specimen-stage.is-bare {
+    overflow-x: auto;
+    padding: 0;
+    border-style: solid;
+}
+
+.specimen-stage iframe {
+    display: block;
+    max-width: none;
+    flex-shrink: 0;
+    border: 0;
+}
+
+.specimen-stage .input-clear-wrap {
+    margin-bottom: 0;
+    width: 18rem;
+    max-width: 100%;
+}
+
+.specimen-stage .site-footer {
+    width: 100%;
+}
+
+/* The footer's row, as the portfolio lays it: the copyright and the calls to
+   action on one centered line. The kit ships .site-footer and its note only. */
+.footer-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem 1rem;
+    margin-bottom: 1rem;
+}
+
+.footer-copy {
+    margin: 0;
+}
+
+.footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
+.footer-stage {
+    width: 100%;
+}
+
+/* A host's plain link: the accent, no underline. The kit's own links
+   (.nav-links, .nav-cta) style themselves past this. */
+:where(a):not([class]),
+:where(a):not([class]):visited {
+    color: var(--ink-accent-primary, var(--accent-primary));
+    text-decoration: none;
+}

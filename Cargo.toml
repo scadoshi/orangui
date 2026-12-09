@@ -71,8 +71,8 @@ webbrowser = { version = "1", optional = true }
 [workspace]
 # orangui stays the root package, so a host's `orangui = { git = ... }` finds
 # it where it always has; orangui-core is the Dioxus-free half beside it.
-members = [".", "orangui-core"]
-default-members = [".", "orangui-core"]
+members = [".", "orangui-core", "gallery"]
+default-members = [".", "orangui-core", "gallery"]
 resolver = "3"
 
 [lints]
