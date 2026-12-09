@@ -64,6 +64,12 @@ impl AppLifecycle {
         *self.phase.read()
     }
 
+    /// Whether the app is in the background now, without subscribing.
+    #[cfg(feature = "toast")]
+    pub(crate) fn in_background(&self) -> bool {
+        *self.phase.peek() == AppPhase::Background
+    }
+
     /// How many times the app has come back to the foreground. Reading it
     /// subscribes the caller, so an effect that reads it runs again on each
     /// return.

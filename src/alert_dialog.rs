@@ -498,7 +498,8 @@ fn link_opens_tab(href: &str) -> bool {
 
 /// The page-wide keys for an open dialog, installed once per page by
 /// [`DialogHostView`]. Escape clicks the dialog's hidden escape button, so it
-/// closes the dialog and holds while busy work runs; on an open hint it clicks the hint's ×, and
+/// closes the dialog and holds while busy work runs, or the open dim when a host's own dialog has
+/// no such button; on an open hint it clicks the hint's ×, and
 /// no other key is the hint's. Enter clicks the first
 /// enabled `.alert-dialog-action`, which is a non-danger `Confirm` or a
 /// non-danger [`ActionButton`] with a handler. With none, and every action
@@ -519,7 +520,12 @@ if (!window.__oranguiDialogKeys) {
             return;
         }
         if (e.key === 'Escape') {
-            dialog.querySelector('.alert-dialog-escape').click();
+            // The kit's dialogs carry a hidden escape button; a host's own dialog without one
+            // closes the way a click on its dim does.
+            const escape = dialog.querySelector('.alert-dialog-escape');
+            const overlay = document.querySelector('.alert-dialog-overlay[data-state="open"]');
+            if (escape) escape.click();
+            else if (overlay) overlay.click();
             return;
         }
         if (e.key === 'Tab') {
@@ -727,7 +733,16 @@ if (!window.__oranguiHint) {
     let lit = null;
     let queued = false;
     let floor = 8;
-    const margin = 8;
+    // The kit's --space-2, measured in the card on each open, since a host may scale it.
+    let margin = 8;
+    const space = (pop) => {
+        const probe = document.createElement('div');
+        probe.style.cssText = 'position:absolute;visibility:hidden;width:var(--space-2)';
+        pop.appendChild(probe);
+        const width = probe.getBoundingClientRect().width;
+        probe.remove();
+        return width || 8;
+    };
     // A hint drops from whatever opened it: the button or link clicked just before it opens.
     document.addEventListener('click', (e) => {
         const hit = e.target.closest && e.target.closest('[data-hint-anchor], button, a, [role="button"]');
@@ -761,14 +776,22 @@ if (!window.__oranguiHint) {
         pop.style.setProperty('--hint-y', `${y}px`);
         pop.classList.add('hint-anchored');
     };
-    // The card follows its ? as the page scrolls or the window resizes, once a frame.
+    // The card follows its ? as the page scrolls or the window resizes, once a frame, and
+    // closes once the ? has left the window.
     const follow = () => {
         if (!lit || queued) return;
         queued = true;
         requestAnimationFrame(() => {
             queued = false;
             const pop = open();
-            if (pop && lit && lit.isConnected) put(pop, lit);
+            if (!pop || !lit || !lit.isConnected) return;
+            const box = lit.getBoundingClientRect();
+            if (box.bottom <= 0 || box.top >= innerHeight) {
+                const close = pop.querySelector('.hint-close');
+                if (close) close.click();
+                return;
+            }
+            put(pop, lit);
         });
     };
     addEventListener('scroll', follow, { capture: true, passive: true });
@@ -782,6 +805,7 @@ if (!window.__oranguiHint) {
                 pop.classList.remove('hint-anchored');
                 pop.style.removeProperty('--hint-x');
                 pop.style.removeProperty('--hint-y');
+                margin = space(pop);
                 // Under the status bar (dialog.css's --hint-floor, a step over the default spot)
                 // and under the header.
                 floor = Math.max(pop.offsetTop - margin, headerBottom() + margin);
@@ -1107,7 +1131,7 @@ mod tests {
         clippy::string_slice,
         reason = "a test over ASCII markup; a bad slice fails the test"
     )]
-    fn escape_closes_a_confirm_through_its_own_hidden_button_not_the_dim() {
+    fn escape_closes_a_confirm_through_its_hidden_button_and_a_host_dialog_through_its_dim() {
         let dom = mount();
         let html = dioxus_ssr::render(&dom);
         let escape = html.find(r#"class="alert-dialog-escape""#).unwrap();
@@ -1117,10 +1141,23 @@ mod tests {
             tag.contains("hidden") && tag.contains(r#"tabindex="-1""#),
             "{tag}"
         );
-        assert!(DIALOG_KEYS_JS.contains("dialog.querySelector('.alert-dialog-escape').click()"));
+        let keys = DIALOG_KEYS_JS
+            .split_once("if (e.key === 'Escape') {")
+            .and_then(|(_, rest)| rest.split_once("return;"))
+            .map_or("", |(body, _)| body);
         assert!(
-            !DIALOG_KEYS_JS.contains("overlay.click()"),
-            "the dim closes nothing"
+            keys.contains("const escape = dialog.querySelector('.alert-dialog-escape');"),
+            "{keys}"
+        );
+        assert!(keys.contains("if (escape) escape.click();"), "{keys}");
+        // A host's own dialog with no escape button closes the way a click on its dim does.
+        assert!(
+            keys.contains(r#"document.querySelector('.alert-dialog-overlay[data-state="open"]')"#),
+            "{keys}"
+        );
+        assert!(
+            keys.contains("else if (overlay) overlay.click();"),
+            "{keys}"
         );
     }
 
@@ -1364,6 +1401,32 @@ mod tests {
                 DIALOG_KEYS_JS.contains(".alert-dialog-actions > :not(.alert-dialog-icon)"),
                 "{DIALOG_KEYS_JS}"
             );
+        }
+    }
+
+    #[test]
+    fn a_hint_drops_from_its_question_mark_and_stays_in_the_window() {
+        for part in [
+            // Under the ?, else over it, else as low as it fits whole.
+            "let y = Math.max(floor, box.bottom + margin);",
+            "const above = box.top - margin - h;",
+            "Math.max(floor, innerHeight - h - margin)",
+            // Across from the ?'s left edge, inside the window.
+            "Math.max(margin, Math.min(box.left, innerWidth - pop.offsetWidth - margin))",
+            // Never under the header.
+            "headerBottom() + margin",
+            // Its step is the kit's --space-2, measured.
+            "width:var(--space-2)",
+            "margin = space(pop);",
+            // It follows on scroll and resize, and closes once its ? leaves the window.
+            "addEventListener('scroll', follow, { capture: true, passive: true });",
+            "addEventListener('resize', follow);",
+            "if (box.bottom <= 0 || box.top >= innerHeight) {",
+            "pop.querySelector('.hint-close')",
+            // A card reused for a second hint starts over.
+            "pop.classList.remove('hint-anchored');",
+        ] {
+            assert!(HINT_PLACE_JS.contains(part), "{part}");
         }
     }
 }

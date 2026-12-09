@@ -27,7 +27,7 @@ if (!window.__oranguiThemeKeys) {
     document.addEventListener('keydown', (e) => {
         if (e.isComposing || document.querySelector('.alert-dialog[data-state="open"]')) return;
         const sheet = Array.from(document.querySelectorAll('.bottom-sheet.show'))
-            .find((s) => s.querySelector('.theme-swatches'));
+            .find((s) => s.querySelector('.theme-swatches, .theme-thumb'));
         if (!sheet) return;
         const focus = document.activeElement;
         if (focus && focus.closest('.theme-search')) return;
@@ -41,21 +41,24 @@ if (!window.__oranguiThemeKeys) {
 }
 "#;
 
-/// One selectable theme row: name on the left, swatch dots on the right. The
-/// dots take their colors from the theme's own class, so colors stay defined
-/// only in themes.css.
+/// One selectable theme row: name on the left, the host's thumbnail or the swatch dots on the
+/// right, inside the theme's own class, so colors stay defined only in themes.css.
 #[component]
 fn ThemeRow(
     /// Whether Enter in the search applies this theme, which the row shows as the cursor does.
     enter_target: bool,
     theme: String,
     mode: String,
-    mut selected: Signal<String>,
     mut live: Signal<ThemeConfig>,
     dark: Memo<bool>,
     on_pick: EventHandler<ThemeConfig>,
+    thumb: Option<Callback<ThemeConfig, Element>>,
 ) -> Element {
-    let is_selected = selected() == theme;
+    let is_selected = live.read().name == theme;
+    let tile = ThemeConfig {
+        name: theme.clone(),
+        is_dark: dark(),
+    };
     let click_theme = theme.clone();
     rsx! {
         button {
@@ -67,10 +70,9 @@ fn ThemeRow(
                 (false, false) => "pref-row",
             },
             onclick: move |_| {
-                if *selected.peek() == click_theme {
+                if live.peek().name == click_theme {
                     return;
                 }
-                selected.set(click_theme.clone());
                 let picked = ThemeConfig {
                     name: click_theme.clone(),
                     is_dark: dark(),
@@ -80,13 +82,14 @@ fn ThemeRow(
             },
             div { class: "pref-row-inner",
                 span { "{display_theme_name(&theme)}" }
-                div { class: "theme-swatches theme-{theme}-{mode}",
-                    span { class: "theme-dot", style: "background:var(--palette-1)" }
-                    span { class: "theme-dot", style: "background:var(--palette-2)" }
-                    span { class: "theme-dot", style: "background:var(--palette-3)" }
-                    span { class: "theme-dot", style: "background:var(--palette-4)" }
-                    span { class: "theme-dot", style: "background:var(--palette-5)" }
-                    span { class: "theme-dot", style: "background:var(--palette-6)" }
+                if let Some(thumb) = thumb {
+                    div { class: "theme-thumb theme-{theme}-{mode}", {thumb.call(tile)} }
+                } else {
+                    div { class: "theme-swatches theme-{theme}-{mode}",
+                        for n in 1..=6 {
+                            span { class: "theme-dot", style: "background:var(--palette-{n})" }
+                        }
+                    }
                 }
             }
         }
@@ -101,6 +104,11 @@ fn ThemeRow(
 /// On a keyboard the theme cursor walks the rows, Enter picks, and Enter with no row in focus closes (see the module
 /// docs). With `search` off the sheet is the rows alone. Registers with the [`OverlayBackStack`](crate::OverlayBackStack)
 /// through [`BottomSheet`].
+///
+/// A host that picks something other than the app's theme (an app icon, say) hands its own
+/// signal as `theme`, its rows' look as `thumb`, a row of its own as `leading`, and its Save as
+/// `children`. A `theme` whose name is no row's lights none, for a leading row that stands for no
+/// theme.
 #[component]
 pub fn ThemeSheet(
     mut open: Signal<bool>,
@@ -115,21 +123,35 @@ pub fn ThemeSheet(
     /// app leaves it out.
     #[props(default = true)]
     search: bool,
+    /// The sheet's title.
+    #[props(default = "Themes".to_string())]
+    title: String,
+    /// Drawn in the header after the title, such as light and dark.
+    #[props(default)]
+    trailing: Option<Element>,
+    /// What each row shows at its right, drawn inside the row's theme class. The swatch dots
+    /// when `None`.
+    #[props(default)]
+    thumb: Option<Callback<ThemeConfig, Element>>,
+    /// A row of the host's, before the first group.
+    #[props(default)]
+    leading: Option<Element>,
+    /// After the rows, such as a Save dock.
+    #[props(default)]
+    children: Element,
 ) -> Element {
     use_effect(|| {
         document::eval(THEME_KEYS_JS);
     });
     crate::theme_cursor::use_theme_cursor(open);
-    let mut selected = use_signal(|| theme.peek().name.clone());
     // The mode follows the live theme, so a mode flipped while the sheet is up shows in its dots
     // and stays through a pick.
     let dark = use_memo(move || theme.read().is_dark);
     let mut query = use_signal(String::new);
 
-    // Opening reads the live theme, so the sheet marks what the app draws.
+    // Each open starts with an empty search. The lit row is always the one `theme` names.
     use_effect(move || {
         if open() {
-            selected.set(theme.peek().name.clone());
             query.set(String::new());
         }
     });
@@ -142,8 +164,7 @@ pub fn ThemeSheet(
     // closes; an empty search only closes; a search that matches nothing stays open.
     let apply_top = move |()| match enter_press(&query.peek(), top) {
         EnterPress::Apply(name) => {
-            if *selected.peek() != name {
-                selected.set(name.to_string());
+            if theme.peek().name != name {
                 let picked = ThemeConfig {
                     name: name.to_string(),
                     is_dark: *dark.peek(),
@@ -160,9 +181,10 @@ pub fn ThemeSheet(
     rsx! {
         BottomSheet {
             open,
-            title: "Themes".to_string(),
+            title,
             dim: SheetDim::Phone,
             hint,
+            trailing,
             closable: true,
             on_dismiss: move |()| open.set(false),
             if search {
@@ -171,6 +193,7 @@ pub fn ThemeSheet(
             if found.is_empty() {
                 NoThemeMatch {}
             }
+            {leading}
             for group in found {
                 div { class: "theme-group-label",
                     span { class: "stat-chip stat-chip-p1", "{group.label}" }
@@ -180,13 +203,14 @@ pub fn ThemeSheet(
                         enter_target: target == Some(t),
                         theme: t.to_string(),
                         mode: mode.clone(),
-                        selected,
                         live: theme,
                         dark,
                         on_pick: on_save,
+                        thumb,
                     }
                 }
             }
+            {children}
         }
     }
 }
@@ -230,6 +254,73 @@ mod tests {
     }
 
     #[test]
+    fn a_host_fills_the_title_header_rows_and_foot() {
+        fn app() -> Element {
+            let open = use_signal(|| true);
+            // A name no row has, as a held pick standing for the leading row.
+            let theme = use_signal(|| ThemeConfig {
+                name: String::new(),
+                is_dark: true,
+            });
+            rsx! {
+                ThemeSheet {
+                    open,
+                    theme,
+                    on_save: |_| {},
+                    search: false,
+                    title: "App icon",
+                    trailing: rsx! { span { class: "modes" } },
+                    thumb: |t: ThemeConfig| rsx! { i { "{t.name}" } },
+                    leading: rsx! { button { class: "pref-row", "Match theme" } },
+                    span { class: "save" }
+                }
+            }
+        }
+        let html = render(app);
+        assert!(
+            html.contains(r#"<span class="sheet-title">App icon</span><span class="modes">"#),
+            "{html}"
+        );
+        assert!(
+            html.contains(r#"<div class="theme-thumb theme-nord-dark"><i>nord</i></div>"#),
+            "{html}"
+        );
+        assert!(!html.contains("theme-swatches"), "{html}");
+        let leading = html.find("Match theme");
+        assert!(
+            leading.is_some() && leading < html.find("theme-group-label"),
+            "{html}"
+        );
+        assert!(
+            html.find(r#"class="save""#) > html.rfind("theme-thumb"),
+            "{html}"
+        );
+        assert!(!html.contains("pref-row selected"), "nothing lit: {html}");
+    }
+
+    #[test]
+    fn the_lit_row_follows_the_theme_a_host_sets() {
+        let mut dom = VirtualDom::new(|| {
+            let open = use_signal(|| true);
+            let theme = use_context_provider(|| {
+                Signal::new(ThemeConfig {
+                    name: "nord".to_owned(),
+                    is_dark: true,
+                })
+            });
+            rsx! { ThemeSheet { open, theme, on_save: |_| {}, search: false } }
+        });
+        dom.rebuild_in_place();
+        let lit = |dom: &VirtualDom| dioxus_ssr::render(dom).matches("pref-row selected").count();
+        assert_eq!(lit(&dom), 1);
+        dom.in_scope(ScopeId::APP, || {
+            consume_context::<Signal<ThemeConfig>>().write().name = String::new();
+        });
+        dom.render_immediate(&mut dioxus::core::NoOpMutations);
+        assert_eq!(lit(&dom), 0, "a host's pick of no row lights none");
+    }
+
+    #[test]
     fn nothing_is_enter_s_target_with_an_empty_search() {
         fn app() -> Element {
             let open = use_signal(|| true);
@@ -238,6 +329,14 @@ mod tests {
         }
         let html = render(app);
         assert!(!html.contains("enter-target"), "{html}");
+    }
+
+    #[test]
+    fn enter_finds_a_sheet_of_thumbnails_too() {
+        assert!(
+            THEME_KEYS_JS.contains("s.querySelector('.theme-swatches, .theme-thumb')"),
+            "{THEME_KEYS_JS}"
+        );
     }
 
     #[test]
