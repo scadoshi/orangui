@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<!-- The dx shell (title filled in at build) plus one script. A nav case the gallery embeds
+     (`embed=1` in its address) neither takes the page's focus nor holds the Tab key, so the
+     page's own controls stay reachable by keyboard; run standalone, the case keeps the kit's
+     real behavior. -->
+<html lang="en">
+    <head>
+        <title>{app_title}</title>
+        <meta content="text/html;charset=utf-8" http-equiv="Content-Type">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta charset="UTF-8">
+        <script>
+            (function () {
+                if (!/[?&]embed=1(&|$)/.test(location.search)) return;
+                HTMLElement.prototype.focus = function () {};
+                window.addEventListener("keydown", function (e) {
+                    if (e.key === "Tab") e.stopImmediatePropagation();
+                }, true);
+            })();
+        </script>
+    </head>
+    <body>
+        <div id="main"></div>
+    </body>
+</html>

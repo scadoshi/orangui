@@ -27,6 +27,13 @@ body {
     min-height: 100vh;
 }
 
+/* A nav case never scrolls inside its frame: what overhangs (the margin under the bar, a
+   closed sheet waiting past the edge) is clipped. */
+html:has(.frame-page),
+html:has(.frame-page) body {
+    overflow: hidden;
+}
+
 .gallery-index {
     display: flex;
     flex-wrap: wrap;
@@ -178,4 +185,23 @@ a:where(:not(.link-btn)):visited {
 :where(a):not([class]):visited {
     color: var(--ink-accent-primary, var(--accent-primary));
     text-decoration: none;
+}
+
+.gallery-missing {
+    padding: var(--space-5);
+}
+
+/* A search field takes the stage's room up to a comfortable width. */
+.specimen-stage .input-clear-wrap {
+    width: 18rem;
+    max-width: 100%;
+    margin-bottom: 0;
+    /* The hidden clear x keeps a wide touch area past the edge; it does not widen the stage. */
+    overflow: clip;
+    overflow-clip-margin: 6px;
+}
+
+/* The field's padding counts inside its width here, as a host with a border-box reset has it. */
+.specimen-stage .input-clear-wrap > .input {
+    box-sizing: border-box;
 }

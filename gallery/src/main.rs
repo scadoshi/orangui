@@ -52,6 +52,7 @@ fn Gallery() -> Element {
     let look = use_context::<Look>();
     let only: Option<usize> = host::query("section").and_then(|s| s.parse().ok());
     let shown = |n: usize| only.is_none_or(|o| o == n);
+    let known = only.is_none_or(|o| (1..=SECTIONS.len()).contains(&o));
     let carried = look.query_string();
     rsx! {
         nav { class: "gallery-index",
@@ -59,6 +60,9 @@ fn Gallery() -> Element {
                 a { key: "{id}", href: "?section={n + 1}&{carried}#{id}", "{n + 1} {title}" }
             }
             a { href: "?{carried}", "all" }
+        }
+        if !known {
+            p { class: "gallery-lede gallery-missing", "No such section." }
         }
         for n in 0..SECTIONS.len() {
             if shown(n + 1) {

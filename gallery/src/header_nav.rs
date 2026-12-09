@@ -101,12 +101,23 @@ fn ThemeSquare() -> Element {
     }
 }
 
-/// A search field holding `text`, with the clear x the kit puts beside it.
+/// A search field holding `text`, with the clear x the kit puts beside it. The text comes
+/// back a moment after the x clears it, so the cell keeps matching its caption.
 #[component]
 fn SearchField(text: &'static str) -> Element {
-    let value = use_signal(|| text.to_owned());
+    let mut value = use_signal(|| text.to_owned());
     rsx! {
-        TextInput { value, placeholder: "Search", on_clear: |()| {} }
+        TextInput {
+            value,
+            placeholder: "Search",
+            on_clear: move |()| {
+                spawn(async move {
+                    let mut wait = document::eval("setTimeout(() => dioxus.send(true), 1500);");
+                    let _ = wait.recv::<bool>().await;
+                    value.set(text.to_owned());
+                });
+            },
+        }
     }
 }
 

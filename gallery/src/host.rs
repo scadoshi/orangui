@@ -214,7 +214,9 @@ pub(crate) fn FrameSpecimen(
         Specimen { caption, bare: true, force, target: target.or(Some(".nav-toggle")),
             iframe {
                 title: caption,
-                src: "?frame={case.slug()}&{query_string}",
+                // Specimens, not controls of the page: Tab walks past them.
+                tabindex: "-1",
+                src: "?frame={case.slug()}&embed=1&{query_string}",
                 height: "{height}",
             }
         }
