@@ -119,9 +119,16 @@ mod tests {
         assert!(!css.contains("columns: 2;"), "one column at every width");
         let groups = rule(".shortcut-groups");
         assert!(
-            groups.contains("display: flex;") && groups.contains("flex-direction: column;"),
-            "{groups}"
+            groups.contains("display: grid;")
+                && groups.contains("grid-template-columns: minmax(0, max-content) 1fr;"),
+            "one keys column for every group: {groups}"
         );
+        for part in [".shortcut-group", ".shortcuts", ".shortcut"] {
+            assert!(
+                rule(part).contains("grid-template-columns: subgrid;"),
+                "{part} sits on the groups' grid"
+            );
+        }
     }
 
     #[test]

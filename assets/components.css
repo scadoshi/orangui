@@ -1891,17 +1891,19 @@ html:has(.bottom-sheet.show) body,
 
 /* ---- Keyboard shortcuts (orangui::ShortcutsSheet, ShortcutRow) ----
    One row per key: its keys in the hint's key style at the left, what it
-   does after them. The keys column is as wide as the widest keys, each row
-   on the list's grid; the keys sit inline, spaced as words. The sheet opens
-   over every overlay. */
+   does after them. The keys column is as wide as the widest keys in the
+   whole sheet: the groups, their lists and rows all sit on the groups' one
+   grid, so every description starts at the same x. The keys sit inline,
+   spaced as words. The sheet opens over every overlay. */
 
 .shortcuts {
     list-style: none;
     margin: 0;
     padding: 0;
     display: grid;
-    grid-template-columns: minmax(0, max-content) 1fr;
-    gap: var(--space-2) var(--space-3);
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    row-gap: var(--space-2);
 }
 
 /* Keys wider than their share wrap between keys rather than squeeze what they do. */
@@ -1925,15 +1927,22 @@ html:has(.bottom-sheet.show) body,
     color: var(--ink-text-muted, var(--text-muted));
 }
 
-/* The groups, each under a small heading, in one column in the ordinary drawer at every width. */
+/* The groups, each under a small heading, in one column in the ordinary drawer at every width, on one grid of keys and descriptions. */
 .shortcut-groups {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
+    display: grid;
+    grid-template-columns: minmax(0, max-content) 1fr;
+    gap: var(--space-4) var(--space-3);
+}
+
+.shortcut-group {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
 }
 
 /* A group's heading is a plain h3: the type scale's 1rem, bold. */
 .shortcut-group-title {
+    grid-column: 1 / -1;
     margin: 0 0 var(--space-2);
     font-size: 1rem;
     font-weight: 700;
