@@ -67,7 +67,7 @@ orangui-core/src/        # no Dioxus, no web-sys; orangui re-exports what it alr
 └── theme.rs             # ThemeConfig, ALLOWED_THEMES, THEME_GROUPS, COLORBLIND_THEMES, display_theme_name
 
 assets/
-├── themes.css           # 50 themes, a dark and a light block each, gruvbox dark in :root, and the sink and grid mixed from them
+├── themes.css           # 24 themes, a dark and a light block each, gruvbox dark in :root, and the sink and grid mixed from them
 ├── components.css       # the rules for the components above
 ├── grid-cells.js        # GridCells' canvas drawing: the rain, then one redraw per theme change
 ├── splash.js            # Splash on a prerendered page: the whole opening from first paint, before the app is up

@@ -43,9 +43,9 @@ fn body(html: &str) -> &str {
     html.get(start..end).unwrap()
 }
 
-fn darcula() -> ThemeConfig {
+fn nord() -> ThemeConfig {
     ThemeConfig {
-        name: "darcula".to_string(),
+        name: "nord".to_string(),
         is_dark: true,
     }
 }
@@ -55,14 +55,14 @@ fn the_site_picker_opens_the_app_sheet_body() {
     fn site() -> Element {
         let stack = use_overlay_back_stack();
         use_context_provider(|| stack);
-        let theme = use_signal(darcula);
+        let theme = use_signal(nord);
         let open = use_signal(|| true);
         rsx! { ThemePicker { theme, open } }
     }
     fn app() -> Element {
         let stack = use_overlay_back_stack();
         use_context_provider(|| stack);
-        let theme = use_signal(darcula);
+        let theme = use_signal(nord);
         let open = use_signal(|| true);
         rsx! {
             SheetFrame { wide: SheetWide::Drawer,
@@ -102,7 +102,7 @@ fn a_host_can_leave_the_search_out() {
     fn app() -> Element {
         let stack = use_overlay_back_stack();
         use_context_provider(|| stack);
-        let theme = use_signal(darcula);
+        let theme = use_signal(nord);
         let open = use_signal(|| true);
         rsx! { ThemeSheet { open, theme, search: false, on_save: |_| {} } }
     }
