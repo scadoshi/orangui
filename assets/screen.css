@@ -131,6 +131,7 @@
     align-items: center;
     justify-content: center;
     height: 1.7rem;
+    --control-h: 1.7rem;
     opacity: var(--fade-corner);
     padding: var(--space-1) var(--space-2);
 }
