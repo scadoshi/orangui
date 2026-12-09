@@ -1545,7 +1545,8 @@ a.nav-dropdown-item.active:visited {
     bottom: calc(env(safe-area-inset-bottom, 0px) + var(--space-4));
     right: calc(env(safe-area-inset-right, 0px) + var(--space-4));
     background: var(--bg-primary);
-    border: 1px solid var(--border-primary);
+    /* Floating chrome lifts by its shadow alone, with no outline. */
+    border: 0;
     border-radius: var(--panel-radius);
     box-shadow: var(--shadow-md);
     transform: translateX(calc(100% + var(--space-4)));
@@ -1733,8 +1734,14 @@ html:has(.bottom-sheet.show) body,
     transition: none;
 }
 
-.bottom-sheet .action-bar {
-    padding-bottom: var(--space-4);
+/* A drawer's action row sits inside the drawer's padding at its sides and foot, with no rule above it and no strip under it: a button's own bottom margin goes. */
+.bottom-sheet > .action-bar {
+    border-top: none;
+    padding: 0 var(--panel-pad) var(--panel-pad);
+}
+
+.bottom-sheet > .action-bar > * {
+    margin-bottom: 0;
 }
 
 /* One header for every sheet: the title on the left in bold, what the host

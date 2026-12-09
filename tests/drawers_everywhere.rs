@@ -17,7 +17,7 @@ fn every_sheet_floats_inset_on_the_right_at_every_width() {
         "top: calc(env(safe-area-inset-top, 0px) + var(--space-3));",
         "bottom: calc(env(safe-area-inset-bottom, 0px) + var(--space-4));",
         "right: calc(env(safe-area-inset-right, 0px) + var(--space-4));",
-        "border: 1px solid var(--border-primary);",
+        "border: 0;",
         "border-radius: var(--panel-radius);",
         "transform: translateX(calc(100% + var(--space-4)));",
         "box-shadow: var(--shadow-md);",
