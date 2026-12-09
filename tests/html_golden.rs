@@ -374,3 +374,13 @@ fn an_external_link_ends_on_the_arrow_hidden_from_readers() {
     }
     golden("external_link", &render(link));
 }
+
+#[test]
+fn a_link_button_reads_its_words_then_the_arrow() {
+    fn link() -> Element {
+        rsx! {
+            orangui::LinkButton { href: "https://github.com/sponsors", "Sponsor" }
+        }
+    }
+    golden("link_button", &render(link));
+}
