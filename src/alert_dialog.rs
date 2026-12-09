@@ -498,7 +498,8 @@ fn link_opens_tab(href: &str) -> bool {
 
 /// The page-wide keys for an open dialog, installed once per page by
 /// [`DialogHostView`]. Escape clicks the dialog's hidden escape button, so it
-/// closes the dialog and holds while busy work runs; on an open hint it clicks the hint's ×, and
+/// closes the dialog and holds while busy work runs, or the open dim when a host's own dialog has
+/// no such button; on an open hint it clicks the hint's ×, and
 /// no other key is the hint's. Enter clicks the first
 /// enabled `.alert-dialog-action`, which is a non-danger `Confirm` or a
 /// non-danger [`ActionButton`] with a handler. With none, and every action
@@ -519,7 +520,12 @@ if (!window.__oranguiDialogKeys) {
             return;
         }
         if (e.key === 'Escape') {
-            dialog.querySelector('.alert-dialog-escape').click();
+            // The kit's dialogs carry a hidden escape button; a host's own dialog without one
+            // closes the way a click on its dim does.
+            const escape = dialog.querySelector('.alert-dialog-escape');
+            const overlay = document.querySelector('.alert-dialog-overlay[data-state="open"]');
+            if (escape) escape.click();
+            else if (overlay) overlay.click();
             return;
         }
         if (e.key === 'Tab') {
@@ -1125,7 +1131,7 @@ mod tests {
         clippy::string_slice,
         reason = "a test over ASCII markup; a bad slice fails the test"
     )]
-    fn escape_closes_a_confirm_through_its_own_hidden_button_not_the_dim() {
+    fn escape_closes_a_confirm_through_its_hidden_button_and_a_host_dialog_through_its_dim() {
         let dom = mount();
         let html = dioxus_ssr::render(&dom);
         let escape = html.find(r#"class="alert-dialog-escape""#).unwrap();
@@ -1135,10 +1141,23 @@ mod tests {
             tag.contains("hidden") && tag.contains(r#"tabindex="-1""#),
             "{tag}"
         );
-        assert!(DIALOG_KEYS_JS.contains("dialog.querySelector('.alert-dialog-escape').click()"));
+        let keys = DIALOG_KEYS_JS
+            .split_once("if (e.key === 'Escape') {")
+            .and_then(|(_, rest)| rest.split_once("return;"))
+            .map_or("", |(body, _)| body);
         assert!(
-            !DIALOG_KEYS_JS.contains("overlay.click()"),
-            "the dim closes nothing"
+            keys.contains("const escape = dialog.querySelector('.alert-dialog-escape');"),
+            "{keys}"
+        );
+        assert!(keys.contains("if (escape) escape.click();"), "{keys}");
+        // A host's own dialog with no escape button closes the way a click on its dim does.
+        assert!(
+            keys.contains(r#"document.querySelector('.alert-dialog-overlay[data-state="open"]')"#),
+            "{keys}"
+        );
+        assert!(
+            keys.contains("else if (overlay) overlay.click();"),
+            "{keys}"
         );
     }
 
