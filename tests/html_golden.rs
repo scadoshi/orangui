@@ -384,3 +384,17 @@ fn a_link_button_reads_its_words_then_the_arrow() {
     }
     golden("link_button", &render(link));
 }
+
+#[test]
+fn a_skeleton_names_what_loads_and_hides_its_shapes() {
+    fn loading() -> Element {
+        rsx! {
+            orangui::Skeleton { label: "Loading decks", class: "deck-list",
+                orangui::SkeletonBar { class: "deck-row-art" }
+                p { orangui::GhostText { chars: 12 } }
+                span { class: "chip ghost-box", "Commander" }
+            }
+        }
+    }
+    golden("skeleton", &render(loading));
+}

@@ -92,6 +92,7 @@ mod password_input;
 mod release_card;
 mod sheet_focus;
 mod shortcuts_sheet;
+mod skeleton;
 mod splash;
 mod stats_strip;
 mod text_input;
@@ -192,6 +193,7 @@ pub use sheet_focus::{OpenFocus, use_sheet_entry, use_sheet_focus};
 pub use shortcuts_sheet::{
     GOT_IT, PageShortcuts, SHORTCUTS_TITLE, ShortcutGroup, ShortcutRow, ShortcutsSheet,
 };
+pub use skeleton::{GhostText, Skeleton, SkeletonBar};
 pub use splash::{SPLASH_JS, Splash, SplashGate};
 pub use stats_strip::StatsStrip;
 pub use text_input::{FieldLabel, TextInput};

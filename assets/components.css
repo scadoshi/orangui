@@ -3344,3 +3344,53 @@ html[data-wipe="left"]::view-transition-new(root) {
     background-color: var(--border-primary);
     color: var(--text-primary);
 }
+
+/* ---- Skeletons (orangui::Skeleton, SkeletonBar, GhostText, .ghost-box) ----
+   Plain shapes in the faint text tint, pulsing softly. A bar takes its size
+   and corner from the host's class for the element it stands for; a ghost
+   line sits in the text's own element and keeps its line height; a ghost box
+   is the real control, filled with the same tint and everything inside it
+   hidden, so a skeleton chip is the chip's shape alone. */
+
+.skeleton-bar {
+    display: block;
+    border-radius: var(--chip-radius);
+    background-color: color-mix(in srgb, var(--text-primary) 10%, transparent);
+    animation: skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.skeleton-bar.ghost-text {
+    display: inline-block;
+    height: 0.8em;
+    vertical-align: middle;
+}
+
+.ghost-box {
+    pointer-events: none;
+    border-color: transparent;
+    background-color: color-mix(in srgb, var(--text-primary) 10%, transparent);
+    color: transparent;
+    animation: skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.ghost-box > * {
+    visibility: hidden;
+}
+
+@keyframes skeleton-pulse {
+    0%,
+    100% {
+        opacity: 1;
+    }
+
+    61.8% {
+        opacity: 0.4;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .skeleton-bar,
+    .ghost-box {
+        animation: none;
+    }
+}
