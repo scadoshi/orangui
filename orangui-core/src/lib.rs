@@ -19,6 +19,7 @@
 //! - [`sheet_drag`]: when a dragged bottom sheet closes or springs back.
 //! - [`toast`]: how long a toast stays up, and whether it carries over to the next screen.
 //! - [`theme`]: the theme list, its picker groups and the stored pick.
+//! - [`font`]: the typeface an app's words are set in, picked in Settings.
 //!
 //! Every frame function is deterministic: the same inputs give the same
 //! output, so a client keeps time itself and asks for frame `n`.
@@ -27,6 +28,7 @@ pub mod chart_math;
 pub mod count_up;
 pub mod decode;
 pub mod diagram;
+pub mod font;
 pub mod grid_cursor;
 pub mod grid_rain;
 pub mod heat;

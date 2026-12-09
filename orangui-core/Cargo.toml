@@ -10,5 +10,9 @@ publish = false
 # ThemeConfig serializes so a host can keep the last pick wherever it stores settings.
 serde = { version = "1", features = ["derive"] }
 
+[dev-dependencies]
+# Pins the stored font names to what serde writes.
+serde_json = "1"
+
 [lints]
 workspace = true

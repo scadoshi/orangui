@@ -15,6 +15,8 @@ pub(crate) fn js_str(s: &str) -> String {
             '\n' => out.push_str("\\n"),
             '\r' => out.push_str("\\r"),
             '\t' => out.push_str("\\t"),
+            // A literal `</script>` would end an inline script early.
+            '<' => out.push_str("\\u003c"),
             // Control characters, and the two line terminators JavaScript reads inside a string.
             c if c.is_control() || c == '\u{2028}' || c == '\u{2029}' => {
                 let _: std::fmt::Result = write!(out, "\\u{:04x}", u32::from(c));
@@ -29,6 +31,11 @@ pub(crate) fn js_str(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_tag_opener_cannot_end_an_inline_script() {
+        assert_eq!(js_str("</script>"), r#""\u003c/script>""#);
+    }
 
     #[test]
     fn a_plain_selector_is_quoted_as_is() {
