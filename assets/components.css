@@ -37,16 +37,19 @@
        match. */
     --panel-radius: 0.875rem;
     --panel-pad: var(--space-4);
-    /* The nav's row: its icon squares and text links stand 36px tall. A
-       link takes the faint fill under a mouse; the page you are on takes
-       half of it under its accent, as faint as keeps the accent at 4.5:1
-       in every theme. */
+    /* The nav's row: its icon squares and text links stand 36px tall. */
     --nav-square: 2.25rem;
-    --nav-faint: color-mix(in srgb, var(--text-primary) 6%, transparent);
-    --nav-current: color-mix(in srgb, var(--text-primary) 3%, transparent);
     --chip-radius: 0.875rem;
     --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
     --enter-duration: 280ms;
+}
+
+/* A nav link takes the faint fill under a mouse; the page you are on takes half of it under its accent, as faint as keeps the accent at 4.5:1 in every theme. Declared on the element that carries the theme class too, so the mix takes that theme's text color rather than the root's. */
+:root,
+[class*="theme-"][class*="-dark"],
+[class*="theme-"][class*="-light"] {
+    --nav-faint: color-mix(in srgb, var(--text-primary) 6%, transparent);
+    --nav-current: color-mix(in srgb, var(--text-primary) 3%, transparent);
 }
 
 /* A control shorter than 36px rounds at 14/36 of its height, so its

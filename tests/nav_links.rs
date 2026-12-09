@@ -18,6 +18,11 @@ use support::{blocks_with_root, contrast, mix};
 const COMPONENTS: &str = include_str!("../assets/components.css");
 const NAV_FOLD: &str = include_str!("../assets/nav_fold.css");
 
+/// The head of the rule that declares the nav's fills: the root and every element that carries a
+/// theme class.
+const THEMED_FILLS: &str =
+    ":root,\n[class*=\"theme-\"][class*=\"-dark\"],\n[class*=\"theme-\"][class*=\"-light\"] {";
+
 /// The body of the first rule in `css` whose selector list starts with `selector`, a line of its
 /// own.
 fn rule<'css>(css: &'css str, selector: &str) -> &'css str {
@@ -64,16 +69,17 @@ fn a_nav_link_is_plain_text_with_a_faint_fill_on_hover_and_when_current() {
         "{active}"
     );
     let root = rule(COMPONENTS, ":root {");
+    let fills = rule(COMPONENTS, THEMED_FILLS);
     assert!(
         holds(
-            root,
+            fills,
             "--nav-faint: color-mix(in srgb, var(--text-primary) 6%, transparent);"
         ),
         "a faint fill is the text at 6%"
     );
     assert!(
         holds(
-            root,
+            fills,
             "--nav-current: color-mix(in srgb, var(--text-primary) 3%, transparent);"
         ),
         "the current page's fill is half that, so its accent reads"
@@ -166,4 +172,22 @@ fn a_nav_link_s_ink_reads_on_the_faint_fill_and_an_icon_on_the_hover_fill_in_eve
         })
         .collect();
     assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+/// A theme class sits on an element under the root, and a custom property's `color-mix()` resolves
+/// where it is declared. Declared on the root alone, the nav's fills would mix the root's text
+/// color, the default dark theme's, under a light theme's links.
+#[test]
+fn the_nav_fills_mix_the_theme_class_s_own_text_color() {
+    let fills = rule(COMPONENTS, THEMED_FILLS);
+    for name in ["--nav-faint:", "--nav-current:"] {
+        assert!(
+            fills.contains(name),
+            "{name} on every themed element: {fills}"
+        );
+        assert!(
+            !rule(COMPONENTS, ":root {").contains(name),
+            "{name} is not left on the root alone"
+        );
+    }
 }
