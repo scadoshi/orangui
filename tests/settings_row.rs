@@ -16,7 +16,12 @@ fn the_row_wraps_its_value_whole_and_only_when_it_must() {
     let row = rule(".settings-row");
     assert!(row.contains("flex-wrap: wrap;"), "{row}");
     let label = rule(".settings-row-label");
-    assert!(label.contains("flex-shrink: 0;"), "{label}");
+    assert!(
+        label.contains("min-width: 0;"),
+        "a long label shrinks to the row: {label}"
+    );
+    assert!(label.contains("overflow-wrap: anywhere;"), "{label}");
+    assert!(!label.contains("flex-shrink: 0"), "{label}");
     let value = rule(".settings-row-value");
     assert!(
         value.contains("margin-left: auto;"),

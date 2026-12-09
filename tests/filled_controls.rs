@@ -327,7 +327,7 @@ fn a_sheet_s_close_is_a_plain_x_that_reads_and_reaches_44px() {
 
 /// A field's clear is a plain × in the neutral button fill, a step deeper under a mouse, with no
 /// outline and not red, in the field's own squircle corner and inside the iOS mask; it stands as tall
-/// as the field and as wide, and reaches 44px each way. Its ink is the text color on the gray, which
+/// as the field and as wide, and while it shows reaches 44px each way. Its ink is the text color on the gray, which
 /// [`the_gray_reads_at_every_step_on_every_surface_in_every_theme`] holds at 4.5:1.
 #[test]
 fn a_field_s_clear_is_a_plain_x_in_a_filled_squircle_as_tall_as_the_field() {
@@ -370,11 +370,19 @@ fn a_field_s_clear_is_a_plain_x_in_a_filled_squircle_as_tall_as_the_field() {
         "inside the squircle mask"
     );
     let inset = value(
-        rule(COMPONENTS, ".input-clear-btn::before", "inset"),
+        rule(
+            COMPONENTS,
+            ".input-clear-wrap.has-text > .input-clear-btn::before",
+            "inset",
+        ),
         "inset",
     );
     assert_eq!(inset, "calc((100% - 2.75rem) / 2)", "44px whatever the box");
     assert!(px("2.75rem") >= 44.0);
+    assert!(
+        !COMPONENTS.contains("\n.input-clear-btn::before {"),
+        "an empty field's clear, no wider than nothing, reaches nowhere"
+    );
 }
 
 #[test]

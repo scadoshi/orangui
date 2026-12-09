@@ -71,7 +71,7 @@ window.__oranguiThemeFocus = (at) => {
     const sheet = openSheet();
     const row = sheet && rowsOf(sheet)[at];
     if (!row) return;
-    row.focus({ preventScroll: true });
+    if (window.__oranguiFocus) window.__oranguiFocus(row); else row.focus({ preventScroll: true });
     reveal(row, sheet, true);
 };
 window.__oranguiThemeReveal = () => {

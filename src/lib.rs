@@ -101,6 +101,8 @@ mod shortcuts_sheet;
 mod skeleton;
 mod splash;
 mod stats_strip;
+#[cfg(test)]
+mod test_dom;
 mod text_input;
 mod theme_cursor;
 mod theme_picker;

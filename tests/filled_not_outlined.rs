@@ -1,7 +1,7 @@
 //! House rules: read-only chips are filled (line 11), every button is filled with no outline
 //! (line 40), Show/Hide is a small filled button (line 69), a field's focus changes only its
 //! border (line 68), the menu's icon squares rest at 6% (line 15), a full-bleed line sets the
-//! header and the footer apart, and a popout has no outline.
+//! header and the footer apart, and a popout has no outline and wraps its text.
 
 const COMPONENTS: &str = include_str!("../assets/components.css");
 const APP: &str = include_str!("../assets/app.css");
@@ -105,6 +105,18 @@ fn a_popout_has_no_outline() {
     assert!(menu.contains("border: none;"), "{menu}");
     assert!(menu.contains("background: var(--bg-raised);"), "{menu}");
     assert!(menu.contains("box-shadow: var(--shadow-md);"), "{menu}");
+    let item = rule(
+        COMPONENTS,
+        ".nav-dropdown-item,\na.nav-dropdown-item:visited",
+    );
+    for want in ["overflow-wrap: anywhere;", "box-sizing: border-box;"] {
+        assert!(
+            holds(item, want),
+            "a long item wraps inside the menu: {item}"
+        );
+    }
+    let hint = rule(APP, ".hint-line");
+    assert!(holds(hint, "overflow-wrap: anywhere;"), "{hint}");
 }
 
 #[test]

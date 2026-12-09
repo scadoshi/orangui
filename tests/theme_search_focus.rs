@@ -63,3 +63,44 @@ fn the_search_is_a_theme_rows_size() {
         "the bar's padding is the gap under it: {wrap}"
     );
 }
+
+#[test]
+fn focus_the_kit_moves_after_a_pointer_wears_no_ring_or_fill() {
+    let quiet = rule("[data-orangui-quiet]:focus-visible");
+    assert!(
+        quiet.contains("outline: none !important;"),
+        "outranks every control's ring and the browser's: {quiet}"
+    );
+    for lit in [
+        ".link-btn:focus-visible:not([data-orangui-quiet])",
+        ".action-dock-btn:not(:disabled, [aria-disabled=\"true\"], .action-dock-on):focus-visible:not([data-orangui-quiet])",
+        ".pref-row:not(:disabled, .selected, [data-orangui-quiet]):focus-visible,",
+        ".collapse-caret:focus-visible:not([data-orangui-quiet]),",
+    ] {
+        assert!(
+            COMPONENTS.contains(lit),
+            "a fill that shows focus stays off a quiet one: {lit}"
+        );
+    }
+}
+
+#[test]
+fn a_keyboard_rings_the_close_and_the_clear_whole() {
+    let ring = rule(
+        ":is(.btn, .btn-xs, .btn-action, .chip, .stepper-btn, .sheet-close, .input-clear-btn):focus-visible",
+    );
+    assert!(
+        ring.contains("outline: 2px solid var(--text-primary);"),
+        "{ring}"
+    );
+    assert!(ring.contains("outline-offset: 2px;"), "{ring}");
+    assert!(
+        rule(".sheet-close").contains("border-radius: var(--chip-radius);"),
+        "the ring takes the house corner"
+    );
+    assert!(
+        rule(".bottom-sheet .sheet-header").contains("z-index: 2;"),
+        "the header paints over the sticky search bar (z-index 1), so the ring shows whole"
+    );
+    assert!(rule(".theme-search-bar").contains("z-index: 1;"));
+}

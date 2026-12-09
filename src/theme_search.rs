@@ -17,9 +17,9 @@ use crate::ClearWrap;
 /// It listens first, on the window as the event starts out, so nothing else sees that Escape.
 const SEARCH_KEYS_JS: &str = "if (!window.__oranguiThemeSearchKeys) { window.__oranguiThemeSearchKeys = true; window.addEventListener('keydown', (e) => { if (e.key !== 'Escape' || e.isComposing) return; const field = document.activeElement && document.activeElement.closest && document.activeElement.closest('.theme-search'); if (!field) return; e.preventDefault(); e.stopImmediatePropagation(); if (window.__oranguiThemeFocus) window.__oranguiThemeFocus(0); if (!document.activeElement || document.activeElement === field) field.blur(); }, true); }";
 
-/// Focuses the open sheet's search field.
-const FOCUS_FIELD_JS: &str =
-    "document.querySelector('.bottom-sheet.show .theme-search')?.focus({ preventScroll: true });";
+/// Focuses the open sheet's search field, quietly after a pointer where the kit's focus helper is
+/// installed.
+const FOCUS_FIELD_JS: &str = "{ const f = document.querySelector('.bottom-sheet.show .theme-search'); if (f && window.__oranguiFocus) window.__oranguiFocus(f); else if (f) f.focus({ preventScroll: true }); }";
 
 /// Focuses the first theme row shown, once the theme cursor has installed its focus helper.
 const FOCUS_FIRST_JS: &str = "window.__oranguiThemeFocus && window.__oranguiThemeFocus(0);";
@@ -177,7 +177,7 @@ mod tests {
     fn clearing_gives_the_field_its_focus_back() {
         assert_eq!(
             FOCUS_FIELD_JS,
-            "document.querySelector('.bottom-sheet.show .theme-search')?.focus({ preventScroll: true });"
+            "{ const f = document.querySelector('.bottom-sheet.show .theme-search'); if (f && window.__oranguiFocus) window.__oranguiFocus(f); else if (f) f.focus({ preventScroll: true }); }"
         );
     }
 

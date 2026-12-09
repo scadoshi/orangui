@@ -29,6 +29,7 @@
 .hint-line {
     margin: 0 0 var(--space-2) 0;
     text-align: left;
+    overflow-wrap: anywhere;
 }
 
 .hint-bullets {
@@ -243,7 +244,8 @@
     font-weight: 400;
     letter-spacing: 0.1em;
     opacity: 0.5;
-    flex-shrink: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 /* The row's value, on the right: text, chips or a control, set inline so a

@@ -116,13 +116,14 @@ pub fn use_sheet_entry(open: ReadSignal<bool>, title: &str, focus: OpenFocus) {
 /// whether focus moved by script shows a ring (Safari does after a click, which focuses nothing),
 /// so the kit tracks the input itself. A key counts unless it is a lone modifier or held with Cmd,
 /// Ctrl or Alt; before any input, focus already showing a ring counts as the keyboard.
-pub(crate) const QUIET_FOCUS_JS: &str = r"if (!window.__oranguiFocus) { const quiet = 'data-orangui-quiet'; let keyed = false; try { keyed = !!document.activeElement && document.activeElement.matches(':focus-visible'); } catch (_) {} window.addEventListener('pointerdown', () => { keyed = false; }, true); window.addEventListener('keydown', (e) => { if (e.metaKey || e.ctrlKey || e.altKey || ['Shift', 'Meta', 'Control', 'Alt', 'CapsLock'].includes(e.key)) return; keyed = true; for (const el of document.querySelectorAll('[' + quiet + ']')) el.removeAttribute(quiet); }, true); window.__oranguiFocus = (el) => { el.focus({ preventScroll: true }); if (keyed || document.activeElement !== el) return; el.setAttribute(quiet, ''); el.addEventListener('blur', () => el.removeAttribute(quiet), { once: true }); }; }";
+pub(crate) const QUIET_FOCUS_JS: &str = r"if (!window.__oranguiFocus) { const quiet = 'data-orangui-quiet'; let keyed = false; try { keyed = !!document.activeElement && document.activeElement.matches(':focus-visible'); } catch (_) {} window.addEventListener('pointerdown', () => { keyed = false; }, true); window.addEventListener('keydown', (e) => { if (e.metaKey || e.ctrlKey || e.altKey || ['Shift', 'Meta', 'Control', 'Alt', 'AltGraph', 'CapsLock', 'Fn', 'OS', 'Super', 'Hyper'].includes(e.key)) return; keyed = true; for (const el of document.querySelectorAll('[' + quiet + ']')) el.removeAttribute(quiet); }, true); window.__oranguiFocus = (el) => { el.focus({ preventScroll: true }); if (keyed || document.activeElement !== el) return; el.setAttribute(quiet, ''); el.addEventListener('blur', () => el.removeAttribute(quiet), { once: true }); }; }";
 
-/// Installs, once a page, the sheet keys: while focus is in the topmost open sheet, or on the page
-/// with nothing focused, Tab and Shift+Tab go round that sheet's visible controls instead of
-/// leaving it, and Esc, when nothing else took it (a host with no overlay back stack), presses its
-/// × or, with none, its backdrop. An open dialog keeps its own keys.
-pub(crate) const TRAP_JS: &str = r#"if (!window.__oranguiSheetKeys) { window.__oranguiSheetKeys = true; const held = () => { const open = [...document.querySelectorAll('.alert-dialog[data-state="open"], .bottom-sheet.show')]; const top = open[open.length - 1]; const a = document.activeElement; return top && top.classList.contains('bottom-sheet') && (!a || a === document.body || top.contains(a)) ? top : null; }; window.addEventListener('keydown', (e) => { if (e.key !== 'Escape' || e.defaultPrevented) return; const top = held(); if (!top) return; const back = top.previousElementSibling; const close = top.querySelector(':scope > .sheet-header .sheet-close') || (back && back.classList.contains('sheet-backdrop') ? back : null); if (close) { e.preventDefault(); close.click(); } }); document.addEventListener('keydown', (e) => { if (e.key !== 'Tab' || e.ctrlKey || e.altKey || e.metaKey) return; const top = held(); if (!top) return; const items = [...top.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')].filter((el) => el.offsetParent !== null); if (!items.length) return; e.preventDefault(); const at = items.indexOf(document.activeElement); const next = at < 0 ? (e.shiftKey ? items[items.length - 1] : items[0]) : items[(at + (e.shiftKey ? items.length - 1 : 1)) % items.length]; next.focus(); }, true); }"#;
+/// Installs, once a page, the sheet keys: while focus is in the topmost open sheet, on the page
+/// with nothing focused, or still where it was as a sheet opened (before the sheet takes it), Tab
+/// and Shift+Tab go round that sheet's visible controls instead of leaving it, and Esc, when
+/// nothing else took it (a host with no overlay back stack), presses its × or, with none, its
+/// backdrop. An open dialog keeps its own keys.
+pub(crate) const TRAP_JS: &str = r#"if (!window.__oranguiSheetKeys) { window.__oranguiSheetKeys = true; const held = () => { const open = [...document.querySelectorAll('.alert-dialog[data-state="open"], .bottom-sheet.show')]; const top = open[open.length - 1]; const a = document.activeElement; return top && top.classList.contains('bottom-sheet') && (!a || a === document.body || top.contains(a) || Object.values(window.__oranguiSheetFocus || {}).includes(a)) ? top : null; }; window.addEventListener('keydown', (e) => { if (e.key !== 'Escape' || e.defaultPrevented) return; const top = held(); if (!top) return; const back = top.previousElementSibling; const close = top.querySelector(':scope > .sheet-header .sheet-close') || (back && back.classList.contains('sheet-backdrop') ? back : null); if (close) { e.preventDefault(); close.click(); } }); document.addEventListener('keydown', (e) => { if (e.key !== 'Tab' || e.ctrlKey || e.altKey || e.metaKey) return; const top = held(); if (!top) return; const items = [...top.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')].filter((el) => el.offsetParent !== null); if (!items.length) return; e.preventDefault(); const at = items.indexOf(document.activeElement); const next = at < 0 ? (e.shiftKey ? items[items.length - 1] : items[0]) : items[(at + (e.shiftKey ? items.length - 1 : 1)) % items.length]; next.focus(); }, true); }"#;
 
 /// Remembers what has focus under `id` and focuses the open sheet labeled `title` once it has
 /// drawn: its ×, or the sheet itself with none, marked as the page's sheet entry so a
@@ -183,10 +184,15 @@ mod tests {
             "only the topmost overlay: {TRAP_JS}"
         );
         assert!(
-            TRAP_JS.contains("top.classList.contains('bottom-sheet') && (!a || a === document.body || top.contains(a))"),
+            TRAP_JS.contains("top.classList.contains('bottom-sheet') && (!a || a === document.body || top.contains(a) ||"),
             "a sheet holding focus, never a dialog: {TRAP_JS}"
         );
         assert!(TRAP_JS.contains("e.preventDefault();"), "{TRAP_JS}");
+        assert!(
+            TRAP_JS.contains("Object.values(window.__oranguiSheetFocus || {}).includes(a)"),
+            "Esc closes a sheet before it takes focus, from where focus was as it opened: {TRAP_JS}"
+        );
+
         assert!(
             TRAP_JS.contains("window.addEventListener('keydown', (e) => { if (e.key !== 'Escape' || e.defaultPrevented) return;"),
             "Esc closes it last, where no back stack did: {TRAP_JS}"
@@ -244,7 +250,7 @@ mod tests {
             "{js}"
         );
         assert!(
-            js.contains("if (e.metaKey || e.ctrlKey || e.altKey || ['Shift', 'Meta', 'Control', 'Alt', 'CapsLock'].includes(e.key)) return; keyed = true;"),
+            js.contains("if (e.metaKey || e.ctrlKey || e.altKey || ['Shift', 'Meta', 'Control', 'Alt', 'AltGraph', 'CapsLock', 'Fn', 'OS', 'Super', 'Hyper'].includes(e.key)) return; keyed = true;"),
             "a lone modifier or a shortcut is not the keyboard: {js}"
         );
         assert!(
