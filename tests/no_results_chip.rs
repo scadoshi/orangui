@@ -1,4 +1,4 @@
-//! A no-results state reads as one muted chip, the way zwipe's Quick add says "No results" and
+//! A no-results state reads as one read-only chip in the gray, the way zwipe's Quick add says "No results" and
 //! Send to says "No deck matches": the kit owns that chip, `.chip-unselected`, and the theme
 //! search's "No themes match" wears it.
 
@@ -14,11 +14,11 @@ fn the_kit_owns_the_no_results_chip() {
     for declaration in [
         "display: inline-block;",
         "padding: var(--space-1) var(--space-2);",
-        "background-color: var(--bg-primary);",
-        "border: 1px solid var(--border-muted);",
+        "background-color: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);",
+        "border: 1px solid transparent;",
         "border-radius: var(--chip-radius);",
         "font-size: 0.75rem;",
-        "color: var(--ink-text-muted, var(--text-muted));",
+        "color: var(--text-primary);",
     ] {
         assert!(rule.contains(declaration), "{declaration} in {rule:?}");
     }

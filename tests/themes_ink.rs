@@ -11,7 +11,9 @@
     reason = "a test: a bad slice or an overflow fails it"
 )]
 
-const CSS: &str = include_str!("../assets/themes.css");
+mod support;
+
+use support::{Block, THEMES as CSS, blocks, contrast, mix};
 
 /// The tones a chip, a tag or a stat takes its color from.
 const TONES: [&str; 14] = [
@@ -35,93 +37,6 @@ const TARGET: f64 = 4.5;
 
 /// What the inks are made for: the target with a margin.
 const MADE_FOR: f64 = 4.6;
-
-struct Block {
-    name: String,
-    vars: Vec<(String, String)>,
-}
-
-fn blocks() -> Vec<Block> {
-    let mut out = Vec::new();
-    let mut rest = CSS;
-    while let Some(start) = rest.find(".theme-") {
-        let after = &rest[start + ".theme-".len()..];
-        let Some(brace) = after.find('{') else { break };
-        let name = after[..brace].trim().to_string();
-        let body_start = brace + 1;
-        let Some(end) = after[body_start..].find('}') else {
-            break;
-        };
-        let body = &after[body_start..body_start + end];
-        let vars = body
-            .lines()
-            .filter_map(|l| {
-                let l = l.trim().strip_prefix("--")?;
-                let (k, v) = l.split_once(':')?;
-                Some((
-                    k.trim().to_string(),
-                    v.trim().trim_end_matches(';').trim().to_string(),
-                ))
-            })
-            .collect();
-        out.push(Block { name, vars });
-        rest = &after[body_start + end..];
-    }
-    out
-}
-
-impl Block {
-    fn raw(&self, key: &str) -> &str {
-        match self.vars.iter().find(|(k, _)| k == key) {
-            Some((_, value)) => value,
-            None => panic!("{} has no --{key}", self.name),
-        }
-    }
-
-    fn color(&self, key: &str) -> [f64; 3] {
-        let value = self.raw(key);
-        match hex(value) {
-            Some(color) => color,
-            None => panic!("{}'s --{key} is not a hex color: {value}", self.name),
-        }
-    }
-}
-
-fn hex(s: &str) -> Option<[f64; 3]> {
-    let s = s.strip_prefix('#')?;
-    if s.len() != 6 {
-        return None;
-    }
-    let ch = |i: usize| u8::from_str_radix(s.get(i..i + 2)?, 16).ok();
-    Some([
-        f64::from(ch(0)?) / 255.0,
-        f64::from(ch(2)?) / 255.0,
-        f64::from(ch(4)?) / 255.0,
-    ])
-}
-
-fn lin(c: f64) -> f64 {
-    if c <= 0.04045 {
-        c / 12.92
-    } else {
-        ((c + 0.055) / 1.055).powf(2.4)
-    }
-}
-
-fn luminance(rgb: [f64; 3]) -> f64 {
-    let [r, g, b] = rgb.map(lin);
-    0.2126 * r + 0.7152 * g + 0.0722 * b
-}
-
-fn contrast(a: [f64; 3], b: [f64; 3]) -> f64 {
-    let (x, y) = (luminance(a), luminance(b));
-    (x.max(y) + 0.05) / (x.min(y) + 0.05)
-}
-
-/// `color-mix(in srgb, a share, b)`.
-fn mix(a: [f64; 3], b: [f64; 3], share: f64) -> [f64; 3] {
-    [0, 1, 2].map(|i| a[i] * share + b[i] * (1.0 - share))
-}
 
 /// What a chip of `tone` sits on in this block: its tint over each background, and each bare.
 /// `--bg-sink` is mixed as the sheet's derived rule mixes it.
@@ -296,8 +211,15 @@ fn a_dialog_s_body_text_reads_on_its_raised_fill_in_every_theme() {
 }
 
 /// The neutral fill of a dock or gray button and where it sits, as a share of `--text-primary`
-/// over that ground: 12% at rest on the page or a raised sheet or dialog, 18% on hover on the page.
-const NEUTRAL: [(&str, f64); 3] = [("page", 0.12), ("raised", 0.12), ("page", 0.18)];
+/// over that ground: 12% at rest on the page or a raised sheet or dialog, 18% on hover and press
+/// on the page, and on a raised surface 9% on hover and 6% pressed, easing toward the surface.
+const NEUTRAL: [(&str, f64); 5] = [
+    ("page", 0.12),
+    ("raised", 0.12),
+    ("page", 0.18),
+    ("raised", 0.09),
+    ("raised", 0.06),
+];
 
 #[test]
 fn a_neutral_button_s_text_reads_on_its_gray_in_every_theme() {

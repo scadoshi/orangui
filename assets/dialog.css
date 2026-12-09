@@ -179,7 +179,7 @@
     box-sizing: border-box;
     border: none;
     border-radius: var(--chip-radius);
-    background-color: color-mix(in srgb, var(--text-primary) 12%, transparent);
+    background-color: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
     color: var(--text-primary);
     font-family: inherit;
     font-size: 0.875rem;
@@ -208,16 +208,17 @@
     --on-fill: var(--on-color-error, var(--bg-primary));
 }
 
-/* Hover and press deepen a gray button. Scoped to the confirm's row, so a
-   hint's footer keeps its own hover. */
+/* Hover and press step a gray button by the kit's gray steps, which on the
+   dialog's raised surface ease it toward the surface (components.css).
+   Scoped to the confirm's row, so a hint's footer keeps its own hover. */
 @media (hover: hover) {
     .alert-dialog-actions > :is(.alert-dialog-cancel, .alert-dialog-action-neutral):not(:disabled, [aria-disabled="true"]):hover {
-        background-color: color-mix(in srgb, var(--text-primary) 18%, transparent);
+        background-color: color-mix(in srgb, var(--text-primary) var(--gray-hover), transparent);
     }
 }
 
 .alert-dialog-actions > :is(.alert-dialog-cancel, .alert-dialog-action-neutral):not(:disabled, [aria-disabled="true"]):active {
-    background-color: color-mix(in srgb, var(--text-primary) 24%, transparent);
+    background-color: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
 }
 
 /* Hover and press move a colored fill away from its ink, toward the ink
