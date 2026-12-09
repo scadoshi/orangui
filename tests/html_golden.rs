@@ -364,3 +364,13 @@ fn a_sheet_is_a_dialog_named_by_its_title_and_modal_while_it_dims_the_page() {
         "a sheet beside a page in view: {html}"
     );
 }
+
+#[test]
+fn an_external_link_ends_on_the_arrow_hidden_from_readers() {
+    fn link() -> Element {
+        rsx! {
+            a { href: "https://example.com", "GitHub" orangui::icons::ExternalArrow {} }
+        }
+    }
+    golden("external_link", &render(link));
+}
