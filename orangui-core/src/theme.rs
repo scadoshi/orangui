@@ -268,6 +268,8 @@ mod tests {
         assert_eq!(top_theme(&shown), Some("rose-pine"), "{shown:?}");
         let slug = filter_theme_groups("rose");
         assert_eq!(top_theme(&slug), Some("rose-pine"), "{slug:?}");
+        let spaced = filter_theme_groups("tokyo night");
+        assert_eq!(top_theme(&spaced), Some("tokyo-night"), "{spaced:?}");
         let spaced = filter_theme_groups("one dark");
         assert_eq!(top_theme(&spaced), Some("one-dark"), "{spaced:?}");
     }
@@ -315,7 +317,7 @@ mod tests {
         assert_eq!(stored.resolve().css_class(), "theme-vscode-light");
     }
 
-    /// The themes cut from the list (Scotty, 2026-12-10).
+    /// The themes cut from the list.
     const CUT: [&str; 25] = [
         "bluloco",
         "darcula",
