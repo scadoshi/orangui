@@ -1191,6 +1191,138 @@
     --on-color-warning: #e0e2ea;
 }
 
+.theme-one-dark-dark {
+    --bg-primary: #282c34;
+    --text-primary: #abb2bf;
+    --text-muted: #8f96a3;
+    --text-subtle: #99a0ac;
+    --border-primary: #5a616f;
+    --border-secondary: #3c3e40;
+    --border-muted: #4b4d52;
+    --color-error: #e06c75;
+    --color-money: #98c379;
+    --color-stat: #e5c07b;
+    --color-success: #98c379;
+    --color-warning: #e5c07b;
+    --border-error: #c04c55;
+    --border-success: #78a359;
+    --border-warning: #c5a05b;
+    --accent-primary: #c678dd;
+    --accent-secondary: #61afef;
+    --accent-tertiary: #e5c07b;
+    /* palette: atom one-dark-syntax and one-light-syntax colors.less */
+    --palette-1: #61afef;
+    --palette-2: #d19a66;
+    --palette-3: #98c379;
+    --palette-4: #c678dd;
+    --palette-5: #e5c07b;
+    --palette-6: #56b6c2;
+    /* mana: this block's colors; black is its border gray */
+    --mana-white: #abb2bf;
+    --mana-blue: #61afef;
+    --mana-black: #5a616f;
+    --mana-red: #e06c75;
+    --mana-green: #98c379;
+    /* syntax: atom one-dark-syntax and one-light-syntax */
+    --syntax-keyword: #c678dd;
+    --syntax-type: #e5c07b;
+    --syntax-function: #61afef;
+    --syntax-string: #98c379;
+    --syntax-constant: #d19a66;
+    --syntax-comment: #5c6370;
+    --syntax-macro: #56b6c2;
+    --syntax-attribute: #d19a66;
+    --syntax-punctuation: #abb2bf;
+    --syntax-parameter: #e06c75;
+    --syntax-member: #e06c75;
+    /* ink: each chip tone as text that reads 4.6:1 on its tint, a margin over 4.5 */
+    --ink-accent-primary: #cd89e2;
+    --ink-accent-secondary: #61afef;
+    --ink-accent-tertiary: #e5c07b;
+    --ink-palette-1: #61afef;
+    --ink-palette-2: #d19a66;
+    --ink-palette-3: #98c379;
+    --ink-palette-4: #cd89e2;
+    --ink-palette-5: #e5c07b;
+    --ink-palette-6: #56b6c2;
+    --ink-text-muted: #9da4af;
+    --ink-color-money: #98c379;
+    --ink-color-success: #98c379;
+    --ink-color-warning: #e5c07b;
+    --ink-color-error: #e8848a;
+    /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
+    --on-accent-primary: #282c34;
+    --on-color-error: #000000;
+    --on-color-success: #282c34;
+    --on-color-warning: #282c34;
+}
+.theme-one-dark-light {
+    --bg-primary: #fafafa;
+    --text-primary: #383a42;
+    --text-muted: #666971;
+    --text-subtle: #525760;
+    --border-primary: #a4a9b4;
+    --border-secondary: #dddddf;
+    --border-muted: #c4c5c9;
+    --color-error: #e45649;
+    --color-money: #50a14f;
+    --color-stat: #cb7701;
+    --color-success: #50a14f;
+    --color-warning: #c18401;
+    --border-error: #c33f34;
+    --border-success: #30812f;
+    --border-warning: #a16400;
+    --accent-primary: #a626a4;
+    --accent-secondary: #4078f2;
+    --accent-tertiary: #c18401;
+    /* palette: atom one-dark-syntax and one-light-syntax colors.less */
+    --palette-1: #4078f2;
+    --palette-2: #b76b01;
+    --palette-3: #50a14f;
+    --palette-4: #a626a4;
+    --palette-5: #cb7701;
+    --palette-6: #0184bc;
+    /* mana: this block's colors; white is the background */
+    --mana-white: #fafafa;
+    --mana-white-ink: var(--text-primary);
+    --mana-blue: #4078f2;
+    --mana-black: #383a42;
+    --mana-red: #e45649;
+    --mana-green: #50a14f;
+    /* syntax: atom one-dark-syntax and one-light-syntax */
+    --syntax-keyword: #a626a4;
+    --syntax-type: #c18401;
+    --syntax-function: #4078f2;
+    --syntax-string: #50a14f;
+    --syntax-constant: #986801;
+    --syntax-comment: #a0a1a7;
+    --syntax-macro: #0184bc;
+    --syntax-attribute: #986801;
+    --syntax-punctuation: #383a42;
+    --syntax-parameter: #e45649;
+    --syntax-member: #e45649;
+    /* ink: each chip tone as text that reads 4.6:1 on its tint, a margin over 4.5 */
+    --ink-accent-primary: #a626a4;
+    --ink-accent-secondary: #3463cb;
+    --ink-accent-tertiary: #8f6001;
+    --ink-palette-1: #3463cb;
+    --ink-palette-2: #995901;
+    --ink-palette-3: #3a7739;
+    --ink-palette-4: #a626a4;
+    --ink-palette-5: #9b5901;
+    --ink-palette-6: #016e9e;
+    --ink-text-muted: #65676f;
+    --ink-color-money: #3a7739;
+    --ink-color-success: #3a7739;
+    --ink-color-warning: #8f6001;
+    --ink-color-error: #b44238;
+    /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
+    --on-accent-primary: #fafafa;
+    --on-color-error: #000000;
+    --on-color-success: #000000;
+    --on-color-warning: #000000;
+}
+
 .theme-solarized-dark {
     --bg-primary: #002b36;
     --text-primary: #d7dedf;
