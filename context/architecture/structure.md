@@ -30,7 +30,7 @@ src/
 ├── heat_axis.rs         # HeatWeekdays, use_open_on_newest: the pinned weekday strip and the script that opens on the newest weeks
 ├── heatmap.rs           # Heatmap, HeatGhost: the whole scroller every host shows, and its loading shape
 ├── grid_cells.rs        # GridCells: the backdrop as shaded squares that rain in
-├── splash.rs            # Splash: the opening overlay, the backdrop raining in under the host's mark
+├── splash.rs            # Splash: the opening overlay, flat on the page color under the host's mark
 │
 │   # the app kit, styled by APP_CSS
 ├── bottom_sheet.rs      # BottomSheet, and SheetFrame with SheetWide: the modal and drawer forms a wide window draws it as, and the side drawer it is at every width
