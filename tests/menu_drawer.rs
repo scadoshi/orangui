@@ -58,7 +58,7 @@ fn menu_rows_sit_separate_a_small_gap_apart() {
     assert!(row.contains("height: 48px;"), "{row}");
     assert!(row.contains("border-radius: var(--chip-radius);"), "{row}");
     let lit = rule(
-        ".menu-row.on,\n.menu-rows > ul > li > a[aria-current=\"page\"],\n.menu-rows > ul > li > button[aria-current=\"page\"]",
+        ".menu-row.on,\n.menu-square.on,\n.menu-rows > ul > li > a[aria-current=\"page\"],\n.menu-rows > ul > li > button[aria-current=\"page\"]",
     );
     assert!(lit.contains("background: var(--accent-primary);"), "{lit}");
     assert!(lit.contains("color: var(--on-accent-primary);"), "{lit}");

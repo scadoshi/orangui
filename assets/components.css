@@ -2049,6 +2049,7 @@ html:has(.bottom-sheet.show) body,
 }
 
 .menu-row.on,
+.menu-square.on,
 .menu-rows > ul > li > a[aria-current="page"],
 .menu-rows > ul > li > button[aria-current="page"] {
     background: var(--accent-primary);
@@ -2104,7 +2105,7 @@ html:has(.bottom-sheet.show) body,
 }
 
 @media (hover: hover) {
-    .menu-square:hover {
+    .menu-square:not(.on):hover {
         background: color-mix(in srgb, var(--text-primary) 14%, transparent);
     }
 }
