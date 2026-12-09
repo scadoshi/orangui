@@ -114,24 +114,35 @@ pub enum NavFold {
 }
 
 /// Sends whether the toggle marked `data-nav-fold="__ID__"` shows, on the first frame it is
-/// found and again on each resize that changes it.
+/// found and again on each resize that changes it. While the toggle is missing it looks again on
+/// the next frame, for at most 60 frames in a row, and stops for good once dropped.
 const FOLD_JS: &str = r"
-let last = null;
+const held = { stopped: false, frame: 0, tries: 0, last: null };
 const check = () => {
+    if (held.stopped) return;
     const toggle = document.querySelector('[data-nav-fold=\'__ID__\']');
-    if (!toggle) { requestAnimationFrame(check); return; }
+    if (!toggle) {
+        if (held.tries < 60) { held.tries += 1; held.frame = requestAnimationFrame(check); }
+        return;
+    }
+    held.tries = 0;
     const now = getComputedStyle(toggle).display !== 'none';
-    if (now !== last) { last = now; dioxus.send(now); }
+    if (now !== held.last) { held.last = now; dioxus.send(now); }
 };
-window['__oranguiFold__ID__'] = check;
-requestAnimationFrame(check);
+held.check = check;
+window['__oranguiFold__ID__'] = held;
+held.frame = requestAnimationFrame(check);
 window.addEventListener('resize', check);
 ";
 
-/// Stops one fold listener.
+/// Stops one fold listener: its resize listener and any frame it is waiting on.
 const FOLD_DROP_JS: &str = r"
 const held = window['__oranguiFold__ID__'];
-if (held) window.removeEventListener('resize', held);
+if (held) {
+    held.stopped = true;
+    cancelAnimationFrame(held.frame);
+    window.removeEventListener('resize', held.check);
+}
 delete window['__oranguiFold__ID__'];
 ";
 
@@ -538,9 +549,43 @@ mod tests {
             FOLD_JS.contains("getComputedStyle(toggle).display !== 'none'"),
             "{FOLD_JS}"
         );
-        assert!(FOLD_JS.contains("if (now !== last)"), "only on a change");
+        assert!(
+            FOLD_JS.contains("if (now !== held.last)"),
+            "only on a change"
+        );
         assert!(FOLD_JS.contains("addEventListener('resize', check)"));
-        assert!(FOLD_DROP_JS.contains("removeEventListener('resize', held)"));
+    }
+
+    /// A text check on the scripts: the search for a missing toggle is capped, and the drop
+    /// stops it, cancels its frame and removes its resize listener.
+    #[test]
+    fn the_fold_search_is_capped_and_stops_on_drop() {
+        assert!(
+            FOLD_JS.contains("if (held.stopped) return;"),
+            "the loop reads the flag first: {FOLD_JS}"
+        );
+        assert!(
+            FOLD_JS.contains("if (held.tries < 60) { held.tries += 1; held.frame = requestAnimationFrame(check); }"),
+            "{FOLD_JS}"
+        );
+        assert_eq!(
+            FOLD_JS.matches("requestAnimationFrame(").count(),
+            2,
+            "every frame it asks for is held for the drop: {FOLD_JS}"
+        );
+        assert_eq!(
+            FOLD_JS
+                .matches("held.frame = requestAnimationFrame")
+                .count(),
+            2
+        );
+        for stop in [
+            "held.stopped = true;",
+            "cancelAnimationFrame(held.frame);",
+            "window.removeEventListener('resize', held.check);",
+        ] {
+            assert!(FOLD_DROP_JS.contains(stop), "{stop} in {FOLD_DROP_JS}");
+        }
     }
 
     #[test]
