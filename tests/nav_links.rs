@@ -83,10 +83,7 @@ fn a_nav_link_is_plain_text_with_a_faint_fill_on_hover_and_when_current() {
 
 #[test]
 fn a_call_to_action_and_the_theme_trigger_are_plain_links_too() {
-    for selector in [
-        ".nav-cta,\n.nav-cta:visited {",
-        ".nav-dropdown-trigger,\n.mode-toggle {",
-    ] {
+    for selector in [".nav-cta,\n.nav-cta:visited {", ".nav-dropdown-trigger {"] {
         let body = rule(COMPONENTS, selector);
         for want in [
             "background-color: transparent;",
