@@ -469,7 +469,7 @@ fn link_opens_tab(href: &str) -> bool {
 /// no other key is the hint's. Enter clicks the first
 /// enabled `.alert-dialog-action`, which is a non-danger `Confirm` or a
 /// non-danger [`ActionButton`] with a handler. With none, and every action
-/// an enabled dismiss button (a hint's `Got it`), it clicks the first, so
+/// an enabled dismiss button (an `OK` or `Close`), it clicks the first, so
 /// the dialog closes; a danger action or a [`DialogAction::Link`] among them
 /// leaves Enter doing nothing. Either way the page under the dialog never
 /// sees it, and a focused button or link inside the dialog keeps its own
@@ -690,24 +690,55 @@ if (!window.__oranguiHint) {
     let anchor = null;
     let at = 0;
     let lit = null;
+    let queued = false;
+    const margin = 8;
     document.addEventListener('click', (e) => {
         const hit = e.target.closest && e.target.closest('.info-button, .page-header-corner, [data-hint-anchor]');
         if (hit) { anchor = hit; at = performance.now(); }
     }, true);
+    const open = () => document.querySelector('.hint-popover[data-state="open"]');
+    // Below the ? when the card fits there, above it when it fits there, else as low as the
+    // window lets it sit whole; across, from the ?'s left edge, kept inside the window.
+    const put = (pop, from) => {
+        const box = from.getBoundingClientRect();
+        const h = pop.offsetHeight;
+        const x = Math.max(margin, Math.min(box.left, innerWidth - pop.offsetWidth - margin));
+        let y = box.bottom + margin;
+        if (y + h > innerHeight - margin) {
+            const above = box.top - margin - h;
+            y = above >= margin ? above : Math.max(margin, innerHeight - h - margin);
+        }
+        pop.style.setProperty('--hint-x', `${x}px`);
+        pop.style.setProperty('--hint-y', `${y}px`);
+        pop.classList.add('hint-anchored');
+    };
+    // The card follows its ? as the page scrolls or the window resizes, once a frame.
+    const follow = () => {
+        if (!lit || queued) return;
+        queued = true;
+        requestAnimationFrame(() => {
+            queued = false;
+            const pop = open();
+            if (pop && lit && lit.isConnected) put(pop, lit);
+        });
+    };
+    addEventListener('scroll', follow, { capture: true, passive: true });
+    addEventListener('resize', follow);
     window.__oranguiHint = {
         place() {
             requestAnimationFrame(() => {
-                const pop = document.querySelector('.hint-popover[data-state="open"]');
+                const pop = open();
                 if (!pop) return;
+                // A card reused for a second hint starts from the default spot.
+                pop.classList.remove('hint-anchored');
+                pop.style.removeProperty('--hint-x');
+                pop.style.removeProperty('--hint-y');
+                if (lit) lit.classList.remove('hint-lit');
+                lit = null;
                 const from = anchor && anchor.isConnected && performance.now() - at < 1000 ? anchor : null;
                 anchor = null;
                 if (!from) return;
-                const box = from.getBoundingClientRect();
-                const margin = 8;
-                const x = Math.max(margin, Math.min(box.left, innerWidth - pop.offsetWidth - margin));
-                pop.style.setProperty('--hint-x', `${x}px`);
-                pop.style.setProperty('--hint-y', `${box.bottom + margin}px`);
-                pop.classList.add('hint-anchored');
+                put(pop, from);
                 from.classList.add('hint-lit');
                 lit = from;
             });
