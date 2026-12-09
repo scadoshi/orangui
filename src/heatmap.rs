@@ -40,6 +40,12 @@ fn plot_width(columns: usize) -> f64 {
     HEAT_LEFT + heat_span(columns)
 }
 
+/// `units` of the grid as a CSS length: one unit is a px at the default pitch, scaled with
+/// `--heat-pitch` as `.heat-scroll` resolves it.
+fn scaled(units: f64) -> String {
+    format!("calc({units}px * var(--heat-scale, 1))")
+}
+
 /// The grid's height in SVG units, the month room included.
 fn plot_height() -> f64 {
     HEAT_TOP + heat_span(HEAT_ROWS)
@@ -123,24 +129,24 @@ pub fn Heatmap(
             },
             div {
                 class: "heat-plot",
-                style: "width:{width}px;",
+                style: "width:{scaled(width)};",
                 onmouseleave: move |_| chip.set(None),
                 // The weekday names again, pinned at the scroller's left over the grid's own, so
                 // they stay in view as the weeks scroll under them.
                 div {
                     class: "heat-axis",
-                    style: "width:{HEAT_LEFT}px;height:{height}px;margin-bottom:-{height}px;",
+                    style: "width:{scaled(HEAT_LEFT)};height:{scaled(height)};margin-bottom:calc(-1 * {scaled(height)});",
                     "aria-hidden": "true",
                     svg {
-                        width: "{HEAT_LEFT}",
-                        height: "{height}",
+                        width: "100%",
+                        height: "100%",
                         view_box: "0 0 {HEAT_LEFT} {height}",
                         HeatWeekdays { labels: weekdays.clone(), top: HEAT_TOP }
                     }
                 }
                 svg {
                     class: "heat-grid",
-                    style: "width:{width}px;",
+                    style: "width:{scaled(width)};",
                     view_box: "0 0 {width} {height}",
                     role: "img",
                     "aria-label": "{label}",
@@ -183,7 +189,7 @@ pub fn HeatGhost(columns: usize) -> Element {
     let height = plot_height();
     rsx! {
         div { class: "chart-scroll heat-scroll",
-            div { class: "heat-plot", style: "width:{width}px;aspect-ratio:{width} / {height};" }
+            div { class: "heat-plot", style: "width:{scaled(width)};aspect-ratio:{width} / {height};" }
         }
     }
 }

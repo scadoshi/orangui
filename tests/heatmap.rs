@@ -67,7 +67,26 @@ fn the_heatmap_draws_every_part_under_the_heat_classes() {
         assert!(html.contains(part), "{part} in {html}");
     }
     let width = HEAT_LEFT + heat_span(2);
-    assert!(html.contains(&format!("width:{width}px;")), "{html}");
+    assert!(
+        html.contains(&format!("width:calc({width}px * var(--heat-scale, 1));")),
+        "{html}"
+    );
+}
+
+#[test]
+fn a_host_sets_the_heat_color_and_pitch_and_the_defaults_are_the_accent_on_13() {
+    assert!(CSS.contains("--heat-scale: calc(var(--heat-pitch, 13) / 13);"));
+    assert!(CSS.contains("--heat-gutter: calc(var(--space-3) + 24px * var(--heat-scale));"));
+    for level in 1..=4 {
+        let rule = CSS
+            .split_once(&format!(".heat-{level} {{"))
+            .and_then(|(_, rest)| rest.split_once('}'))
+            .map_or("", |(body, _)| body);
+        assert!(
+            rule.contains("var(--heat-color, var(--accent-primary))"),
+            ".heat-{level}: {rule}"
+        );
+    }
 }
 
 #[test]
@@ -95,7 +114,7 @@ fn the_ghost_holds_the_grids_shape_while_it_loads() {
     let height = HEAT_TOP + heat_span(HEAT_ROWS);
     assert!(
         html.contains(&format!(
-            "class=\"heat-plot\" style=\"width:{width}px;aspect-ratio:{width} / {height};\""
+            "class=\"heat-plot\" style=\"width:calc({width}px * var(--heat-scale, 1));aspect-ratio:{width} / {height};\""
         )),
         "{html}"
     );
