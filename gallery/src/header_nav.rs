@@ -5,9 +5,7 @@ use dioxus::prelude::*;
 use orangui::icons::{self, ExternalArrow};
 use orangui::{NavBar, NavFold, TextInput, ThemePicker};
 
-use crate::host::{
-    ColorMode, FrameSpecimen, GithubIcon, Look, NavCase, Row, Section, Specimen, StayLink, Themed,
-};
+use crate::host::{FrameSpecimen, GithubIcon, Look, NavCase, Row, Section, Specimen, StayLink};
 
 /// The nav the page and its frames draw, one case each. The window's width, or the frame's,
 /// decides whether the bar folds.
@@ -119,7 +117,7 @@ pub(crate) fn HeaderNav() -> Element {
         Section { n: 0,
             Row { title: "Header", id: "row-header",
                 Specimen {
-                    caption: "Window wide, with the line under it. Below 960 wide it is the hamburger bar.",
+                    caption: "Window wide, with the line under it",
                     bleed: true,
                     div { class: "header-host",
                         NavFrame { case: NavCase::Bar }
@@ -127,103 +125,86 @@ pub(crate) fn HeaderNav() -> Element {
                 }
             }
             Row { title: "Hamburger", id: "row-hamburger",
-                FrameSpecimen { caption: "Shut", case: NavCase::Panel, height: 64 }
-                FrameSpecimen { caption: "Hover (forced)", case: NavCase::Panel, height: 64, force: "hover" }
-                FrameSpecimen { caption: "Keyboard focus (forced)", case: NavCase::Panel, height: 64, force: "focus-visible" }
-                FrameSpecimen { caption: "Pressed (forced)", case: NavCase::Panel, height: 64, force: "active" }
-                FrameSpecimen { caption: "Open, the panel drops from the bar", case: NavCase::PanelOpen, height: 380 }
-                FrameSpecimen { caption: "Open, the side drawer", case: NavCase::DrawerOpen, height: 520 }
+                FrameSpecimen { caption: "Shut", case: NavCase::Panel, height: 61 }
+                FrameSpecimen { caption: "Hover", case: NavCase::Panel, height: 61, force: "hover" }
+                FrameSpecimen { caption: "Keyboard focus", case: NavCase::Panel, height: 61, force: "focus-visible" }
+                FrameSpecimen { caption: "Pressed", case: NavCase::Panel, height: 61, force: "active" }
+                FrameSpecimen { caption: "Open", case: NavCase::PanelOpen, height: 380 }
+                FrameSpecimen { caption: "Open, row hover", case: NavCase::PanelOpen, height: 380, force: "hover", target: ".nav-links a" }
+                FrameSpecimen { caption: "Open, side drawer", case: NavCase::DrawerOpen, height: 520 }
             }
             Row { title: "Plain links", id: "row-links",
                 Specimen { caption: "Rest",
                     LinkCell { current: false }
                 }
-                Specimen { caption: "Hover (forced)", force: "hover",
+                Specimen { caption: "Hover", force: "hover",
                     LinkCell { current: false }
                 }
-                Specimen { caption: "Keyboard focus (forced)", force: "focus-visible",
+                Specimen { caption: "Keyboard focus", force: "focus-visible",
                     LinkCell { current: false }
                 }
-                Specimen { caption: "Pressed (forced)", force: "active",
+                Specimen { caption: "Pressed", force: "active",
                     LinkCell { current: false }
                 }
                 Specimen { caption: "The page you are on",
                     LinkCell { current: true }
                 }
-                Specimen { caption: "The page you are on, hover (forced)", force: "hover",
+                Specimen { caption: "The page you are on, hover", force: "hover",
                     LinkCell { current: true }
-                }
-                Specimen { caption: "Hover (forced), dark theme", force: "hover",
-                    Themed { mode: ColorMode::Dark,
-                        LinkCell { current: false }
-                    }
-                }
-                Specimen { caption: "Hover (forced), light theme: the fill is not visible, kit finding",
-                    force: "hover",
-                    Themed { mode: ColorMode::Light,
-                        LinkCell { current: false }
-                    }
-                }
-                Specimen { caption: "The page you are on, dark theme",
-                    Themed { mode: ColorMode::Dark,
-                        LinkCell { current: true }
-                    }
-                }
-                Specimen { caption: "The page you are on, light theme: the fill is not visible, kit finding",
-                    Themed { mode: ColorMode::Light,
-                        LinkCell { current: true }
-                    }
                 }
             }
             Row { title: "Icon squares", id: "row-icons",
                 Specimen { caption: "Rest",
                     SquareCell {}
                 }
-                Specimen { caption: "Hover (forced)", force: "hover",
+                Specimen { caption: "Hover", force: "hover",
                     SquareCell {}
                 }
-                Specimen { caption: "Keyboard focus (forced)", force: "focus-visible",
+                Specimen { caption: "Keyboard focus", force: "focus-visible",
                     SquareCell {}
                 }
-                Specimen { caption: "Pressed (forced)", force: "active",
+                Specimen { caption: "Pressed", force: "active",
                     SquareCell {}
                 }
-                Specimen { caption: "The page you are on: not lit yet, kit gap",
+                Specimen { caption: "The page you are on",
                     CurrentIconSquare {}
                 }
                 Specimen { caption: "Theme button, rest",
                     ThemeSquare {}
                 }
-                Specimen { caption: "Theme button, hover (forced)", force: "hover",
+                Specimen { caption: "Theme button, hover", force: "hover",
                     ThemeSquare {}
                 }
-                Specimen { caption: "Theme button, keyboard focus (forced)", force: "focus-visible",
+                Specimen { caption: "Theme button, pressed", force: "active",
+                    ThemeSquare {}
+                }
+                Specimen { caption: "Theme button, keyboard focus", force: "focus-visible",
                     ThemeSquare {}
                 }
             }
             Row { title: "Search field and clear x", id: "row-search",
-                Specimen { caption: "Empty. The kit has no glass; the clear x is hidden",
+                Specimen { caption: "Empty",
                     SearchField { text: "" }
                 }
-                Specimen { caption: "Empty, hover (forced)", force: "hover", target: "input",
+                Specimen { caption: "Empty, hover", force: "hover", target: "input",
                     SearchField { text: "" }
                 }
-                Specimen { caption: "Empty, focused (forced)", force: "focus", target: "input",
+                Specimen { caption: "Empty, focus", force: "focus", target: "input",
                     SearchField { text: "" }
                 }
-                Specimen { caption: "With text: the clear x shows",
+                Specimen { caption: "With text",
                     SearchField { text: "gruvbox" }
                 }
-                Specimen { caption: "With text, focused (forced)", force: "focus", target: "input",
+                Specimen { caption: "With text, focus", force: "focus", target: "input",
                     SearchField { text: "gruvbox" }
                 }
-                Specimen { caption: "Clear x, hover (forced)", force: "hover", target: ".input-clear-btn",
+                Specimen { caption: "Clear x, hover", force: "hover", target: ".input-clear-btn",
                     SearchField { text: "gruvbox" }
                 }
-                Specimen { caption: "Clear x, keyboard focus (forced)", force: "focus-visible", target: ".input-clear-btn",
+                Specimen { caption: "Clear x, keyboard focus", force: "focus-visible", target: ".input-clear-btn",
                     SearchField { text: "gruvbox" }
                 }
-                Specimen { caption: "Clear x, pressed (forced)", force: "active", target: ".input-clear-btn",
+                Specimen { caption: "Clear x, pressed", force: "active", target: ".input-clear-btn",
                     SearchField { text: "gruvbox" }
                 }
             }
@@ -231,19 +212,19 @@ pub(crate) fn HeaderNav() -> Element {
                 Specimen { caption: "Rest",
                     StayLink { "Contribute" }
                 }
-                Specimen { caption: "Hover (forced)", force: "hover",
+                Specimen { caption: "Hover", force: "hover",
                     StayLink { "Contribute" }
                 }
-                Specimen { caption: "Keyboard focus (forced)", force: "focus-visible",
+                Specimen { caption: "Keyboard focus", force: "focus-visible",
                     StayLink { "Contribute" }
                 }
-                Specimen { caption: "Pressed (forced)", force: "active",
+                Specimen { caption: "Pressed", force: "active",
                     StayLink { "Contribute" }
                 }
             }
             Row { title: "Footer", id: "row-footer",
                 Specimen {
-                    caption: "Window wide, with the line above it: copyright, icon square, plain link, note",
+                    caption: "Window wide, with the line above it",
                     bleed: true,
                     footer { class: "site-footer",
                         div { class: "footer-row",

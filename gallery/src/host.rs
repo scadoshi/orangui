@@ -9,7 +9,7 @@ pub(crate) const SECTIONS: [(&str, &str, &str); 6] = [
     (
         "header-nav",
         "Header and nav, footer",
-        "The header and its line, the hamburger, plain links, icon squares, the search field and the footer, as a host builds them. Hover and Tab on any of them: the states are live. In the renders, the cells marked forced show the state held on.",
+        "The header and its line, the hamburger, plain links, icon squares, the search field and the footer. Hover and Tab on any of them: the states are live.",
     ),
     ("buttons-chips", "Buttons and chips", "Not built yet."),
     ("inputs-popouts", "Inputs and popouts", "Not built yet."),
@@ -199,18 +199,19 @@ pub(crate) fn Specimen(
 }
 
 /// A nav case in a page of its own, at a phone's width or the column's, so it folds whatever the
-/// window is. The look rides along in the frame's address.
+/// window is; `target` names what `force` holds (the hamburger by default). The look rides along in the frame's address.
 #[component]
 pub(crate) fn FrameSpecimen(
     caption: &'static str,
     case: NavCase,
     height: u32,
     force: Option<&'static str>,
+    target: Option<&'static str>,
 ) -> Element {
     let look = use_context::<Look>();
     let query_string = look.query_string();
     rsx! {
-        Specimen { caption, bare: true, force, target: ".nav-toggle",
+        Specimen { caption, bare: true, force, target: target.or(Some(".nav-toggle")),
             iframe {
                 title: caption,
                 src: "?frame={case.slug()}&{query_string}",
@@ -250,21 +251,5 @@ pub(crate) fn StayLink(
 pub(crate) fn GithubIcon() -> Element {
     rsx! {
         NavCtaIcon { href: "#", label: "GitHub", path: icons::GITHUB }
-    }
-}
-
-/// `children` under a themed wrapper of its own, in `mode`, whatever the page is in: for a
-/// state set beside the same state in the other mode.
-#[component]
-pub(crate) fn Themed(mode: ColorMode, children: Element) -> Element {
-    let look = use_context::<Look>();
-    let class = Look {
-        theme: look.theme,
-        mode,
-    }
-    .config()
-    .css_class();
-    rsx! {
-        div { class: "theme-wrapper themed-cell {class}", {children} }
     }
 }

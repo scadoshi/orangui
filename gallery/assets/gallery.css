@@ -101,10 +101,11 @@ body {
     overflow-x: auto;
 }
 
-/* A frame fills its stage, edge to edge. */
+/* A frame fills its stage, edge to edge; its bar's own line is the bottom edge. */
 .specimen-bare .specimen-stage {
     padding: 0;
     border-style: solid;
+    border-bottom-width: 0;
 }
 
 .specimen-bare iframe {
@@ -138,12 +139,6 @@ body {
     /* The nav's closed theme sheet waits past the right edge; the host keeps it from
        widening the page. */
     overflow-x: clip;
-}
-
-/* A themed cell of its own: the page's wrapper height does not apply. */
-.themed-cell {
-    min-height: 0;
-    padding: var(--space-2);
 }
 
 /* The footer's row, as the portfolio lays it: the copyright and the calls to
