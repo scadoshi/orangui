@@ -139,10 +139,9 @@ fn set_mode(
     dark: bool,
     on_change: Option<EventHandler<ThemeConfig>>,
 ) {
-    let name = theme.read().name.clone();
     let next = ThemeConfig {
-        name,
         is_dark: dark,
+        ..theme.read().clone()
     };
     theme.set(next.clone());
     if let Some(on_change) = on_change {
@@ -210,11 +209,7 @@ pub fn ThemePicker(
                     open,
                     theme,
                     hint,
-                    on_save: move |picked| {
-                        if let Some(on_change) = on_change {
-                            on_change.call(picked);
-                        }
-                    },
+                    on_save: on_change.unwrap_or_default(),
                     trailing: rsx! { ModePair { theme, shown, on_change } },
                 }
             }
@@ -224,7 +219,10 @@ pub fn ThemePicker(
 
 #[cfg(test)]
 mod tests {
+    use std::cell::{Cell, RefCell};
+
     use super::*;
+    use crate::test_dom;
 
     fn render(app: fn() -> Element) -> String {
         let mut dom = VirtualDom::new(app);
@@ -265,9 +263,10 @@ mod tests {
     }
 
     thread_local! {
-        static SAVED: std::cell::RefCell<Vec<(ThemeConfig, ThemeConfig)>> = const { std::cell::RefCell::new(Vec::new()) };
-        static PAIR: std::cell::Cell<Option<(Signal<ThemeConfig>, EventHandler<ThemeConfig>)>> =
-            const { std::cell::Cell::new(None) };
+        static SAVED: RefCell<Vec<(ThemeConfig, ThemeConfig)>> = const { RefCell::new(Vec::new()) };
+        static PAIR: Cell<Option<(Signal<ThemeConfig>, EventHandler<ThemeConfig>)>> =
+            const { Cell::new(None) };
+        static PICKED: RefCell<Vec<ThemeConfig>> = const { RefCell::new(Vec::new()) };
     }
 
     #[test]
@@ -288,7 +287,7 @@ mod tests {
         }
         let mut dom = VirtualDom::new(app);
         dom.rebuild_in_place();
-        let (theme, on_change) = PAIR.with(std::cell::Cell::get).unwrap();
+        let (theme, on_change) = PAIR.with(Cell::get).unwrap();
         dom.in_scope(ScopeId::APP, || set_mode(theme, true, Some(on_change)));
         let dark = ThemeConfig {
             name: "rustbelt".to_string(),
@@ -300,6 +299,29 @@ mod tests {
         dom.in_scope(ScopeId::APP, || set_mode(theme, false, None));
         dom.in_runtime(|| assert!(!theme.peek().is_dark));
         SAVED.with(|s| assert_eq!(s.borrow().len(), 1));
+    }
+
+    #[test]
+    fn a_theme_pick_hands_the_picked_theme_to_on_change() {
+        fn app() -> Element {
+            let theme = use_signal(ThemeConfig::default);
+            let open = use_signal(|| true);
+            let on_change = move |picked| PICKED.with(|p| p.borrow_mut().push(picked));
+            rsx! { ThemePicker { theme, open, on_change } }
+        }
+        let (mut dom, edits) = test_dom::build(app);
+        let row = test_dom::with_class(&edits, "pref-row").unwrap();
+        test_dom::mouse(&mut dom, "click", row);
+        let picked = PICKED.with(|p| p.borrow().clone());
+        let [pick] = &picked[..] else {
+            panic!("one pick handed on: {picked:?}");
+        };
+        assert_ne!(pick.name, ThemeConfig::default().name, "the row's theme");
+        assert_eq!(
+            pick.is_dark,
+            ThemeConfig::default().is_dark,
+            "in the mode in use"
+        );
     }
 
     #[test]

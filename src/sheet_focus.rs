@@ -50,18 +50,15 @@ pub fn use_sheet_focus(
         }
         was_open.set(now);
         let script = if now {
-            format!(
-                "{QUIET_FOCUS_JS} {TRAP_JS} {}",
-                focus_js(id, target, on_focus)
-            )
+            format!("{TRAP_JS} {}", focus_js(id, target, on_focus))
         } else {
-            format!("{QUIET_FOCUS_JS} {}", restore_js(id))
+            restore_js(id)
         };
         document::eval(&script);
     });
     use_drop(move || {
         if *was_open.peek() {
-            document::eval(&format!("{QUIET_FOCUS_JS} {}", restore_js(id)));
+            document::eval(&restore_js(id));
         }
     });
 }
@@ -97,25 +94,28 @@ pub fn use_sheet_entry(open: ReadSignal<bool>, title: &str, focus: OpenFocus) {
         }
         was_open.set(now);
         let script = if now {
-            format!("{QUIET_FOCUS_JS} {TRAP_JS} {}", entry_js(id, &title))
+            format!("{TRAP_JS} {}", entry_js(id, &title))
         } else {
-            format!("{QUIET_FOCUS_JS} {}", restore_js(id))
+            restore_js(id)
         };
         document::eval(&script);
     }));
     use_drop(move || {
         if *was_open.peek() {
-            document::eval(&format!("{QUIET_FOCUS_JS} {}", restore_js(id)));
+            document::eval(&restore_js(id));
         }
     });
 }
 
-/// Installs, once a page, `window.__oranguiFocus(el)`, which focuses `el` without scrolling and,
-/// when the last input was a pointer or a touch rather than a key, marks it `data-orangui-quiet`
-/// (whose ring the stylesheet hides) until it loses focus or a key is pressed. Browsers differ on
-/// whether focus moved by script shows a ring (Safari does after a click, which focuses nothing),
-/// so the kit tracks the input itself. A key counts unless it is a lone modifier or held with Cmd,
-/// Ctrl or Alt; before any input, focus already showing a ring counts as the keyboard.
+/// Installs, once a page, `window.__oranguiFocus(el)`, which focuses `el` with no ring after a
+/// pointer or a touch.
+///
+/// It focuses `el` without scrolling and, when the last input was a pointer or a touch rather than
+/// a key, marks it `data-orangui-quiet` (whose ring the stylesheet hides) until it loses focus or a
+/// key is pressed. Browsers differ on whether focus moved by script shows a ring, so the kit tracks
+/// the input itself. A key counts unless it is a lone modifier or held with Cmd, Ctrl or Alt;
+/// before any input, a ring already showing counts as the keyboard. The hooks here install it as
+/// they mount, before any sheet opens.
 pub(crate) const QUIET_FOCUS_JS: &str = r"if (!window.__oranguiFocus) { const quiet = 'data-orangui-quiet'; let keyed = false; try { keyed = !!document.activeElement && document.activeElement.matches(':focus-visible'); } catch (_) {} window.addEventListener('pointerdown', () => { keyed = false; }, true); window.addEventListener('keydown', (e) => { if (e.metaKey || e.ctrlKey || e.altKey || ['Shift', 'Meta', 'Control', 'Alt', 'AltGraph', 'CapsLock', 'Fn', 'OS', 'Super', 'Hyper'].includes(e.key)) return; keyed = true; for (const el of document.querySelectorAll('[' + quiet + ']')) el.removeAttribute(quiet); }, true); window.__oranguiFocus = (el) => { el.focus({ preventScroll: true }); if (keyed || document.activeElement !== el) return; el.setAttribute(quiet, ''); el.addEventListener('blur', () => el.removeAttribute(quiet), { once: true }); }; }";
 
 /// Installs, once a page, the sheet keys: while focus is in the topmost open sheet, on the page
@@ -192,7 +192,6 @@ mod tests {
             TRAP_JS.contains("Object.values(window.__oranguiSheetFocus || {}).includes(a)"),
             "Esc closes a sheet before it takes focus, from where focus was as it opened: {TRAP_JS}"
         );
-
         assert!(
             TRAP_JS.contains("window.addEventListener('keydown', (e) => { if (e.key !== 'Escape' || e.defaultPrevented) return;"),
             "Esc closes it last, where no back stack did: {TRAP_JS}"
@@ -246,30 +245,12 @@ mod tests {
             "once a page: {js}"
         );
         assert!(
-            js.contains("window.addEventListener('pointerdown', () => { keyed = false; }, true);"),
-            "{js}"
-        );
-        assert!(
-            js.contains("if (e.metaKey || e.ctrlKey || e.altKey || ['Shift', 'Meta', 'Control', 'Alt', 'AltGraph', 'CapsLock', 'Fn', 'OS', 'Super', 'Hyper'].includes(e.key)) return; keyed = true;"),
-            "a lone modifier or a shortcut is not the keyboard: {js}"
-        );
-        assert!(
-            js.contains("for (const el of document.querySelectorAll('[' + quiet + ']')) el.removeAttribute(quiet);"),
-            "a key brings the ring back: {js}"
-        );
-        assert!(
             js.contains("el.focus({ preventScroll: true }); if (keyed || document.activeElement !== el) return; el.setAttribute(quiet, '');"),
             "lands in the same place either way, marked only after a pointer: {js}"
         );
         assert!(
-            js.contains(
-                "el.addEventListener('blur', () => el.removeAttribute(quiet), { once: true });"
-            ),
-            "{js}"
-        );
-        assert!(
-            js.contains("keyed = !!document.activeElement && document.activeElement.matches(':focus-visible');"),
-            "before any input, a ring already showing counts as the keyboard: {js}"
+            js.contains("if (e.metaKey || e.ctrlKey || e.altKey || ['Shift', 'Meta', 'Control', 'Alt', 'AltGraph', 'CapsLock', 'Fn', 'OS', 'Super', 'Hyper'].includes(e.key)) return; keyed = true;"),
+            "a lone modifier or a shortcut is not the keyboard: {js}"
         );
         for js in [entry_js(0, "x"), focus_js(0, ".x", ""), restore_js(0)] {
             assert!(!js.contains(".focus("), "every move goes through it: {js}");

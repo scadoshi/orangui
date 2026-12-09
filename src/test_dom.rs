@@ -3,7 +3,7 @@
 use std::any::Any;
 use std::rc::Rc;
 
-use dioxus::dioxus_core::{ElementId, Event, Mutation, Mutations, NoOpMutations};
+use dioxus::dioxus_core::{AttributeValue, ElementId, Event, Mutation, Mutations, NoOpMutations};
 use dioxus::html::{PlatformEventData, SerializedHtmlEventConverter, SerializedMouseData};
 use dioxus::prelude::*;
 
@@ -27,6 +27,22 @@ pub(crate) fn listening(edits: &[Mutation], name: &str) -> Vec<ElementId> {
             (n == name).then_some(*id)
         })
         .collect()
+}
+
+/// The first element whose dynamic `class` is exactly `class`.
+pub(crate) fn with_class(edits: &[Mutation], class: &str) -> Option<ElementId> {
+    edits.iter().find_map(|edit| {
+        let Mutation::SetAttribute {
+            name: "class",
+            value: AttributeValue::Text(v),
+            id,
+            ..
+        } = edit
+        else {
+            return None;
+        };
+        (v == class).then_some(*id)
+    })
 }
 
 /// Fires the mouse event `name` at `id` and renders; true while its default action stands.

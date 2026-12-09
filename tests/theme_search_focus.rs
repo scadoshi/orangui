@@ -1,6 +1,7 @@
 //! The theme search field's states: focus turns its edge the accent with no ring and no fill
 //! change, as every field's does (house rules, Input focus), and a mouse sees the field answer
-//! its hover.
+//! its hover. The drawer around it is one fill from header to foot, and focus the kit moves after
+//! a pointer wears no ring, while a keyboard's rings its × and the clear whole.
 
 const COMPONENTS: &str = include_str!("../assets/components.css");
 
@@ -61,6 +62,25 @@ fn the_search_is_a_theme_rows_size() {
     assert!(
         wrap.contains("margin-bottom: 0;"),
         "the bar's padding is the gap under it: {wrap}"
+    );
+}
+
+#[test]
+fn the_header_and_action_bar_take_the_drawer_s_own_fill() {
+    let bars = rule(".bottom-sheet > .sheet-header,\n.bottom-sheet > .action-bar");
+    assert!(
+        bars.contains("background-color: inherit;"),
+        "the sheet's fill, raised on a side drawer: {bars}"
+    );
+    assert!(
+        !bars.contains("--bg-primary"),
+        "no band of the page fill: {bars}"
+    );
+    let side = rule(".sheet-form-side > .bottom-sheet");
+    assert!(side.contains("background: var(--bg-raised);"), "{side}");
+    assert!(
+        side.contains("--sheet-fill: var(--bg-raised);"),
+        "a sticky bar inside covers the scroll in the same fill: {side}"
     );
 }
 

@@ -1,7 +1,8 @@
 //! House rules: read-only chips are filled (line 11), every button is filled with no outline
 //! (line 40), Show/Hide is a small filled button (line 69), a field's focus changes only its
 //! border (line 68), the menu's icon squares rest at 6% (line 15), a full-bleed line sets the
-//! header and the footer apart, and a popout has no outline and wraps its text.
+//! header and the footer apart, a popout has no outline and wraps its text, and a settings row
+//! wraps its value whole.
 
 const COMPONENTS: &str = include_str!("../assets/components.css");
 const APP: &str = include_str!("../assets/app.css");
@@ -117,6 +118,27 @@ fn a_popout_has_no_outline() {
     }
     let hint = rule(APP, ".hint-line");
     assert!(holds(hint, "overflow-wrap: anywhere;"), "{hint}");
+}
+
+/// House rules, settings lists: a row keeps its label and value on one line whenever both fit, and
+/// wraps the value whole onto a right-aligned second line only when they do not. A label too long
+/// for the row wraps inside it.
+#[test]
+fn a_settings_row_wraps_its_value_whole_and_only_when_it_must() {
+    let row = rule(APP, ".settings-row");
+    assert!(holds(row, "flex-wrap: wrap;"), "{row}");
+    let label = rule(APP, ".settings-row-label");
+    assert!(holds(label, "min-width: 0;"), "{label}");
+    assert!(holds(label, "overflow-wrap: anywhere;"), "{label}");
+    assert!(
+        !label.contains("flex-shrink: 0"),
+        "a long label shrinks to the row: {label}"
+    );
+    let value = rule(APP, ".settings-row-value");
+    assert!(
+        holds(value, "margin-left: auto;"),
+        "a wrapped value sits on the right edge: {value}"
+    );
 }
 
 #[test]

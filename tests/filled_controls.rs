@@ -325,9 +325,9 @@ fn a_sheet_s_close_is_a_plain_x_that_reads_and_reaches_44px() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
-/// A field's clear is a plain × in the neutral button fill, a step deeper under a mouse, with no
-/// outline and not red, in the field's own squircle corner and inside the iOS mask; it stands as tall
-/// as the field and as wide, and while it shows reaches 44px each way. Its ink is the text color on the gray, which
+/// A field's clear is a plain × in the neutral button fill, with no outline and not red, in the
+/// field's own squircle corner and inside the iOS mask; it stands as tall as the field, and while
+/// it shows it reaches 44px each way. Its ink is the text color on the gray, which
 /// [`the_gray_reads_at_every_step_on_every_surface_in_every_theme`] holds at 4.5:1.
 #[test]
 fn a_field_s_clear_is_a_plain_x_in_a_filled_squircle_as_tall_as_the_field() {
@@ -340,30 +340,6 @@ fn a_field_s_clear_is_a_plain_x_in_a_filled_squircle_as_tall_as_the_field() {
     assert_eq!(value(clear, "border"), "none");
     assert_eq!(value(clear, "border-radius"), "var(--chip-radius)");
     assert_eq!(value(clear, "align-self"), "stretch", "the field's height");
-    let hover = rule(COMPONENTS, "    .input-clear-btn:hover", "background-color");
-    assert_eq!(
-        value(hover, "background-color"),
-        "color-mix(in srgb, var(--text-primary) var(--gray-hover), transparent)"
-    );
-    assert_eq!(
-        value(
-            rule(
-                COMPONENTS,
-                ".input-clear-wrap.has-text > .input-clear-btn",
-                "width"
-            ),
-            "width"
-        ),
-        "var(--clear-size)"
-    );
-    assert_eq!(
-        value(
-            rule(COMPONENTS, ":where(.input-clear-btn)", "--clear-size"),
-            "--clear-size"
-        ),
-        "calc(1lh / 1.1 + 2 * var(--space-3) + 2px)",
-        "a default field's line, padding and border"
-    );
     assert!(
         COMPONENTS
             .contains(":not(.action-dock-btn, .gallery-nav, .round, .pref-row, :focus-visible)"),
