@@ -503,3 +503,23 @@
         background: color-mix(in srgb, var(--text-primary) var(--gray-hover), transparent);
     }
 }
+
+/* A hint's close is a filled square button, like every other clear x. */
+.hint-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    padding: 0;
+    border-radius: var(--chip-radius);
+    background: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
+    color: var(--text-primary);
+}
+
+@media (hover: hover) {
+    .hint-close:hover {
+        background: color-mix(in srgb, var(--text-primary) var(--gray-hover), transparent);
+        color: var(--text-primary);
+    }
+}
