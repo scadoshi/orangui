@@ -3229,14 +3229,10 @@
     --accent-secondary: #cc241d;
     --accent-tertiary: #d79921;
 
-    /* Palette: gruvbox dark's purple, Black's stand-in */
-    --palette-4: #d3869b;
-
     /* Mana (gruvbox dark: blue is its bright blue, black its bg3 gray) */
     --mana-white: #ebdbb2;
     --mana-blue: #83a598;
     --mana-black: #665c54;
-    --mana-black-ink: var(--palette-4);
     --mana-red: #fb4934;
     --mana-green: #b8bb26;
 

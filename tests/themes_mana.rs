@@ -243,7 +243,9 @@ const STAND_INS: [StandIn; 2] = [
 #[test]
 fn a_vanishing_white_or_black_takes_the_themes_yellow_or_purple_or_the_text_ink() {
     for (name, body) in blocks() {
-        let mode = if name == "root" { "-dark" } else { name };
+        // `:root` sets neither ink: a var() there resolves at the root and inherits into every
+        // theme block that leaves the token unset.
+        let mode = if name == "root" { "" } else { name };
         for (suffix, mana, ink, tokens, hues) in STAND_INS {
             let want = mode
                 .ends_with(suffix)
