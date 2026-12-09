@@ -181,7 +181,7 @@ fn a_sheet_header_s_question_mark_is_filled_like_every_other_and_lights_with_its
     assert!(base.contains("opacity: 1;"), "{base}");
     // The fill steps aside for .hint-lit, so the ? lights while its hint is open.
     assert!(!base.contains("background"), "{base}");
-    for (state, fill) in [("", "12%"), (":hover", "18%")] {
+    for (state, fill) in [("", "var(--gray-rest)"), (":hover", "var(--gray-hover)")] {
         let rule = body(&format!("{corner}:not(.hint-lit){state} {{"));
         assert!(
             rule.contains(&format!(

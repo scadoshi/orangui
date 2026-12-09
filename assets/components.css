@@ -127,8 +127,8 @@
    at full strength: faded, a gray fill vanishes into a light page. A
    disabled chip fades instead, since muted ink on its gray reads as an
    enabled chip. */
-:is(.btn, .btn-xs, .btn-action):disabled {
-    --fill: color-mix(in srgb, var(--text-primary) 12%, transparent);
+:is(.btn, .btn-xs, .btn-action, .stepper-btn):disabled {
+    --fill: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
     --on-fill: var(--ink-text-muted, var(--text-muted));
     cursor: not-allowed;
     transform: none;
@@ -1167,6 +1167,11 @@ a.nav-dropdown-item.active:visited {
     padding: 0;
     font-size: 1rem;
     opacity: var(--fade-corner);
+    /* An icon square's gray: lighter than a text button's, as the nav's
+       other icon squares are. */
+    --gray-rest: 6%;
+    --gray-hover: 14%;
+    --gray-press: 14%;
 }
 
 /* Plain, so it beats .mode-icon's own text-line size and baseline shift. */
@@ -1626,13 +1631,13 @@ html:has(.bottom-sheet.show) body,
 }
 
 .bottom-sheet .sheet-header > .page-header-corner:not(.hint-lit) {
-    background: color-mix(in srgb, var(--text-primary) 12%, transparent);
+    background: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
     color: var(--text-primary);
 }
 
 @media (hover: hover) {
     .bottom-sheet .sheet-header > .page-header-corner:not(.hint-lit):hover {
-        background: color-mix(in srgb, var(--text-primary) 18%, transparent);
+        background: color-mix(in srgb, var(--text-primary) var(--gray-hover), transparent);
     }
 }
 
@@ -3601,7 +3606,6 @@ html[data-wipe="left"]::view-transition-new(root) {
         background: color-mix(in srgb, var(--text-primary) 18%, var(--bg-primary));
     }
 
-
     .pref-row:not(:disabled):hover,
     .collapse-header:not(.collapse-header-quiet):hover {
         background-color: var(--border-primary);
@@ -3630,7 +3634,6 @@ html[data-wipe="left"]::view-transition-new(root) {
 .action-dock-btn:not(:disabled, [aria-disabled="true"], .action-dock-on):focus-visible {
     background: color-mix(in srgb, var(--text-primary) 18%, var(--bg-primary));
 }
-
 
 .pref-row:not(:disabled):focus-visible,
 .collapse-caret:focus-visible,
