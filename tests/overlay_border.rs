@@ -23,10 +23,6 @@ fn a_dialog_takes_the_strong_border() {
         rule(DIALOG, "\n.alert-dialog").contains("border: 1px solid var(--border-primary);"),
         "the dialog's edge"
     );
-    assert!(
-        rule(DIALOG, "\n.alert-dialog-rule").contains("var(--border-secondary)"),
-        "its inner rule stays soft"
-    );
 }
 
 #[test]

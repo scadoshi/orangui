@@ -126,7 +126,7 @@ Keep, no host use: `banner-header`, `banner-category`, `banner-text`, `banner-di
 | `panel-card` | panel | zwiper 2/0, zite 7/0, portfolio 6/0 | keep |  | the root could be `panel`, but zite already has its own `.panel` rule; the suffix costs nothing |
 | `panel-eyebrow-row` | panel | zite 1/0, portfolio 1/0 | keep |  |  |
 | `panel-title` | panel | zwiper 1/0, zite 3/1, portfolio 1/0 | keep |  |  |
-| `panel-rule` | panel | zite 0/1 | keep |  |  |
+| `panel-rule` | panel | zite 0/1 | drop |  |  |
 | `panel-body` | panel | zite 3/0 | keep |  |  |
 | `panel-actions` | panel | zite 1/0 | keep |  |  |
 | `panel-action` | panel | zite 0/14, portfolio 5/12 | keep |  |  |

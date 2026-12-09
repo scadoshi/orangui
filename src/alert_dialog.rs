@@ -595,9 +595,7 @@ pub fn DialogHostView() -> Element {
                 }
             },
             h2 { class: "alert-dialog-title", "{spec.title}" }
-            hr { class: "alert-dialog-rule" }
             div { class: "alert-dialog-description", {spec.body} }
-            hr { class: "alert-dialog-rule" }
             div { class: "alert-dialog-actions",
                 for (index , action) in spec.actions.into_iter().enumerate() {
                     match action {

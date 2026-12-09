@@ -191,18 +191,6 @@ fn a_full_bleed_box_pulls_out_by_its_container_s_padding() {
 }
 
 #[test]
-fn a_panel_s_rule_runs_to_the_panel_s_border() {
-    assert_eq!(
-        value(&rule(COMPONENTS, ".panel-card"), "padding").as_deref(),
-        Some("var(--panel-pad)")
-    );
-    assert_eq!(
-        value(&rule(COMPONENTS, ".panel-rule"), "margin").as_deref(),
-        Some("var(--space-4) calc(-1 * var(--panel-pad))")
-    );
-}
-
-#[test]
 fn the_theme_search_bar_spans_the_sheet_body_s_padding() {
     assert_eq!(
         value(&rule(COMPONENTS, ".sheet-content"), "padding").as_deref(),

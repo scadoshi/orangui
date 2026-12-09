@@ -28,16 +28,32 @@
     --corner-gap: calc(env(safe-area-inset-bottom, 0px) / 2 + var(--space-2));
     /* One corner for every container (a panel, a sheet, a dialog, a toast, the
        dock) and one padding inside it, and one corner for every chip and
-       button. A box in a container's corner, nearer than the padding, takes
-       max(0.15rem, calc(outer - 1px - inset)) instead, the container's corner
-       less the border and its inset, so the two curves match. Clickable and
-       read-only chips share the corner and differ by border, hover, press and
-       fill. */
-    --panel-radius: 0.75rem;
+       button: the same 14px squircle on both, which the browser shrinks to
+       half the height of anything shorter than 28px. A box in a container's
+       corner, nearer than the padding, takes max(0.15rem, calc(outer - 1px -
+       inset)) instead, the container's corner less the border and its inset,
+       so the two curves match. */
+    --panel-radius: 0.875rem;
     --panel-pad: var(--space-4);
-    --chip-radius: 0.375rem;
+    --chip-radius: 0.875rem;
     --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
     --enter-duration: 280ms;
+}
+
+/* Every rounded corner is a squircle. Soft, so a host rule rounds a shape of
+   its own back to a circle. */
+:where(*) {
+    corner-shape: squircle;
+}
+
+/* WebKit without corner-shape (iOS) masks the controls to a squircle
+   instead. Only controls: a mask also clips a shadow, so the floating
+   containers keep plain rounded corners there. The mask's corners are its
+   14px slices, scaled down with the radius on a short control. */
+@supports (-webkit-mask-box-image: none) and (not (corner-shape: squircle)) {
+    :where(button, select, textarea, input:not([type="checkbox"], [type="radio"], [type="range"]), .chip, [class*="-chip"]) {
+        -webkit-mask-box-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 29 29'%3E%3Cpath d='M0 14C0 1.27 1.27 0 14 0h1c12.73 0 14 1.27 14 14v1c0 12.73-1.27 14-14 14h-1C1.27 29 0 27.73 0 15z'/%3E%3C/svg%3E") 14 / var(--chip-radius) stretch;
+    }
 }
 
 /* ---- Chip (orangui::Chip) ---- */
@@ -71,7 +87,6 @@
     color: var(--ink-text-muted, var(--text-muted));
     cursor: pointer;
     transition: all 0.2s ease;
-    box-shadow: var(--shadow-sm);
 }
 
 .chip {
@@ -86,7 +101,6 @@
     cursor: pointer;
     transition: all 0.2s ease;
     background-color: var(--bg-primary);
-    box-shadow: var(--shadow-sm);
 }
 
 .chip.selected {
@@ -260,7 +274,6 @@ a.stat-chip {
     width: 100%;
     padding: var(--space-4);
     background-color: var(--bg-primary);
-    box-shadow: var(--shadow-sm);
     border: 1px solid var(--border-primary);
     border-radius: var(--chip-radius);
     color: var(--text-primary);
@@ -363,13 +376,12 @@ a.stat-chip {
     /* 1rem to the first panel, the gap the apps leave under their header. */
     margin-bottom: var(--space-4);
     border-bottom: 1px solid var(--border-primary);
-    box-shadow: var(--shadow-sm);
 }
 
 /* The open menu is a raised sheet over the page: the large shadow under
    the wrapper's bottom rule, the way a bottom sheet sits over a screen. */
 .nav-wrapper:has(.nav-panel-open) {
-    box-shadow: var(--shadow-lg);
+    box-shadow: var(--shadow-md);
 }
 
 /* Scoped to the shell's wrapper so a consumer's other semantic <nav>
@@ -540,7 +552,6 @@ a.stat-chip {
     line-height: 1;
     white-space: nowrap;
     cursor: pointer;
-    box-shadow: var(--shadow-sm);
     transition:
         color 0.15s,
         border-color 0.15s;
@@ -585,7 +596,6 @@ a.stat-chip {
     line-height: 1;
     white-space: nowrap;
     cursor: pointer;
-    box-shadow: var(--shadow-sm);
     transition:
         color 0.15s,
         border-color 0.15s;
@@ -668,7 +678,6 @@ a.stat-chip {
     line-height: 1;
     white-space: nowrap;
     cursor: pointer;
-    box-shadow: var(--shadow-sm);
     transition:
         color 0.15s,
         border-color 0.15s;
@@ -974,7 +983,6 @@ a.nav-dropdown-item.active:visited {
     font-family: "JetBrains Mono", monospace;
     font-size: 0.85rem;
     font-weight: 400;
-    box-shadow: var(--shadow-sm);
 }
 
 /* Focus draws a 2px ring in the accent, which clears 3:1 on every panel,
@@ -1301,12 +1309,19 @@ a.nav-dropdown-item.active:visited {
     inset: 0;
     background: transparent;
     pointer-events: none;
-    transition: background 0.3s ease;
+    transition:
+        background 0.3s ease,
+        backdrop-filter 0.3s ease,
+        -webkit-backdrop-filter 0.3s ease;
     z-index: var(--overlay-z, 200);
 }
 
+/* The page dims toward its own color and blurs, so the sheet reads as the
+   one thing in focus. */
 .sheet-backdrop.show {
     background: var(--bg-overlay);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
     pointer-events: auto;
 }
 
@@ -1316,6 +1331,8 @@ a.nav-dropdown-item.active:visited {
 @media (min-width: 60rem) {
     .sheet-backdrop.sheet-dim-phone.show {
         background: transparent;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
     }
 }
 
@@ -1327,7 +1344,7 @@ a.nav-dropdown-item.active:visited {
     max-height: 85vh;
     background: var(--bg-primary);
     border-radius: var(--panel-radius) var(--panel-radius) 0 0;
-    box-shadow: var(--shadow-lg);
+    box-shadow: var(--shadow-md);
     transform: translateY(100%);
     visibility: hidden;
     transition: transform 0.3s ease, visibility 0s linear 0.3s;
@@ -1478,7 +1495,6 @@ html:has(.bottom-sheet.show) body,
 
 .sheet-header {
     padding: var(--space-5);
-    border-bottom: 1px solid var(--border-secondary);
     display: flex;
     justify-content: center;
     align-items: center;
@@ -1686,7 +1702,7 @@ html:has(.bottom-sheet.show) body,
         max-height: none;
         border-radius: var(--panel-radius);
         border: 1px solid var(--border-primary);
-        box-shadow: var(--shadow-lg);
+        box-shadow: var(--shadow-md);
         transform: translateX(calc(100% + 1rem));
     }
 
@@ -1704,12 +1720,6 @@ html:has(.bottom-sheet.show) body,
 
     .sheet-form-drawer > .bottom-sheet.drawer-left.show {
         transform: translateX(0);
-    }
-
-    /* On the backdrop at rest, not only while shown, so closing fades
-       the color alone and the opacity never snaps back to full. */
-    .sheet-form-drawer > .sheet-backdrop {
-        opacity: 0.4;
     }
 
     .sheet-form-drawer > .bottom-sheet .sheet-dock {
@@ -1733,6 +1743,8 @@ html:has(.bottom-sheet.show) body,
 @keyframes backdrop-enter {
     from {
         background: transparent;
+        -webkit-backdrop-filter: blur(0);
+        backdrop-filter: blur(0);
     }
 }
 
@@ -2011,7 +2023,6 @@ html:has(.bottom-sheet.show) body,
     overflow: hidden;
     width: 100%;
     box-sizing: border-box;
-    box-shadow: var(--shadow-sm);
     animation: release-card-in 0.35s ease-out backwards;
     scroll-margin-top: var(--release-card-scroll-margin, calc(var(--nav-height, 0px) + 1rem));
 }
@@ -2034,7 +2045,6 @@ html:has(.bottom-sheet.show) body,
     align-items: center;
     gap: var(--space-2);
     padding: var(--space-3) var(--space-4);
-    border-bottom: 1px solid var(--border-secondary);
 }
 
 .release-card-head .collapse-caret {
@@ -2128,8 +2138,9 @@ html:has(.bottom-sheet.show) body,
 
 /* ---- Panel (orangui::Panel) ---- */
 
-/* The canonical card shape: header <hr> body <hr> actions. Self-contained so it
-   renders identically on the site, in the app, and on the portfolio. */
+/* The canonical card shape: header, body and actions, set apart by space
+   alone. Self-contained so it renders identically on the site, in the app,
+   and on the portfolio. */
 
 .panel-card {
     display: flex;
@@ -2138,7 +2149,7 @@ html:has(.bottom-sheet.show) body,
     border: 1px solid var(--border-secondary);
     border-radius: var(--panel-radius);
     padding: var(--panel-pad);
-    box-shadow: var(--shadow-sm);
+    gap: var(--space-4);
     transition: border-color 0.2s;
 }
 
@@ -2177,14 +2188,7 @@ html:has(.bottom-sheet.show) body,
     gap: var(--space-2);
 }
 
-/* Full-bleed divider out through the panel's padding to its border, matching the dialogs. */
-.panel-rule {
-    border: none;
-    border-top: 1px solid var(--border-secondary);
-    margin: var(--space-4) calc(-1 * var(--panel-pad));
-}
-
-/* Grow the body so the footer rule + actions pin to the bottom. In a normal
+/* Grow the body so the actions pin to the bottom. In a normal
    block context this is a no-op; when the card is stretched (e.g. equal-height
    grid rows) it lines the action rows up across the row. */
 .panel-body {
@@ -2225,7 +2229,6 @@ html:has(.bottom-sheet.show) body,
     border: 1px solid var(--border-primary);
     border-radius: var(--chip-radius);
     background-color: var(--bg-primary);
-    box-shadow: var(--shadow-sm);
     color: var(--text-primary);
     font-family: "JetBrains Mono", monospace;
     font-size: 0.8rem;
@@ -3093,7 +3096,6 @@ html[data-wipe="left"]::view-transition-new(root) {
     border: 1px solid var(--border-secondary);
     border-radius: var(--chip-radius);
     background-color: var(--bg-sink);
-    box-shadow: var(--shadow-sm);
 }
 
 :where(.stats-strip .stat) {

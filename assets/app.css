@@ -67,7 +67,6 @@
     font-weight: 400;
     transition: all 0.2s ease;
     margin-bottom: var(--space-4);
-    box-shadow: var(--shadow-sm);
 }
 
 .input:focus {
@@ -178,7 +177,6 @@
     overflow: hidden;
     width: 100%;
     max-width: 40rem;
-    box-shadow: var(--shadow-sm);
 }
 
 .settings-list-header {
@@ -189,7 +187,6 @@
     flex-wrap: wrap;
     gap: var(--space-2);
     padding: var(--space-3) var(--space-4);
-    border-bottom: 1px solid var(--border-secondary);
 }
 
 /* A long unbroken name wraps instead of pushing the header wide. */
@@ -212,12 +209,7 @@
     justify-content: space-between;
     align-items: center;
     padding: var(--space-4);
-    border-bottom: 1px solid var(--border-secondary);
     gap: var(--space-3);
-}
-
-.settings-row:last-child {
-    border-bottom: none;
 }
 
 .settings-row-label {

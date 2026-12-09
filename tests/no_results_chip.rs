@@ -19,7 +19,6 @@ fn the_kit_owns_the_no_results_chip() {
         "border-radius: var(--chip-radius);",
         "font-size: 0.75rem;",
         "color: var(--ink-text-muted, var(--text-muted));",
-        "box-shadow: var(--shadow-sm);",
     ] {
         assert!(rule.contains(declaration), "{declaration} in {rule:?}");
     }

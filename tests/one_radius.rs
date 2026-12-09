@@ -1,5 +1,6 @@
 //! One radius: every container (a panel, a sheet, a dialog, a toast, the dock) rounds at the panel
-//! radius with the panel padding inside, and every chip and button at the chip radius. A box that
+//! radius with the panel padding inside, and every chip and button at the chip radius, the same
+//! 14px squircle. A box that
 //! sits in a container's corner, nearer than the padding (a dock button, the toast's close), takes
 //! the container's radius less the border and its inset instead, so the two curves match. Clickable
 //! and read-only chips share the corner and differ by border, hover, press and fill. No rule sets
@@ -128,14 +129,24 @@ fn rule(css: &str, selector: &str) -> String {
 }
 
 #[test]
-fn the_panel_s_radius_and_padding_and_the_chip_s_radius_are_tokens() {
+fn every_corner_is_one_squircle() {
     let root = rule(COMPONENTS, ":root");
-    assert_eq!(value(&root, "--panel-radius").as_deref(), Some("0.75rem"));
+    let panel = value(&root, "--panel-radius");
+    assert_eq!(panel.as_deref(), Some("0.875rem"), "a 14px corner");
+    assert_eq!(
+        value(&root, "--chip-radius"),
+        panel,
+        "chips and containers round alike"
+    );
     assert_eq!(
         value(&root, "--panel-pad").as_deref(),
         Some("var(--space-4)")
     );
-    assert_eq!(value(&root, "--chip-radius").as_deref(), Some("0.375rem"));
+    assert_eq!(
+        value(&rule(COMPONENTS, ":where(*)"), "corner-shape").as_deref(),
+        Some("squircle"),
+        "every rounded corner is a squircle"
+    );
 }
 
 #[test]
