@@ -5,7 +5,7 @@
 //! desktop feature and cargo unifies. The native pieces, [`use_os_back`] and,
 //! behind the `links` feature, `open_url`, branch on the target OS rather
 //! than on a Dioxus feature. Styling ships alongside as string
-//! constants to inline through `document::Style`: [`THEMES_CSS`] (the 24
+//! constants to inline through `document::Style`: [`THEMES_CSS`] (the 25
 //! palettes, each dark and light) and [`COMPONENTS_CSS`] (the components'
 //! rules), then one opt-in sheet per kind of host.
 //!
@@ -229,7 +229,7 @@ pub const COMPONENTS_CSS: &str = concat!(
 /// needs more room adds them under its own wider query, after
 /// `COMPONENTS_CSS`, to fold sooner.
 pub const NAV_FOLD_CSS: &str = include_str!("../assets/nav_fold.css");
-/// The 24 theme palettes, each dark and light.
+/// The 25 theme palettes, each dark and light.
 pub const THEMES_CSS: &str = include_str!("../assets/themes.css");
 /// The apps' keyboard inset: the strip of the page the on-screen keyboard
 /// hides, in pixels, kept in `--keyboard-inset` on the root, which the
