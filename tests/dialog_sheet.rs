@@ -74,7 +74,7 @@ fn every_action_is_a_filled_squircle_that_grows_with_a_wrapping_label() {
     let buttons = buttons();
     assert!(
         buttons.contains(
-            "background-color: color-mix(in srgb, var(--text-primary) 12%, transparent);"
+            "background-color: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);"
         ) && buttons.contains("border: none;"),
         "{buttons}"
     );

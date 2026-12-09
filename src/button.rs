@@ -2,7 +2,9 @@
 //!
 //! The single source for a host's push buttons (the full-width form/dialog
 //! `.btn`, the compact bar `.btn-action`, and the small `.btn-xs`) so every
-//! button looks and behaves the same in every host. Styling lives in
+//! button looks and behaves the same in every host. Every button is filled:
+//! the neutral gray unless it is the screen's one primary action (`primary`,
+//! the accent) or destructive (`danger`, the red). Styling lives in
 //! `assets/components.css`.
 
 use dioxus::prelude::*;
@@ -11,7 +13,8 @@ use dioxus::prelude::*;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 #[non_exhaustive]
 pub enum ButtonVariant {
-    /// Full-width form/dialog button (`.btn`).
+    /// Full-width form/dialog button (`.btn`). The name is its size; its fill is the gray unless
+    /// the button is `primary`.
     #[default]
     Primary,
     /// Small inline button (`.btn-xs`).
@@ -42,14 +45,17 @@ impl ButtonVariant {
 
 /// A push button.
 ///
-/// `variant` picks the style, `danger` applies the destructive treatment,
-/// `disabled` grays it out. `class` appends extra classes (e.g. an animation
+/// `variant` picks the size, `primary` the accent fill for the one action a
+/// screen or form exists for (Save, Log in), `danger` the red for a
+/// destructive one, and `disabled` grays it out. Without either it is the
+/// neutral gray, as Cancel, Back and Close are. `class` appends extra classes (e.g. an animation
 /// or a one-off layout modifier) and `style` covers the rare inline-styled
 /// site. Both keep the handful of special call sites migratable without a new
 /// prop each.
 #[component]
 pub fn Button(
     #[props(default)] variant: ButtonVariant,
+    #[props(default = false)] primary: bool,
     #[props(default = false)] danger: bool,
     #[props(default = false)] disabled: bool,
     #[props(default)] class: Option<String>,
@@ -58,6 +64,9 @@ pub fn Button(
     children: Element,
 ) -> Element {
     let mut full = String::from(variant.base_class());
+    if primary && !danger {
+        full.push_str(" btn-primary");
+    }
     if danger {
         full.push(' ');
         full.push_str(variant.danger_class());
@@ -75,5 +84,34 @@ pub fn Button(
             onclick: move |evt| onclick.call(evt),
             {children}
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn render(primary: bool, danger: bool) -> String {
+        let mut dom = VirtualDom::new_with_props(
+            |(primary, danger): (bool, bool)| {
+                rsx! {
+                    Button { primary, danger, onclick: |_| {}, "Go" }
+                }
+            },
+            (primary, danger),
+        );
+        dom.rebuild_in_place();
+        dioxus_ssr::render(&dom)
+    }
+
+    #[test]
+    fn a_button_is_gray_unless_marked_primary_or_danger() {
+        assert!(render(false, false).contains(r#"class="btn""#));
+        assert!(render(true, false).contains(r#"class="btn btn-primary""#));
+        assert!(render(false, true).contains(r#"class="btn btn-danger""#));
+        assert!(
+            render(true, true).contains(r#"class="btn btn-danger""#),
+            "a destructive button is red even when it is the primary action"
+        );
     }
 }

@@ -70,8 +70,8 @@
 /* Set on the themed element so everything under it follows. The ASCII
    logo's color: the text color on a dark theme, the primary accent on a
    light one, where the block letters in plain text look like a smudge. The
-   corner controls' resting fade (the hamburger, a sheet's ×, a page
-   header's corner buttons): half strength on a dark theme, where that still
+   corner controls' resting fade (the hamburger, a page header's corner
+   buttons): half strength on a dark theme, where that still
    reads, firmer on a light one, where it washes out. */
 :root,
 [class*="theme-"][class*="-dark"] {
@@ -84,16 +84,18 @@
     --fade-corner: 0.75;
 }
 
-/* A no-results state: one muted chip in place of the results, such as
-   "No themes match" in the theme search, worded "No <thing> matches". */
+/* A no-results state: one read-only chip in place of the results, such as
+   "No themes match" in the theme search, worded "No <thing> matches". It
+   wears the gray, in the text color, which reads on it where muted ink does
+   not. */
 .chip-unselected {
     display: inline-block;
     padding: var(--space-1) var(--space-2);
-    background-color: var(--bg-primary);
-    border: 1px solid var(--border-muted);
+    background-color: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
+    border: 1px solid transparent;
     border-radius: var(--chip-radius);
     font-size: 0.75rem;
-    color: var(--ink-text-muted, var(--text-muted));
+    color: var(--text-primary);
     cursor: pointer;
     transition: all 0.2s ease;
 }
@@ -107,15 +109,10 @@
     /* A button element, so the host's face has to be named. */
     font-family: inherit;
     font-size: 0.75rem;
-    color: var(--text-primary);
     cursor: pointer;
     transition: all 0.2s ease;
-    background-color: color-mix(in srgb, var(--text-primary) 12%, transparent);
-}
-
-.chip.selected {
-    background-color: var(--accent-primary);
-    color: var(--on-accent-primary, var(--bg-primary));
+    background-color: var(--fill);
+    color: var(--on-fill);
 }
 
 /* Inert chip: the toggle's target is empty/inapplicable right now. */
@@ -277,7 +274,7 @@ a.stat-chip {
 
 /* ---- Button (orangui::Button) ---- */
 
-/* Primary: full-width form/dialog button. */
+/* Full width: a form's or dialog's button. */
 .btn {
     width: 100%;
     padding: var(--space-4);
@@ -326,19 +323,38 @@ a.stat-chip {
     white-space: nowrap;
 }
 
-/* Every button is filled, its label in the ink made for that fill. The
-   full-width .btn is the primary, in the accent; the small and bar buttons
-   are secondary, in the gray of the text over what is under them; a
-   destructive one is red. */
-.btn {
-    --fill: var(--accent-primary);
-    --on-fill: var(--on-accent-primary, var(--bg-primary));
+/* Every button and chip is filled, its label in the ink made for that fill.
+   At rest it is the gray of the text over what is under it; the one primary
+   action (.btn-primary) and a selected chip take the accent, a destructive
+   button the red. The gray's steps: --gray-rest at rest, --gray-hover under
+   a mouse, --gray-press while pressed. Toward the text they hold 4.5:1 on
+   the page; on a raised surface they cannot, so there hover and press ease
+   the gray toward the surface instead, and the label only gains contrast. */
+:root {
+    --gray-rest: 12%;
+    --gray-hover: 18%;
+    --gray-press: 18%;
 }
 
+:is(.sheet-form-side > .bottom-sheet, .banner, .alert-dialog, .hint-popover) {
+    --gray-hover: 9%;
+    --gray-press: 6%;
+}
+
+.btn,
 .btn-xs,
-.btn-action {
-    --fill: color-mix(in srgb, var(--text-primary) 12%, transparent);
+.btn-action,
+.chip,
+.stepper-btn {
+    --fill: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
     --on-fill: var(--text-primary);
+}
+
+.btn-primary,
+.chip.selected,
+.nav-icon.active {
+    --fill: var(--accent-primary);
+    --on-fill: var(--on-accent-primary, var(--bg-primary));
 }
 
 .btn-danger,
@@ -347,23 +363,41 @@ a.stat-chip {
     --on-fill: var(--on-color-error, var(--bg-primary));
 }
 
+/* The gray's hover and press. */
+@media (hover: hover) {
+    :is(.btn, .btn-xs, .btn-action, .chip, .stepper-btn):not(:disabled, [aria-disabled="true"], .disabled, .selected, .active, .btn-primary, .btn-danger, .btn-action-danger):hover {
+        background-color: color-mix(in srgb, var(--text-primary) var(--gray-hover), transparent);
+    }
+}
+
+:is(.btn, .btn-xs, .btn-action, .chip, .stepper-btn):not(:disabled, [aria-disabled="true"], .disabled, .selected, .active, .btn-primary, .btn-danger, .btn-action-danger):active {
+    background-color: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
+}
+
 /* Hover and press move a colored fill away from its ink, toward the ink
-   turned inside out, so the label only gains contrast, as a dialog's
-   confirm does. A browser without relative colors keeps the fill. */
+   turned inside out, as a dialog's confirm does. A browser without relative
+   colors keeps the fill. */
 @supports (color: rgb(from red calc(255 - r) g b)) {
-    :is(.btn, .btn-danger, .btn-action-danger):not(:disabled) {
+    :is(.btn-primary, .chip.selected, .nav-icon.active, .btn-danger, .btn-action-danger):not(:disabled) {
         --away: rgb(from var(--on-fill) calc(255 - r) calc(255 - g) calc(255 - b));
     }
 
     @media (hover: hover) {
-        :is(.btn, .btn-danger, .btn-action-danger):not(:disabled):hover {
+        :is(.btn-primary, .chip.selected, .nav-icon.active, .btn-danger, .btn-action-danger):not(:disabled):hover {
             background-color: color-mix(in srgb, var(--fill) 88%, var(--away));
         }
     }
 
-    :is(.btn, .btn-danger, .btn-action-danger):not(:disabled):active {
+    :is(.btn-primary, .chip.selected, .nav-icon.active, .btn-danger, .btn-action-danger):not(:disabled):active {
         background-color: color-mix(in srgb, var(--fill) 80%, var(--away));
     }
+}
+
+/* Keyboard focus: a ring in the text color, which reads on every fill and
+   every page; an accent ring can sit too close to the page. */
+:is(.btn, .btn-xs, .btn-action, .chip, .stepper-btn):focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: 2px;
 }
 
 /* ---- ActionBar (orangui::ActionBar) ---- */
@@ -1145,8 +1179,6 @@ a.nav-dropdown-item.active:visited {
 
 .nav-icon.active {
     opacity: 1;
-    color: var(--ink-accent-primary, var(--accent-primary));
-    border-color: var(--accent-primary);
 }
 
 /* ---- Action dock (.action-dock) ----
@@ -1629,12 +1661,34 @@ html:has(.bottom-sheet.show) body,
     /* Last in the row whatever the markup's order, pushed to its end. */
     order: 1;
     margin: 0 0 0 auto;
+    position: relative;
     background: none;
     border: none;
     color: var(--text-primary);
     font-family: inherit;
     line-height: 1;
     cursor: pointer;
+    transition: transform 0.12s ease;
+}
+
+/* Its hit area reaches 44px across, past the glyph's box. */
+.sheet-close::before {
+    content: "";
+    position: absolute;
+    inset: -0.375rem;
+}
+
+/* Under a mouse the × grows a little and pressed it shrinks, so it answers
+   without a fill or a fainter color: muted ink falls under 4.5:1 on a raised
+   sheet in some themes. */
+@media (hover: hover) {
+    .sheet-close:hover {
+        transform: scale(1.15);
+    }
+}
+
+.sheet-close:active {
+    transform: scale(0.9);
 }
 
 .sheet-title {
@@ -2531,10 +2585,10 @@ html:has(.bottom-sheet.show) body,
    focus ring. */
 .stepper-btn {
     padding: var(--space-1) var(--space-2);
-    border: 1px solid var(--border-primary);
+    border: 1px solid transparent;
     border-radius: var(--chip-radius);
-    background-color: var(--bg-primary);
-    color: var(--text-primary);
+    background-color: var(--fill);
+    color: var(--on-fill);
     cursor: pointer;
     font-size: 0.85rem;
     font-family: "JetBrains Mono", monospace;
@@ -3534,28 +3588,15 @@ html[data-wipe="left"]::view-transition-new(root) {
 
 /* ---- Hover and keyboard focus ----
 
-   Under a mouse, everything clickable answers, the way the panel's action
-   and the nav's dropdown rows already do. A bordered button or stepper
-   lights its text and border in the accent; the action dock's borderless
-   buttons light the glyph. A destructive button keeps its red, which is
-   what it says, and takes the red's tint behind it, the tint a status tag
-   wears. An inline text link moves a little from the accent toward the
-   text color.
+   Under a mouse, everything clickable answers. Buttons, chips and steppers
+   step their fill (above, with the fills); a dock button deepens its gray.
+   An inline text link moves a little from the accent toward the text
+   color.
    A row (a theme in either picker, a fold's header) fills with the
    border color, as a dropdown row does, which reads apart from a selected
    theme's accent border. Disabled things stay still; a selected or active
    one keeps its look. Keyboard focus gets the same look, on any device. */
 @media (hover: hover) {
-    .stepper-btn:not(:disabled, [aria-disabled="true"], .selected, .active):hover {
-        color: var(--ink-accent-primary, var(--accent-primary));
-        border-color: var(--accent-primary);
-    }
-
-    :is(.btn-xs, .btn-action, .chip):not(:disabled, [aria-disabled="true"], .selected, .disabled, .btn-danger, .btn-action-danger):hover {
-        --fill: color-mix(in srgb, var(--text-primary) 18%, transparent);
-        background-color: color-mix(in srgb, var(--text-primary) 18%, transparent);
-    }
-
     .action-dock-btn:not(:disabled, [aria-disabled="true"], .action-dock-on):hover {
         background: color-mix(in srgb, var(--text-primary) 18%, var(--bg-primary));
     }
@@ -3584,15 +3625,6 @@ html[data-wipe="left"]::view-transition-new(root) {
     outline: 2px solid var(--accent-primary);
     outline-offset: 2px;
     border-radius: 0.2em;
-}
-
-.stepper-btn:not(:disabled, [aria-disabled="true"], .selected, .active):focus-visible {
-    color: var(--ink-accent-primary, var(--accent-primary));
-    border-color: var(--accent-primary);
-}
-
-:is(.btn-xs, .btn-action, .chip):not(:disabled, [aria-disabled="true"], .selected, .disabled, .btn-danger, .btn-action-danger):focus-visible {
-    background-color: color-mix(in srgb, var(--text-primary) 18%, transparent);
 }
 
 .action-dock-btn:not(:disabled, [aria-disabled="true"], .action-dock-on):focus-visible {
