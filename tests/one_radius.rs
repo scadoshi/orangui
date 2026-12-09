@@ -4,7 +4,7 @@
 //! takes the container's radius less the border and its inset instead, so the two curves match.
 //! Clickable and read-only chips share the corner and differ by border, hover, press and fill. No
 //! rule sets a radius of its own, except the shapes that are no container, chip or button: dots,
-//! bars, handles, focus rings and round buttons.
+//! bars, handles, focus rings and round buttons, and the iOS mask's box, square under the mask.
 
 #![expect(
     clippy::string_slice,
@@ -145,6 +145,11 @@ fn every_corner_is_one_squircle() {
     );
 }
 
+/// Whether a rule squares its box under the iOS squircle mask, which draws the corner itself.
+fn masked(radius: &str, body: &str) -> bool {
+    radius == "0" && body.contains("-webkit-mask-box-image:")
+}
+
 #[test]
 fn no_rule_sets_a_radius_of_its_own() {
     let mut own = Vec::new();
@@ -155,6 +160,7 @@ fn no_rule_sets_a_radius_of_its_own() {
             };
             if !ALLOWED.contains(&radius.as_str())
                 && !nested(&radius)
+                && !masked(&radius, &body)
                 && !OUT_OF_SCOPE.contains(&selector.as_str())
             {
                 own.push(format!("{file}: {selector} {{ border-radius: {radius} }}"));
