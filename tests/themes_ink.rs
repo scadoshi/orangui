@@ -60,7 +60,11 @@ fn worst(block: &Block, text: [f64; 3], tone: [f64; 3]) -> f64 {
 #[test]
 fn every_tone_has_an_ink_that_reads_on_its_tint() {
     let blocks = blocks();
-    assert!(blocks.len() >= 100, "found {} theme blocks", blocks.len());
+    assert!(
+        blocks.len() >= 2 * orangui::ALLOWED_THEMES.len(),
+        "found {} theme blocks",
+        blocks.len()
+    );
     let mut failures = Vec::new();
     for block in &blocks {
         for tone_name in TONES {
@@ -196,7 +200,11 @@ fn dialog_body_color() -> Option<&'static str> {
 fn a_dialog_s_body_text_reads_on_its_raised_fill_in_every_theme() {
     assert_eq!(dialog_body_color(), Some("var(--text-primary)"));
     let blocks = blocks();
-    assert!(blocks.len() >= 100, "found {} theme blocks", blocks.len());
+    assert!(
+        blocks.len() >= 2 * orangui::ALLOWED_THEMES.len(),
+        "found {} theme blocks",
+        blocks.len()
+    );
     let failures: Vec<String> = blocks
         .iter()
         .filter_map(|block| {
@@ -224,7 +232,11 @@ const NEUTRAL: [(&str, f64); 5] = [
 #[test]
 fn a_neutral_button_s_text_reads_on_its_gray_in_every_theme() {
     let blocks = blocks_with_root();
-    assert!(blocks.len() >= 100, "found {} theme blocks", blocks.len());
+    assert!(
+        blocks.len() >= 2 * orangui::ALLOWED_THEMES.len(),
+        "found {} theme blocks",
+        blocks.len()
+    );
     let failures: Vec<String> = blocks
         .iter()
         .flat_map(|block| {

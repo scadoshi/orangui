@@ -20,10 +20,10 @@ mod imp {
     pub(super) fn load(key: &str) -> Option<ThemeConfig> {
         let raw = storage()?.get_item(key).ok().flatten()?;
         // A retired slug moves to its replacement; one that names no theme
-        // falls back to the default.
+        // falls back to the default theme in the same mode.
         serde_json::from_str::<ThemeConfig>(&raw)
             .ok()
-            .and_then(ThemeConfig::resolve)
+            .map(ThemeConfig::resolve)
     }
 
     pub(super) fn save(key: &str, cfg: &ThemeConfig) {

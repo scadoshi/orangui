@@ -1094,9 +1094,11 @@ a.nav-dropdown-item.active:visited {
     margin-left: calc(2px - var(--space-3));
 }
 
+/* A group's name is a small muted heading on the rows' left edge (house
+   rules: labels and headings sit left). */
 .theme-group-label {
     display: flex;
-    justify-content: center;
+    justify-content: flex-start;
     margin: var(--space-2) 0 0.1rem;
 }
 
