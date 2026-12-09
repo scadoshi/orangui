@@ -196,7 +196,7 @@ pub fn ThemeSheet(
             {leading}
             for group in found {
                 div { class: "theme-group-label",
-                    span { class: "stat-chip stat-chip-p1", "{group.label}" }
+                    span { class: "theme-group-name", "{group.label}" }
                 }
                 for t in group.themes {
                     ThemeRow {
@@ -243,7 +243,7 @@ mod tests {
         );
         assert!(!html.contains(r#"type="search""#), "{html}");
         assert!(
-            html.contains(r#"<div class="theme-search-bar"><label class="theme-search-row"><span class="stat-chip stat-chip-p1 theme-search-label">Search</span><div class="input-clear-wrap"><input class="theme-search""#),
+            html.contains(r#"<div class="theme-search-bar"><label class="theme-search-row"><span class="theme-search-label">Search</span><div class="input-clear-wrap"><input class="theme-search""#),
             "in its sticky bar, its Search chip on its left in the field's label, with the kit's clear: {html}"
         );
         assert!(

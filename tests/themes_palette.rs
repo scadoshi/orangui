@@ -149,7 +149,7 @@ fn simulate(rgb: [f64; 3], kind: &str) -> [f64; 3] {
 fn every_theme_has_six_legible_palette_slots() {
     let blocks = blocks();
     assert!(
-        blocks.len() >= 60,
+        blocks.len() >= 2 * orangui::ALLOWED_THEMES.len(),
         "expected the theme blocks, found {}",
         blocks.len()
     );

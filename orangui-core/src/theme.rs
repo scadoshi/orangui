@@ -11,54 +11,28 @@ use serde::{Deserialize, Serialize};
 pub const ALLOWED_THEMES: &[&str] = &[
     "achromatopsia",
     "ayu",
-    "bluloco",
     "catppuccin",
-    "darcula",
     "deuteranopia",
-    "docs-rs",
     "dracula",
-    "eclipse",
-    "ethereal",
     "everforest",
-    "flexoki",
     "github",
     "github-high-contrast",
     "gruvbox",
-    "hackerman",
     "kanagawa",
     "kanagawa-dragon",
-    "material",
     "matte-black",
-    "melange",
     "miasma",
-    "modus",
-    "monokai",
-    "monokai-pro",
-    "monokai-pro-machine",
-    "monokai-pro-octagon",
     "monokai-pro-ristretto",
-    "monokai-pro-spectrum",
     "neovim",
-    "night-owl",
-    "nightfox",
     "nord",
-    "one-dark",
     "osaka-jade",
-    "oxocarbon",
-    "poimandres",
-    "powershell",
     "protanopia",
     "rose-pine",
-    "rustbox",
     "solarized",
-    "synthwave-84",
-    "terafox",
     "tokyo-night",
     "tritanopia",
     "vantablack",
     "vscode",
-    "xcode",
-    "zenburn",
 ];
 
 /// A section of the theme pickers: a label and the themes under it,
@@ -77,67 +51,27 @@ pub struct ThemeGroup {
 pub const THEME_GROUPS: &[ThemeGroup] = &[
     ThemeGroup {
         label: "Warm & earthy",
-        themes: &[
-            "darcula",
-            "flexoki",
-            "gruvbox",
-            "kanagawa-dragon",
-            "melange",
-            "miasma",
-            "rustbox",
-            "zenburn",
-        ],
+        themes: &["gruvbox", "kanagawa-dragon", "miasma"],
     },
     ThemeGroup {
         label: "Cool & blue",
-        themes: &[
-            "ayu",
-            "bluloco",
-            "kanagawa",
-            "night-owl",
-            "nightfox",
-            "nord",
-            "one-dark",
-            "poimandres",
-            "powershell",
-            "solarized",
-            "tokyo-night",
-        ],
+        themes: &["ayu", "kanagawa", "nord", "solarized", "tokyo-night"],
     },
     ThemeGroup {
         label: "Green & teal",
-        themes: &["everforest", "hackerman", "osaka-jade", "terafox"],
+        themes: &["everforest", "osaka-jade"],
     },
     ThemeGroup {
         label: "Purple & pink",
-        themes: &["catppuccin", "dracula", "rose-pine", "synthwave-84"],
+        themes: &["catppuccin", "dracula", "rose-pine"],
     },
     ThemeGroup {
         label: "Black & gray",
-        themes: &[
-            "docs-rs",
-            "eclipse",
-            "github",
-            "matte-black",
-            "neovim",
-            "oxocarbon",
-            "vantablack",
-            "vscode",
-        ],
+        themes: &["github", "matte-black", "neovim", "vantablack", "vscode"],
     },
     ThemeGroup {
         label: "Bright & colorful",
-        themes: &[
-            "ethereal",
-            "material",
-            "monokai",
-            "monokai-pro",
-            "monokai-pro-machine",
-            "monokai-pro-octagon",
-            "monokai-pro-ristretto",
-            "monokai-pro-spectrum",
-            "xcode",
-        ],
+        themes: &["monokai-pro-ristretto"],
     },
     ThemeGroup {
         label: "High contrast & color blind",
@@ -145,7 +79,6 @@ pub const THEME_GROUPS: &[ThemeGroup] = &[
             "achromatopsia",
             "deuteranopia",
             "github-high-contrast",
-            "modus",
             "protanopia",
             "tritanopia",
         ],
@@ -187,9 +120,6 @@ pub fn display_theme_name(slug: &str) -> String {
         "vscode" => return "VS Code".to_string(),
         "github" => return "GitHub".to_string(),
         "github-high-contrast" => return "GitHub High Contrast".to_string(),
-        "synthwave-84" => return "Synthwave '84".to_string(),
-        "powershell" => return "PowerShell".to_string(),
-        "docs-rs" => return "docs.rs".to_string(),
         _ => {}
     }
     slug.split('-')
@@ -222,20 +152,27 @@ impl ThemeConfig {
         format!("theme-{}-{}", self.name, mode)
     }
 
-    /// This theme under its listed slug (see [`current_theme`]), or `None`
-    /// when the slug names no theme, so a stored pick never puts a class
-    /// with no palette on the page.
+    /// This theme under its listed slug (see [`current_theme`]). A slug that
+    /// names no theme, a cut one included, falls back to the default theme in
+    /// the same mode, so a stored pick never puts a class with no palette on
+    /// the page and a light pick stays light.
     #[must_use]
-    pub fn resolve(self) -> Option<Self> {
-        let name = current_theme(&self.name)?.to_string();
-        Some(Self { name, ..self })
+    pub fn resolve(self) -> Self {
+        let name = current_theme(&self.name)
+            .unwrap_or(DEFAULT_THEME)
+            .to_string();
+        Self { name, ..self }
     }
 }
+
+/// The theme a host shows when nothing is stored, and the one a stored slug
+/// that names no theme falls back to.
+pub const DEFAULT_THEME: &str = "gruvbox";
 
 impl Default for ThemeConfig {
     fn default() -> Self {
         Self {
-            name: "gruvbox".to_string(),
+            name: DEFAULT_THEME.to_string(),
             is_dark: true,
         }
     }
@@ -323,8 +260,8 @@ mod tests {
         assert_eq!(top_theme(&shown), Some("rose-pine"), "{shown:?}");
         let slug = filter_theme_groups("rose");
         assert_eq!(top_theme(&slug), Some("rose-pine"), "{slug:?}");
-        let spaced = filter_theme_groups("one dark");
-        assert_eq!(top_theme(&spaced), Some("one-dark"), "{spaced:?}");
+        let spaced = filter_theme_groups("tokyo night");
+        assert_eq!(top_theme(&spaced), Some("tokyo-night"), "{spaced:?}");
     }
 
     #[test]
@@ -357,8 +294,8 @@ mod tests {
     }
 
     #[test]
-    fn a_stored_slug_resolves_to_a_listed_theme_or_none() {
-        assert_eq!(current_theme("flexoki"), Some("flexoki"));
+    fn a_stored_slug_resolves_to_a_listed_theme() {
+        assert_eq!(current_theme("nord"), Some("nord"));
         assert_eq!(current_theme("visual-studio"), Some("vscode"));
         assert_eq!(current_theme("ristretto"), Some("monokai-pro-ristretto"));
         assert_eq!(current_theme("no-such-theme"), None);
@@ -367,8 +304,58 @@ mod tests {
             name: "visual-studio".to_string(),
             is_dark: false,
         };
-        let resolved = stored.resolve().map(|t| t.css_class());
-        assert_eq!(resolved.as_deref(), Some("theme-vscode-light"));
+        assert_eq!(stored.resolve().css_class(), "theme-vscode-light");
+    }
+
+    /// The themes cut from the list (Scotty, 2026-12-10).
+    const CUT: [&str; 26] = [
+        "bluloco",
+        "darcula",
+        "docs-rs",
+        "eclipse",
+        "ethereal",
+        "flexoki",
+        "hackerman",
+        "material",
+        "melange",
+        "modus",
+        "monokai",
+        "monokai-pro",
+        "monokai-pro-machine",
+        "monokai-pro-octagon",
+        "monokai-pro-spectrum",
+        "night-owl",
+        "nightfox",
+        "one-dark",
+        "oxocarbon",
+        "poimandres",
+        "powershell",
+        "rustbox",
+        "synthwave-84",
+        "terafox",
+        "xcode",
+        "zenburn",
+    ];
+
+    #[test]
+    fn a_saved_cut_theme_falls_back_to_gruvbox_in_its_own_mode() {
+        assert_eq!(ALLOWED_THEMES.len(), 24, "24 families");
+        for slug in CUT {
+            assert!(!ALLOWED_THEMES.contains(&slug), "{slug} is cut");
+            assert_eq!(current_theme(slug), None, "{slug}");
+            for is_dark in [true, false] {
+                let stored = ThemeConfig {
+                    name: slug.to_string(),
+                    is_dark,
+                };
+                let mode = if is_dark { "dark" } else { "light" };
+                assert_eq!(
+                    stored.resolve().css_class(),
+                    format!("theme-gruvbox-{mode}"),
+                    "{slug}"
+                );
+            }
+        }
     }
 
     #[test]
@@ -377,7 +364,6 @@ mod tests {
         assert_eq!(display_theme_name("gruvbox"), "Gruvbox");
         assert_eq!(display_theme_name("rose-pine"), "Rosé Pine");
         assert_eq!(display_theme_name("vscode"), "VS Code");
-        assert_eq!(display_theme_name("docs-rs"), "docs.rs");
         assert_eq!(
             display_theme_name("github-high-contrast"),
             "GitHub High Contrast"
@@ -386,10 +372,7 @@ mod tests {
             display_theme_name("monokai-pro-ristretto"),
             "Monokai Pro Ristretto"
         );
-        assert_eq!(
-            display_theme_name("monokai-pro-octagon"),
-            "Monokai Pro Octagon"
-        );
+        assert_eq!(display_theme_name("kanagawa-dragon"), "Kanagawa Dragon");
     }
 
     #[test]

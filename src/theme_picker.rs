@@ -1,6 +1,8 @@
-//! Site-style theme picker: a trigger pill naming the theme, which opens
+//! Site-style theme picker: the palette as a nav icon square, which opens
 //! every allowed theme (sectioned by look, the color-blind themes last) in a
-//! [`ThemeSheet`], the apps' sheet, plus a dark/light mode toggle.
+//! [`ThemeSheet`], the apps' sheet, with light and dark as a [`ModePair`] in
+//! its header (house rules, Nav: the theme button is the palette alone, and
+//! light and dark live in the picker).
 //!
 //! The sheet is a [`SheetWide::Drawer`], under the bar on a wide window, so
 //! the page stays in view beside it as the themes change, and inset along the
@@ -17,7 +19,7 @@
 use dioxus::prelude::*;
 
 use crate::page_keys::THEMES_ACTION;
-use crate::{NavPanelOpen, SheetFrame, SheetWide, ThemeConfig, ThemeSheet, display_theme_name};
+use crate::{NavPanelOpen, SheetFrame, SheetWide, ThemeConfig, ThemeSheet};
 
 /// The palette, the sign for the theme wherever it is named: a stroked
 /// painter's palette in the current color, the text color as a rule, the
@@ -100,10 +102,38 @@ pub fn DarkModeButton(is_dark: bool, onclick: EventHandler<MouseEvent>) -> Eleme
     }
 }
 
-/// Theme trigger + dark/light toggle. Every theme has both modes, so the
-/// toggle is always shown. The trigger opens the themes in a [`ThemeSheet`]
-/// (`div.theme-picker-sheet`, after `div.theme-picker`), a drawer on a wide
-/// window.
+/// Light and dark as two icon squares, the sun then the moon, the mode in use
+/// lit. A press sets that mode on `theme` and keeps its name. `shown` is what
+/// shows as current when that should lag behind `theme`, as during a wipe.
+#[component]
+pub fn ModePair(theme: Signal<ThemeConfig>, shown: ReadSignal<ThemeConfig>) -> Element {
+    let mut theme = theme;
+    let is_dark = shown.read().is_dark;
+    rsx! {
+        div { class: "mode-pair", role: "group", "aria-label": "Mode",
+            for (dark, label) in [(false, "Light"), (true, "Dark")] {
+                button {
+                    key: "{label}",
+                    r#type: "button",
+                    class: if dark == is_dark { "btn-action nav-icon active" } else { "btn-action nav-icon" },
+                    "aria-label": label,
+                    title: label,
+                    "aria-pressed": if dark == is_dark { "true" } else { "false" },
+                    onclick: move |_| {
+                        let name = theme.read().name.clone();
+                        theme.set(ThemeConfig { name, is_dark: dark });
+                    },
+                    ModeIcon { dark }
+                }
+            }
+        }
+    }
+}
+
+/// The theme button: the palette as a nav icon square, no name. It opens the
+/// themes in a [`ThemeSheet`] (`div.theme-picker-sheet`, after
+/// `div.theme-picker`), a drawer on a wide window, with a [`ModePair`] in its
+/// header.
 #[component]
 pub fn ThemePicker(
     theme: Signal<ThemeConfig>,
@@ -120,7 +150,6 @@ pub fn ThemePicker(
     #[props(default)]
     hint: Option<Signal<bool>>,
 ) -> Element {
-    let mut theme = theme;
     // Always taken, so the hook order holds whether or not the host passes one.
     let own_open = use_signal(|| false);
     let mut open = open.unwrap_or(own_open);
@@ -135,44 +164,32 @@ pub fn ThemePicker(
             nav.0.set(false);
         }
     });
-    let current = shown.read().name.clone();
-    let is_dark = shown.read().is_dark;
 
     rsx! {
-        // Its children glide aside when the label changes width (NAV_GLIDE_JS).
-        div { class: "theme-picker", "data-nav-glide": "true",
+        div { class: "theme-picker",
             button {
                 r#type: "button",
-                class: "nav-dropdown-trigger",
+                class: "btn-action nav-icon",
                 "data-action": THEMES_ACTION,
+                "aria-label": "Theme",
+                title: "Theme",
                 aria_expanded: "{open()}",
                 onclick: move |_| {
                     let next = !open();
                     open.set(next);
                 },
                 PaletteIcon {}
-                {display_theme_name(&current)}
-            }
-            button {
-                r#type: "button",
-                class: "mode-toggle",
-                // Its icon shows the mode in use, as the settings row's toggle does;
-                // its name and tooltip say the switch a click makes.
-                "aria-label": if is_dark { "Switch to light mode" } else { "Switch to dark mode" },
-                title: if is_dark { "Switch to light mode" } else { "Switch to dark mode" },
-                onclick: move |_| {
-                    let current = theme.read().clone();
-                    theme.set(ThemeConfig {
-                        name: current.name,
-                        is_dark: !current.is_dark,
-                    });
-                },
-                ModeIcon { dark: is_dark }
             }
         }
         div { class: "theme-picker-sheet",
             SheetFrame { wide: SheetWide::Drawer,
-                ThemeSheet { open, theme, hint, on_save: |_| {} }
+                ThemeSheet {
+                    open,
+                    theme,
+                    hint,
+                    on_save: |_| {},
+                    trailing: rsx! { ModePair { theme, shown } },
+                }
             }
         }
     }

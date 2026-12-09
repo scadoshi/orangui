@@ -43,9 +43,9 @@ fn body(html: &str) -> &str {
     html.get(start..end).unwrap()
 }
 
-fn darcula() -> ThemeConfig {
+fn nord() -> ThemeConfig {
     ThemeConfig {
-        name: "darcula".to_string(),
+        name: "nord".to_string(),
         is_dark: true,
     }
 }
@@ -55,14 +55,14 @@ fn the_site_picker_opens_the_app_sheet_body() {
     fn site() -> Element {
         let stack = use_overlay_back_stack();
         use_context_provider(|| stack);
-        let theme = use_signal(darcula);
+        let theme = use_signal(nord);
         let open = use_signal(|| true);
         rsx! { ThemePicker { theme, open } }
     }
     fn app() -> Element {
         let stack = use_overlay_back_stack();
         use_context_provider(|| stack);
-        let theme = use_signal(darcula);
+        let theme = use_signal(nord);
         let open = use_signal(|| true);
         rsx! {
             SheetFrame { wide: SheetWide::Drawer,
@@ -102,7 +102,7 @@ fn a_host_can_leave_the_search_out() {
     fn app() -> Element {
         let stack = use_overlay_back_stack();
         use_context_provider(|| stack);
-        let theme = use_signal(darcula);
+        let theme = use_signal(nord);
         let open = use_signal(|| true);
         rsx! { ThemeSheet { open, theme, search: false, on_save: |_| {} } }
     }
@@ -112,4 +112,76 @@ fn a_host_can_leave_the_search_out() {
         html.contains(r#"class="pref-row selected""#),
         "the rows stay: {html}"
     );
+}
+
+#[test]
+fn the_theme_button_is_the_palette_alone_and_light_and_dark_sit_in_the_sheet() {
+    fn site() -> Element {
+        let stack = use_overlay_back_stack();
+        use_context_provider(|| stack);
+        let theme = use_signal(|| ThemeConfig {
+            name: "gruvbox".to_string(),
+            is_dark: false,
+        });
+        let open = use_signal(|| true);
+        rsx! { ThemePicker { theme, open } }
+    }
+    let html = render(site);
+    let trigger = html
+        .split_once(r#"<div class="theme-picker">"#)
+        .and_then(|(_, rest)| rest.split_once("</button>"))
+        .map_or("", |(button, _)| button);
+    assert!(
+        trigger.contains(r#"class="btn-action nav-icon""#),
+        "{trigger}"
+    );
+    assert!(trigger.contains(r#"aria-label="Theme""#), "{trigger}");
+    assert!(trigger.contains("palette-icon"), "{trigger}");
+    assert!(!trigger.contains("Gruvbox"), "no theme name: {trigger}");
+    assert!(
+        !html.contains("mode-toggle"),
+        "no mode toggle in the nav: {html}"
+    );
+    let pair = html
+        .split_once(r#"<div class="mode-pair""#)
+        .map_or("", |(_, rest)| rest);
+    let mut buttons = pair.split("<button").skip(1);
+    let light = buttons.next().unwrap_or_default();
+    let dark = buttons.next().unwrap_or_default();
+    assert!(
+        light.contains(r#"aria-label="Light""#) && light.contains("nav-icon active"),
+        "light, the mode in use, lit first in the sheet's header: {light}"
+    );
+    assert!(
+        dark.contains(r#"aria-label="Dark""#) && !dark.contains("active"),
+        "{dark}"
+    );
+}
+
+#[test]
+fn the_theme_in_use_is_filled() {
+    let selected = rule(".pref-row.selected");
+    assert!(
+        selected.contains("background-color: var(--accent-primary);"),
+        "{selected}"
+    );
+    assert!(
+        selected.contains("color: var(--on-accent-primary, var(--bg-primary));"),
+        "{selected}"
+    );
+}
+
+#[test]
+fn a_group_s_name_is_a_small_muted_heading_on_the_left() {
+    let label = rule(".theme-group-label");
+    assert!(label.contains("justify-content: flex-start;"), "{label}");
+    let name = COMPONENTS
+        .split_once(".theme-search-label,\n.theme-group-name {")
+        .and_then(|(_, rest)| rest.split_once('}'))
+        .map_or("", |(body, _)| body);
+    assert!(
+        name.contains("color: var(--ink-text-muted, var(--text-muted));"),
+        "{name}"
+    );
+    assert!(name.contains("font-size: 0.75rem;"), "{name}");
 }

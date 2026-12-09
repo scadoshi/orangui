@@ -65,7 +65,7 @@ pub(crate) fn ThemeSearch(mut query: Signal<String>, on_enter: EventHandler<()>)
         div { class: "theme-search-bar",
             // The row is the field's label, so a click on the chip focuses the field.
             label { class: "theme-search-row",
-            span { class: "stat-chip stat-chip-p1 theme-search-label", "Search" }
+            span { class: "theme-search-label", "Search" }
             ClearWrap {
                 filled: !query().is_empty(),
                 label: "Clear search".to_string(),
