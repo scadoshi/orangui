@@ -286,3 +286,28 @@
     display: flex;
     justify-content: center;
 }
+
+/* ---- Font (orangui::FontFaces, use_persisted_font, FontChoice) ----
+   Iosevka Aile for every word under .font-aile, the page's root on the web
+   or an app's themed element. The kit sets JetBrains Mono on its own
+   controls, so the face goes on each element, not only the root. Block art
+   (pre, the nav's logo) and whatever a host marks .font-fixed (a chart's
+   ticks, figures in columns) keep JetBrains Mono, which also stands in for
+   the few characters the Iosevka subset lacks. */
+.font-aile,
+.font-aile :not(.font-fixed, .font-fixed *, pre, pre *, .nav-logo, .nav-logo *) {
+    font-family: "Iosevka Aile", "JetBrains Mono", sans-serif;
+}
+
+/* Skipped by the rule above, they would still inherit the face from their
+   parent, so they name JetBrains Mono themselves. */
+.font-aile :is(.font-fixed, pre, .nav-logo) {
+    font-family: "JetBrains Mono", monospace;
+}
+
+/* The Settings row: the two faces as separate buttons, 8px apart. */
+.font-choice {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}

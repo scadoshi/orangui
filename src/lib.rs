@@ -12,7 +12,8 @@
 //! Three kits sit on the shared base. The app kit ([`BottomSheet`],
 //! [`AlertDialog`] and its [`DialogHost`], [`PageHeader`], [`ThemeSheet`],
 //! [`ActionDock`] with [`DockAction`] and [`DockFilter`] on the [`icons`],
-//! [`TextInput`], the hint pieces with [`HintDialog`], the overlay back stack,
+//! [`TextInput`], the hint pieces with [`HintDialog`], the Font option ([`FontFaces`],
+//! [`use_persisted_font`], [`font_first_paint_js`], [`FontChoice`]), the overlay back stack,
 //! the OS back bridge [`use_os_back`] with [`fill_window`], the killed-page
 //! recovery [`use_page_kill_recovery`], the lifecycle
 //! ([`use_app_lifecycle_root`], [`use_on_resume`]), the launch guard ([`BOOT_HEAD`],
@@ -65,6 +66,7 @@ mod collapse;
 mod diagram;
 mod entrance;
 mod feed;
+mod font;
 mod gallery;
 mod grid_cells;
 mod heat_axis;
@@ -136,6 +138,7 @@ pub use diagram::{DIAGRAM_NODE_HEIGHT, DiagramArrow, DiagramDefs, DiagramNode, D
 pub use dioxus_primitives::toast::{ToastOptions, ToastType, Toasts, use_toast};
 pub use entrance::{CountUp, Decode, Figure, Replay};
 pub use feed::{Feed, FeedChannel, FeedSection};
+pub use font::{FontChoice, FontFaces, font_first_paint_js, use_persisted_font};
 pub use gallery::{GalleryFooter, GalleryFrame};
 pub use grid_cells::{GRID_CELLS_JS, GridCells};
 pub use heat_axis::{HeatScrollParts, HeatWeekdays, open_on_newest_js, use_open_on_newest};
@@ -163,6 +166,8 @@ pub use nav_bar::{BRAND_RESET_JS, NavBar, NavCtaIcon, NavFold, NavPanelOpen};
 pub use nav_dropdown::NavDropdown;
 #[doc(inline)]
 pub use orangui_core::chart_math::{area, curve, peak_indices, tip_anchor};
+#[doc(inline)]
+pub use orangui_core::font::Font;
 #[doc(inline)]
 pub use orangui_core::number::with_separators;
 #[doc(inline)]
