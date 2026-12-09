@@ -106,6 +106,17 @@ impl Clock {
     }
 }
 
+/// The time from `from` to `to`, in milliseconds on [`entrance::now_ms`]'s clock; nothing if the
+/// clock went back.
+fn elapsed(from: f64, to: f64) -> Duration {
+    Duration::try_from_secs_f64((to - from) / 1000.0).unwrap_or_default()
+}
+
+/// Whether releasing `key` inside a toast means the keyboard moved focus there.
+fn focuses(key: &Key) -> bool {
+    *key == Key::Tab
+}
+
 /// What holds a toast's clock: a mouse resting on the toast, or keyboard focus inside it. A tap
 /// or a click holds nothing, so a toast clicked once still leaves.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -135,10 +146,15 @@ fn StackItem(toast: ToastProps, updated: bool) -> Element {
             return;
         };
         spawn(async move {
-            let step = Duration::from_millis(u64::from(TICK_MS));
             let mut clock = Clock { left: life };
+            let mut last = entrance::now_ms();
             loop {
                 entrance::sleep_ms(TICK_MS).await;
+                // The time that passed, not the tick asked for: a page in the background wakes
+                // late, and its toast's life still ends on time.
+                let now = entrance::now_ms();
+                let step = elapsed(last, now);
+                last = now;
                 if clock.tick(step, hold.peek().any()) {
                     close(on_close);
                     break;
@@ -156,9 +172,14 @@ fn StackItem(toast: ToastProps, updated: bool) -> Element {
                 }
             },
             onpointerleave: move |_| hold.write().pointer = false,
-            // Tab lands focus in the toast before its key comes up, so a key
-            // released inside is keyboard focus; a click raises none.
-            onkeyup: move |_| hold.write().keys = true,
+            // Tab lands focus in the toast before its key comes up, so a Tab
+            // released inside is keyboard focus. A click raises none, and any
+            // other key released after a click is not one.
+            onkeyup: move |e| {
+                if focuses(&e.key()) {
+                    hold.write().keys = true;
+                }
+            },
             onfocusout: move |_| hold.write().keys = false,
             {Toast(toast)}
             ToastIcons {}
@@ -404,6 +425,19 @@ mod tests {
             );
             assert!(!clock.tick(step, false), "50ms left");
             assert!(clock.tick(step, false), "run out, never below zero");
+        }
+
+        #[test]
+        fn a_late_wake_counts_the_time_that_passed() {
+            assert_eq!(elapsed(1_000.0, 2_500.0), Duration::from_millis(1_500));
+            assert_eq!(elapsed(2_000.0, 1_000.0), Duration::ZERO);
+        }
+
+        #[test]
+        fn only_tab_marks_keyboard_focus_in_a_toast() {
+            assert!(focuses(&Key::Tab));
+            assert!(!focuses(&Key::Enter));
+            assert!(!focuses(&Key::Character("a".to_owned())));
         }
 
         #[test]

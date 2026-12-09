@@ -39,25 +39,6 @@ struct Arm {
 /// transform transition in components.css.
 const SLIDE_MS: u32 = 300;
 
-/// Milliseconds on a monotonic clock: the page's on the web, the process's
-/// elsewhere.
-fn now_ms() -> f64 {
-    #[cfg(target_arch = "wasm32")]
-    {
-        web_sys::window()
-            .and_then(|w| w.performance())
-            .map_or(0.0, |p| p.now())
-    }
-    #[cfg(not(target_arch = "wasm32"))]
-    {
-        use std::sync::OnceLock;
-        use std::time::Instant;
-
-        static START: OnceLock<Instant> = OnceLock::new();
-        START.get_or_init(Instant::now).elapsed().as_secs_f64() * 1000.0
-    }
-}
-
 /// A sheet's pull by its header, shared by [`BottomSheet`] and any other sheet that slides up
 /// from the bottom: [`start`](Self::start) on the header's pointer down (or
 /// [`arm`](Self::arm) on the pointer down anywhere on a sheet pulled sideways),
@@ -187,7 +168,7 @@ impl SheetDrag {
             start: at,
             offset: 0.0,
             last: at,
-            last_ms: now_ms(),
+            last_ms: entrance::now_ms(),
             velocity: 0.0,
         }));
         if let Some(el) = self.sheet.peek().clone() {
@@ -239,7 +220,7 @@ impl SheetDrag {
             return;
         }
         let at = self.toward.along(evt);
-        let now = now_ms();
+        let now = entrance::now_ms();
         d.velocity = sheet_drag::velocity(at - d.last, now - d.last_ms);
         d.offset = sheet_drag::offset(d.start, at);
         d.last = at;
@@ -251,7 +232,7 @@ impl SheetDrag {
     /// springs back.
     pub fn release(self, evt: &PointerEvent) {
         if let Some(d) = self.end(evt) {
-            let velocity = sheet_drag::release_velocity(d.velocity, now_ms() - d.last_ms);
+            let velocity = sheet_drag::release_velocity(d.velocity, entrance::now_ms() - d.last_ms);
             if sheet_drag::closes(d.offset, *self.extent.peek(), velocity) {
                 self.dismiss.call(());
             }
