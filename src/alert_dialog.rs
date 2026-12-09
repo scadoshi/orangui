@@ -341,10 +341,12 @@ pub enum DialogForm {
     /// Centered over a dimmed, blurred page that ignores clicks.
     #[default]
     Modal,
-    /// A floating card dropped from the "?" that opened it (the last `.info-button`,
-    /// `.page-header-corner` or `[data-hint-anchor]` clicked), or near the top when nothing
-    /// opened it. No dim: a click outside, its ×, or Escape closes it, and the "?" stays lit while
-    /// it shows. Phones draw it the screen's width less a margin.
+    /// A floating card dropped from whatever opened it (the button, link or `[data-hint-anchor]`
+    /// clicked just before), or near the top when nothing did, never over the status bar or the
+    /// app's header (`.app-nav`, `.nav-wrapper`, a `.screen`'s `header`, or `[data-hint-floor]`).
+    /// No dim: a click outside, its ×, or Escape closes it. An opener that is a "?" (a `?` label,
+    /// `.info-button`, `.page-header-corner` or `[data-hint-anchor]`) stays lit while it shows.
+    /// Phones draw it the screen's width less a margin.
     Hint,
 }
 
@@ -693,10 +695,22 @@ if (!window.__oranguiHint) {
     let queued = false;
     let floor = 8;
     const margin = 8;
+    // A hint drops from whatever opened it: the button or link clicked just before it opens.
     document.addEventListener('click', (e) => {
-        const hit = e.target.closest && e.target.closest('.info-button, .page-header-corner, [data-hint-anchor]');
+        const hit = e.target.closest && e.target.closest('[data-hint-anchor], button, a, [role="button"]');
         if (hit) { anchor = hit; at = performance.now(); }
     }, true);
+    // The opener lights while its hint is open when it is a ?: the kit's, or any marked one.
+    const isQuestion = (el) => el.matches('.info-button, .page-header-corner, [data-hint-anchor]') || el.textContent.trim() === '?';
+    // The lowest edge of the app's header bar, so a card never sits under it.
+    const headerBottom = () => {
+        let bottom = 0;
+        for (const head of document.querySelectorAll('[data-hint-floor], .app-nav, .nav-wrapper, .screen > header')) {
+            const box = head.getBoundingClientRect();
+            if (box.height && box.top < innerHeight / 3) bottom = Math.max(bottom, box.bottom);
+        }
+        return bottom;
+    };
     const open = () => document.querySelector('.hint-popover[data-state="open"]');
     // Below the ? when the card fits there, above it when it fits there, else as low as the
     // window lets it sit whole, never higher than the floor under the status bar and the
@@ -735,15 +749,18 @@ if (!window.__oranguiHint) {
                 pop.classList.remove('hint-anchored');
                 pop.style.removeProperty('--hint-x');
                 pop.style.removeProperty('--hint-y');
-                // The default spot sits a step under the floor (dialog.css's --hint-floor).
-                floor = pop.offsetTop - margin;
+                // Under the status bar (dialog.css's --hint-floor, a step over the default spot)
+                // and under the header.
+                floor = Math.max(pop.offsetTop - margin, headerBottom() + margin);
+                if (pop.offsetTop < floor) pop.style.setProperty('--hint-y', `${floor}px`);
                 if (lit) lit.classList.remove('hint-lit');
                 lit = null;
-                const from = anchor && anchor.isConnected && performance.now() - at < 1000 ? anchor : null;
+                const fresh = anchor && anchor.isConnected && performance.now() - at < 1000;
+                const from = fresh && anchor.getBoundingClientRect().height ? anchor : null;
                 anchor = null;
                 if (!from) return;
                 put(pop, from);
-                from.classList.add('hint-lit');
+                if (isQuestion(from)) from.classList.add('hint-lit');
                 lit = from;
             });
         },
