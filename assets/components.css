@@ -2672,19 +2672,24 @@ html:has(.bottom-sheet.show) body,
     cursor: pointer;
 }
 
-/* The caret's chevron: the back caret's drawing at its weight, round caps and joins, turned to point right while shut and down while open. */
+/* The caret's chevron: the back caret's drawing in a 22px square with a 3px stroke, round caps and joins, turned to point right while shut and down while open. */
 .collapse-caret-glyph {
     display: block;
     flex: none;
-    width: 1.125rem;
-    height: 1.125rem;
+    width: 1.375rem;
+    height: 1.375rem;
     fill: none;
     stroke: currentColor;
-    stroke-width: 2.25;
+    stroke-width: 3;
     stroke-linecap: round;
     stroke-linejoin: round;
     transform: rotate(180deg);
     transition: transform 0.2s ease;
+}
+
+/* The stroke is 3 screen pixels, not 3 of the drawing's 24 units. vector-effect applies to the path, not the svg. */
+.collapse-caret-glyph path {
+    vector-effect: non-scaling-stroke;
 }
 
 .collapse-caret[aria-expanded="true"] .collapse-caret-glyph {

@@ -1,4 +1,4 @@
-//! A fold's caret is the back caret's chevron at its weight, round caps and joins, pointing right while shut and turned down while open.
+//! A fold's caret is the back caret's chevron in a 22px square with a 3px stroke on screen, round caps and joins, pointing right while shut and turned down while open.
 
 use orangui::icons::CHEVRON_LEFT;
 
@@ -25,19 +25,28 @@ fn the_caret_draws_the_back_chevron() {
 }
 
 #[test]
-fn the_chevron_is_stroked_round_at_the_back_carets_weight() {
+fn the_chevron_is_a_22px_square_stroked_round() {
     let glyph = body(COMPONENTS, ".collapse-caret-glyph").expect("the glyph's rule");
     for part in [
-        "width: 1.125rem;",
-        "height: 1.125rem;",
+        "width: 1.375rem;",
+        "height: 1.375rem;",
         "fill: none;",
         "stroke: currentColor;",
-        "stroke-width: 2.25;",
+        "stroke-width: 3;",
         "stroke-linecap: round;",
         "stroke-linejoin: round;",
     ] {
         assert!(glyph.contains(part), "the glyph has {part}: {glyph}");
     }
+}
+
+#[test]
+fn the_stroke_is_3_screen_pixels_whatever_the_drawing_scale() {
+    let path = body(COMPONENTS, ".collapse-caret-glyph path").expect("the glyph path's rule");
+    assert!(
+        path.contains("vector-effect: non-scaling-stroke;"),
+        "the path keeps its stroke in screen pixels: {path}"
+    );
 }
 
 #[test]
