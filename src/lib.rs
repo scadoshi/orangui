@@ -74,6 +74,7 @@ mod heat_grid;
 mod heat_readout;
 mod heatmap;
 mod hint;
+mod hold_countdown;
 mod icon_button;
 mod icon_text;
 pub mod icons;
@@ -152,6 +153,7 @@ pub use hint::{
     HintBullet, HintBullets, HintChip, HintDialog, HintKey, HintLine, InfoButton, ScreenHint,
     use_screen_hint, use_screen_hint_slot,
 };
+pub use hold_countdown::use_hold_countdown;
 pub use icon_button::IconButton;
 pub use icon_text::{IconText, names_an_icon, spoken};
 pub use ink::ink_color;
