@@ -308,7 +308,7 @@
 .alert-dialog-action-neutral:focus-visible,
 .alert-dialog-action-danger:focus-visible,
 .alert-dialog-icon:focus-visible {
-    outline: 1px solid var(--accent-secondary);
+    outline: 1px solid var(--accent-primary);
     outline-offset: 2px;
 }
 
