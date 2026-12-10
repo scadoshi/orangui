@@ -3533,7 +3533,7 @@ html[data-wipe="left"]::view-transition-new(root) {
 
 .stats-strip .stat-num {
     font-weight: 700;
-    color: var(--ink-palette-5, var(--palette-5));
+    color: var(--text-primary);
     line-height: 1.1;
     font-variant-numeric: tabular-nums;
 }
