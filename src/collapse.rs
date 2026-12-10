@@ -101,7 +101,7 @@ pub fn use_collapse_set() -> CollapseSet {
     }
 }
 
-/// The caret on a section's header: points right while shut and down while
+/// The caret on a section's header: points down while shut and up while
 /// open, and toggles `section` in `set` on a tap. `label` names the section for a
 /// screen reader, as in "1.18.0".
 #[component]
@@ -123,7 +123,7 @@ pub fn CollapseCaret(set: CollapseSet, section: String, label: String) -> Elemen
     }
 }
 
-/// The caret's drawing: the back chevron, which `.collapse-caret-glyph` turns to point right while shut and down while open. Hidden from screen readers; the button's label names it.
+/// The caret's drawing: the back chevron, which `.collapse-caret-glyph` turns to point down while shut and up while open. Hidden from screen readers; the button's label names it.
 #[component]
 fn CaretGlyph() -> Element {
     rsx! {

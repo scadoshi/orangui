@@ -1,4 +1,4 @@
-//! A fold's caret is the back caret's chevron in a 22px square with a 3px stroke on screen, round caps and joins, pointing right while shut and turned down while open.
+//! A fold's caret is the back caret's chevron in a 22px square with a 3px stroke on screen, round caps and joins, pointing down while shut and turned up while open.
 
 #[expect(dead_code, reason = "each test uses some of the shared helpers")]
 mod support;
@@ -18,7 +18,7 @@ fn the_chevron_is_a_22px_square_stroked_round_turned_by_its_state() {
         "stroke-width: 3;",
         "stroke-linecap: round;",
         "stroke-linejoin: round;",
-        "transform: rotate(180deg);",
+        "transform: rotate(270deg);",
     ] {
         assert!(glyph.contains(part), "the glyph has {part}: {glyph}");
     }
@@ -26,7 +26,7 @@ fn the_chevron_is_a_22px_square_stroked_round_turned_by_its_state() {
         COMPONENTS,
         ".collapse-caret[aria-expanded=\"true\"] .collapse-caret-glyph",
     );
-    assert!(open.contains("transform: rotate(270deg);"), "{open}");
+    assert!(open.contains("transform: rotate(90deg);"), "{open}");
     let path = body(COMPONENTS, ".collapse-caret-glyph path");
     assert!(
         path.contains("vector-effect: non-scaling-stroke;"),
