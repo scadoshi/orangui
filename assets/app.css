@@ -176,6 +176,13 @@
     color: var(--ink-color-error, var(--color-error));
 }
 
+/* A field's own error reads from the field's left edge, in normal spacing,
+   so it lines up with the label and fits on one line. */
+:is(.input-error, :has(> .input-error)) + .message-error {
+    text-align: left;
+    letter-spacing: normal;
+}
+
 /* ---- Settings lists and the theme sheet (orangui::ThemeSheet) ---- */
 
 /* The column of boxed lists on a settings or detail screen. The width is a
