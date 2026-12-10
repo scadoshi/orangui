@@ -14,7 +14,7 @@
 #[expect(dead_code, reason = "each test uses some of the shared helpers")]
 mod support;
 
-use support::{Block, blocks_with_root, body, contrast, keeps_official_colors, mix};
+use support::{Block, blocks_with_root, body, contrast, mix};
 
 const COMPONENTS: &str = include_str!("../assets/components.css");
 const APP: &str = include_str!("../assets/app.css");
@@ -154,9 +154,6 @@ fn a_nav_icon_square_s_gray_reads_at_every_step() {
     );
     let failures: Vec<String> = blocks_with_root()
         .iter()
-        // The six light themes keep their official colors and their contrast is judged by eye,
-        // so their text is not held to the floor.
-        .filter(|block| !keeps_official_colors(&block.name))
         .flat_map(|block| {
             let text = block.color("text-primary");
             let page = block.color("bg-primary");
@@ -209,11 +206,6 @@ fn the_gray_reads_at_every_step_on_every_surface_in_every_theme() {
     );
     let mut failures = Vec::new();
     for block in &blocks {
-        // The six light themes keep their official colors and their contrast is judged by eye,
-        // so their text is not held to the floor.
-        if keeps_official_colors(&block.name) {
-            continue;
-        }
         let text = block.color("text-primary");
         for surface in [Surface::Page, Surface::Raised] {
             for step in gray_steps(surface) {
@@ -248,11 +240,6 @@ fn each_colored_fill_s_ink_reads_at_rest_on_hover_and_pressed_in_every_theme() {
         let fill_name = first_var(value(body, "--fill"));
         let ink_name = first_var(value(body, "--on-fill"));
         for block in &blocks_with_root() {
-            // The six light themes keep their official colors and their contrast is judged by
-            // eye. Their accent is one of those colors, so its fill is not held to the floor.
-            if fill_name == "accent-primary" && keeps_official_colors(&block.name) {
-                continue;
-            }
             let (fill, ink) = (block.color(fill_name), block.color(ink_name));
             let away = ink.map(|c| 1.0 - c);
             for &step in &steps {
@@ -328,9 +315,6 @@ fn a_sheet_s_close_is_a_plain_x_that_reads_and_reaches_44px() {
     let ink = first_var(value(close, "color"));
     let failures: Vec<String> = blocks_with_root()
         .iter()
-        // The six light themes keep their official colors and their contrast is judged by eye,
-        // so their text is not held to the floor.
-        .filter(|block| !keeps_official_colors(&block.name))
         .flat_map(|block| {
             [Surface::Page, Surface::Raised].map(|surface| {
                 let reads = contrast(block.color(ink), surface.color(block));

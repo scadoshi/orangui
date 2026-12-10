@@ -173,8 +173,9 @@ fn every_theme_has_six_legible_palette_slots() {
         if six.len() != 6 {
             continue;
         }
-        // The six light themes keep their official colors and their contrast is judged by eye,
-        // so their slots and their money color are not held to the 3:1 floor.
+        // The six light themes keep their official colors on surfaces, and a palette slot or the
+        // money color is a fill there, so those are not held to the 3:1 floor. Text in one of
+        // them takes its ink, which the ink gate holds to 4.5:1.
         let official = support::keeps_official_colors(&b.name);
         for (i, c) in six.iter().enumerate() {
             let cr = contrast(*c, bg);
@@ -250,8 +251,8 @@ fn every_theme_has_six_legible_palette_slots() {
 /// `--color-stat` is palette 5 on a dark theme. On a light one it is palette 5
 /// when that reads at least as well as `--color-money`, and otherwise palette 5
 /// darkened until it does, so a stat chip beside a price chip is as legible.
-/// The six light themes that keep their official colors take palette 5 as it
-/// is, since their contrast is judged by eye.
+/// The six light themes that keep their official colors on surfaces take
+/// palette 5 as it is, since the stat color is one of those surfaces.
 #[test]
 fn every_theme_has_a_stat_color_as_legible_as_money() {
     let mut failures = Vec::new();
