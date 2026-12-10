@@ -7,7 +7,8 @@
 
 /* A theme has only the hues its palette has. A themed element inside another
    theme would otherwise inherit the outer theme's hue for one it lacks, so
-   each starts with none, at no specificity, and its own block names its own. */
+   each starts with none, at no specificity, and its own block names its own.
+   The same holds for the text version of each hue, which only a light theme names. */
 :where([class*="theme-"]) {
     --hue-red: initial;
     --hue-orange: initial;
@@ -16,6 +17,13 @@
     --hue-aqua: initial;
     --hue-blue: initial;
     --hue-purple: initial;
+    --ink-hue-red: initial;
+    --ink-hue-orange: initial;
+    --ink-hue-yellow: initial;
+    --ink-hue-green: initial;
+    --ink-hue-aqua: initial;
+    --ink-hue-blue: initial;
+    --ink-hue-purple: initial;
 }
 
 .theme-gruvbox-dark {
@@ -159,6 +167,14 @@
     --ink-color-success: #6a650b;
     --ink-color-warning: #8b590d;
     --ink-color-error: #9d0006;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-red: #9d0006;
+    --ink-hue-orange: #ad3903;
+    --ink-hue-yellow: #8b590d;
+    --ink-hue-green: #6a650b;
+    --ink-hue-aqua: #3a6d4e;
+    --ink-hue-blue: #076678;
+    --ink-hue-purple: #8f3f71;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #fbf1c7;
     --on-color-error: #fbf1c7;
@@ -305,6 +321,13 @@
     --ink-color-success: #15782a;
     --ink-color-warning: #7c6709;
     --ink-color-error: #bc2e2e;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-red: #ba3426;
+    --ink-hue-orange: #a24d14;
+    --ink-hue-yellow: #796512;
+    --ink-hue-green: #14710a;
+    --ink-hue-aqua: #036a96;
+    --ink-hue-purple: #644ac9;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #f8f8f2;
     --on-color-error: #f8f8f2;
@@ -454,6 +477,14 @@
     --ink-color-success: #5b6800;
     --ink-color-warning: #835c00;
     --ink-color-error: #ab3836;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-red: #ab3836;
+    --ink-hue-orange: #9b4c14;
+    --ink-hue-yellow: #835c00;
+    --ink-hue-green: #5b6800;
+    --ink-hue-aqua: #206e51;
+    --ink-hue-blue: #26678b;
+    --ink-hue-purple: #96447c;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #000000;
     --on-color-error: #000000;
@@ -603,6 +634,14 @@
     --ink-color-success: #2c731c;
     --ink-color-warning: #905a0f;
     --ink-color-error: #be0c33;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-red: #be0c33;
+    --ink-hue-orange: #ad4205;
+    --ink-hue-yellow: #905a0f;
+    --ink-hue-green: #2c731c;
+    --ink-hue-aqua: #0f6e74;
+    --ink-hue-blue: #1958d7;
+    --ink-hue-purple: #7d34dd;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #eff1f5;
     --on-color-error: #eff1f5;
@@ -751,6 +790,14 @@
     --ink-color-success: #49622f;
     --ink-color-warning: #715631;
     --ink-color-error: #ad1b45;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-red: #ad1b45;
+    --ink-hue-orange: #8d4800;
+    --ink-hue-yellow: #715631;
+    --ink-hue-green: #49622f;
+    --ink-hue-aqua: #006082;
+    --ink-hue-blue: #1f5aab;
+    --ink-hue-purple: #6e40ad;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #000000;
     --on-color-error: #000000;
@@ -1036,6 +1083,12 @@
     --ink-color-success: #3f6e77;
     --ink-color-warning: #905f1c;
     --ink-color-error: #955165;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-red: #955165;
+    --ink-hue-yellow: #905f1c;
+    --ink-hue-aqua: #3f6e77;
+    --ink-hue-blue: #286983;
+    --ink-hue-purple: #715f85;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #000000;
     --on-color-error: #000000;
@@ -1320,6 +1373,13 @@
     --ink-color-success: #005523;
     --ink-color-warning: #6b5300;
     --ink-color-error: #590008;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-red: #590008;
+    --ink-hue-yellow: #6b5300;
+    --ink-hue-green: #005523;
+    --ink-hue-aqua: #006464;
+    --ink-hue-blue: #004c73;
+    --ink-hue-purple: #470045;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #e0e2ea;
     --on-color-error: #e0e2ea;
@@ -1468,6 +1528,14 @@
     --ink-color-success: #3a7739;
     --ink-color-warning: #8f6001;
     --ink-color-error: #b44238;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-red: #b44238;
+    --ink-hue-orange: #995901;
+    --ink-hue-yellow: #8f6001;
+    --ink-hue-green: #3a7739;
+    --ink-hue-aqua: #016e9e;
+    --ink-hue-blue: #3463cb;
+    --ink-hue-purple: #a626a4;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #fafafa;
     --on-color-error: #000000;
@@ -1617,6 +1685,14 @@
     --ink-color-success: #606f00;
     --ink-color-warning: #846300;
     --ink-color-error: #be2a27;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-red: #be2a27;
+    --ink-hue-orange: #b14012;
+    --ink-hue-yellow: #846300;
+    --ink-hue-green: #606f00;
+    --ink-hue-aqua: #1b736d;
+    --ink-hue-blue: #1b6ba4;
+    --ink-hue-purple: #5b60a8;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #ffffff;
     --on-color-error: #ffffff;
@@ -1770,6 +1846,14 @@
     --ink-color-success: #587600;
     --ink-color-warning: #906628;
     --ink-color-error: #b93e3e;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-red: #ab4e4e;
+    --ink-hue-orange: #a6571e;
+    --ink-hue-yellow: #926400;
+    --ink-hue-green: #587600;
+    --ink-hue-aqua: #2d7960;
+    --ink-hue-blue: #1572a2;
+    --ink-hue-purple: #7d5d9e;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #000000;
     --on-color-error: #000000;
@@ -1917,6 +2001,14 @@
     --ink-color-success: #197a35;
     --ink-color-warning: #916000;
     --ink-color-error: #ca212d;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-red: #ca212d;
+    --ink-hue-orange: #b34800;
+    --ink-hue-yellow: #916000;
+    --ink-hue-green: #197a35;
+    --ink-hue-aqua: #006a80;
+    --ink-hue-blue: #0866d3;
+    --ink-hue-purple: #7d4cd6;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #ffffff;
     --on-color-error: #ffffff;
@@ -2064,6 +2156,14 @@
     --ink-color-success: #055d20;
     --ink-color-warning: #744500;
     --ink-color-error: #c9222d;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-red: #c9222d;
+    --ink-hue-orange: #873800;
+    --ink-hue-yellow: #744500;
+    --ink-hue-green: #055d20;
+    --ink-hue-aqua: #19757c;
+    --ink-hue-blue: #0349b4;
+    --ink-hue-purple: #622cbc;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #ffffff;
     --on-color-error: #ffffff;
@@ -2212,6 +2312,14 @@
     --ink-color-success: #53673a;
     --ink-color-warning: #875a00;
     --ink-color-error: #a83445;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-red: #a83445;
+    --ink-hue-orange: #944e00;
+    --ink-hue-yellow: #875a00;
+    --ink-hue-green: #53673a;
+    --ink-hue-aqua: #496560;
+    --ink-hue-blue: #455f8d;
+    --ink-hue-purple: #624c83;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #f2ecbc;
     --on-color-error: #ffffff;
@@ -2359,6 +2467,14 @@
     --ink-color-success: #53673a;
     --ink-color-warning: #875a00;
     --ink-color-error: #a83445;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-red: #a83445;
+    --ink-hue-orange: #944e00;
+    --ink-hue-yellow: #875a00;
+    --ink-hue-green: #53673a;
+    --ink-hue-aqua: #496560;
+    --ink-hue-blue: #455f8d;
+    --ink-hue-purple: #624c83;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #f2ecbc;
     --on-color-error: #ffffff;
@@ -2637,6 +2753,13 @@
     --ink-color-success: #07794f;
     --ink-color-warning: #8f6502;
     --ink-color-error: #c42f2f;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-red: #c42f2f;
+    --ink-hue-yellow: #795e26;
+    --ink-hue-green: #07794f;
+    --ink-hue-aqua: #22738b;
+    --ink-hue-blue: #006cba;
+    --ink-hue-purple: #ab00d5;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #ffffff;
     --on-color-error: #ffffff;
@@ -3054,6 +3177,12 @@
     --ink-color-success: #326b4a;
     --ink-color-warning: #795c24;
     --ink-color-error: #9f4141;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-red: #9f4141;
+    --ink-hue-yellow: #766000;
+    --ink-hue-green: #346d45;
+    --ink-hue-aqua: #006e5a;
+    --ink-hue-purple: #96476e;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #000000;
     --on-color-error: #e8efe8;
@@ -3198,6 +3327,10 @@
     --ink-color-success: #77600c;
     --ink-color-warning: #90550b;
     --ink-color-error: #2e5ea0;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-orange: #90550b;
+    --ink-hue-yellow: #77600c;
+    --ink-hue-blue: #2e5ea0;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #ffffff;
     --on-color-error: #f2f0ed;
@@ -3338,6 +3471,10 @@
     --ink-color-success: #2860a0;
     --ink-color-warning: #766309;
     --ink-color-error: #a4431d;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-orange: #a4431d;
+    --ink-hue-yellow: #766309;
+    --ink-hue-blue: #2860a0;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #f0f0f4;
     --on-color-error: #f0f0f4;
@@ -3478,6 +3615,10 @@
     --ink-color-success: #1f6c5d;
     --ink-color-warning: #8d541b;
     --ink-color-error: #a02030;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-red: #a02030;
+    --ink-hue-orange: #8d541b;
+    --ink-hue-aqua: #1f6c5d;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #f2efe8;
     --on-color-error: #f2efe8;
@@ -3762,4 +3903,15 @@
     --color-rarity-uncommon: var(--hue-blue, var(--hue-aqua, var(--text-muted)));
     --color-rarity-rare: var(--hue-yellow, var(--hue-orange, var(--accent-primary)));
     --color-rarity-mythic: var(--hue-orange, var(--hue-red, var(--accent-primary)));
+    /* Each job as text: the same chain as the job, taking at each step the
+       hue's text version where the theme names one and the hue itself where
+       it does not, so the text follows the same pick as the fill. */
+    --ink-color-maybe: var(--ink-hue-blue, var(--hue-blue, var(--ink-hue-aqua, var(--hue-aqua, var(--ink-accent-primary, var(--accent-primary))))));
+    --ink-color-example: var(--ink-hue-purple, var(--hue-purple, var(--ink-accent-primary, var(--accent-primary))));
+    --ink-color-command: var(--ink-hue-orange, var(--hue-orange, var(--ink-hue-yellow, var(--hue-yellow, var(--ink-accent-primary, var(--accent-primary))))));
+    --ink-color-progress: var(--ink-hue-aqua, var(--hue-aqua, var(--ink-hue-green, var(--hue-green, var(--ink-accent-primary, var(--accent-primary))))));
+    --ink-color-rarity-common: var(--ink-text-muted, var(--text-muted));
+    --ink-color-rarity-uncommon: var(--ink-hue-blue, var(--hue-blue, var(--ink-hue-aqua, var(--hue-aqua, var(--ink-text-muted, var(--text-muted))))));
+    --ink-color-rarity-rare: var(--ink-hue-yellow, var(--hue-yellow, var(--ink-hue-orange, var(--hue-orange, var(--ink-accent-primary, var(--accent-primary))))));
+    --ink-color-rarity-mythic: var(--ink-hue-orange, var(--hue-orange, var(--ink-hue-red, var(--hue-red, var(--ink-accent-primary, var(--accent-primary))))));
 }
