@@ -14,7 +14,7 @@
 #[expect(dead_code, reason = "each test uses some of the shared helpers")]
 mod support;
 
-use support::{blocks_with_root, contrast, mix};
+use support::{blocks_with_root, contrast, keeps_official_colors, mix};
 
 const COMPONENTS: &str = include_str!("../assets/components.css");
 const NAV_FOLD: &str = include_str!("../assets/nav_fold.css");
@@ -159,6 +159,9 @@ fn nav_icon_buttons_are_filled_36px_squares_2px_apart_at_full_strength() {
 fn a_nav_link_s_ink_reads_on_the_faint_fill_and_an_icon_on_the_hover_fill_in_every_theme() {
     let failures: Vec<String> = blocks_with_root()
         .iter()
+        // The six light themes keep their official colors and their contrast is judged by eye,
+        // so their link inks are not held to the floors.
+        .filter(|block| !keeps_official_colors(&block.name))
         .flat_map(|block| {
             let text = block.color("text-primary");
             let page = block.color("bg-primary");

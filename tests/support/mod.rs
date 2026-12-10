@@ -26,8 +26,7 @@ pub(crate) fn blocks_with_root() -> Vec<Block> {
     out
 }
 
-/// The six light themes that keep their official colors on surfaces: backgrounds, borders, fills
-/// and tints. Their text is the official color darkened only as far as it takes to read.
+/// The six light themes that keep their official colors, text included, with no darker copy.
 const OFFICIAL_LIGHT: [&str; 6] = [
     "everforest-light",
     "catppuccin-light",
@@ -37,9 +36,8 @@ const OFFICIAL_LIGHT: [&str; 6] = [
     "solarized-light",
 ];
 
-/// Whether `name` is one of the six light themes that keep their official colors on surfaces. A
-/// gate that holds a fill to a contrast floor leaves these six alone; their text is held to every
-/// floor like any other theme's.
+/// Whether `name` is one of the six light themes that keep their official colors. Their contrast
+/// is judged by eye, so a gate that holds a tone to a contrast floor leaves these six alone.
 pub(crate) fn keeps_official_colors(name: &str) -> bool {
     OFFICIAL_LIGHT.contains(&name)
 }

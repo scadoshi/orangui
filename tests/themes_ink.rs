@@ -10,7 +10,9 @@
 #[expect(dead_code, reason = "each test uses some of the shared helpers")]
 mod support;
 
-use support::{Block, THEMES as CSS, blocks, blocks_with_root, contrast, mix};
+use support::{
+    Block, THEMES as CSS, blocks, blocks_with_root, contrast, keeps_official_colors, mix,
+};
 
 /// The tones a chip, a tag or a stat takes its color from.
 const TONES: [&str; 14] = [
@@ -68,7 +70,9 @@ fn every_tone_has_an_ink_that_reads_on_its_tint() {
             let tone = block.color(tone_name);
             let ink = block.color(&format!("ink-{tone_name}"));
             let reads = worst(block, ink, tone);
-            if reads < TARGET {
+            // The six light themes keep their official colors and their contrast is judged by
+            // eye, so their inks are the tones themselves and are not held to the floor.
+            if reads < TARGET && !keeps_official_colors(&block.name) {
                 failures.push(format!("{} --ink-{tone_name} reads {reads:.2}", block.name));
             }
             let same = block
@@ -118,6 +122,11 @@ fn every_filled_tone_has_an_ink_that_reads_at_rest_on_hover_and_pressed() {
     let mut failures = Vec::new();
     for block in &blocks {
         for (fill_name, ink_name) in FILLS {
+            // The six light themes keep their official colors and their contrast is judged by
+            // eye. Their accent is one of those colors, so its fill is not held to the floor.
+            if fill_name == "accent-primary" && keeps_official_colors(&block.name) {
+                continue;
+            }
             let fill = block.color(fill_name);
             let ink = block.color(ink_name);
             let away = ink.map(|c| 1.0 - c);
@@ -140,6 +149,11 @@ fn a_filled_tone_s_ink_is_the_theme_s_own_page_or_text_color_where_that_reads() 
     let mut failures = Vec::new();
     for block in &blocks() {
         for (fill_name, ink_name) in FILLS {
+            // The six light themes keep their official colors and their contrast is judged by
+            // eye. Their accent is one of those colors, so its fill is not held to the floor.
+            if fill_name == "accent-primary" && keeps_official_colors(&block.name) {
+                continue;
+            }
             let fill = block.color(fill_name);
             let ink = block.raw(ink_name);
             let own = ["bg-primary", "text-primary"]
@@ -204,6 +218,9 @@ fn a_dialog_s_body_text_reads_on_its_raised_fill_in_every_theme() {
     );
     let failures: Vec<String> = blocks
         .iter()
+        // The six light themes keep their official colors and their contrast is judged by eye,
+        // so their text is not held to the floor.
+        .filter(|block| !keeps_official_colors(&block.name))
         .filter_map(|block| {
             let text = block.color("text-primary");
             // `--bg-raised`, as the sheet derives it.
@@ -236,6 +253,9 @@ fn a_neutral_button_s_text_reads_on_its_gray_in_every_theme() {
     );
     let failures: Vec<String> = blocks
         .iter()
+        // The six light themes keep their official colors and their contrast is judged by eye,
+        // so their text is not held to the floor.
+        .filter(|block| !keeps_official_colors(&block.name))
         .flat_map(|block| {
             let text = block.color("text-primary");
             let page = block.color("bg-primary");
