@@ -3577,7 +3577,7 @@ html[data-wipe="left"]::view-transition-new(root) {
 }
 
 .hint-lit {
-    background: var(--accent-secondary);
+    background: var(--color-warning);
     color: var(--bg-primary);
 }
 
