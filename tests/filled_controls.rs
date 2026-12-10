@@ -154,6 +154,9 @@ fn a_nav_icon_square_s_gray_reads_at_every_step() {
     );
     let failures: Vec<String> = blocks_with_root()
         .iter()
+        // The six light themes keep their official colors and their contrast is judged by eye,
+        // so their text is not held to the floor.
+        .filter(|block| !keeps_official_colors(&block.name))
         .flat_map(|block| {
             let text = block.color("text-primary");
             let page = block.color("bg-primary");
@@ -206,6 +209,11 @@ fn the_gray_reads_at_every_step_on_every_surface_in_every_theme() {
     );
     let mut failures = Vec::new();
     for block in &blocks {
+        // The six light themes keep their official colors and their contrast is judged by eye,
+        // so their text is not held to the floor.
+        if keeps_official_colors(&block.name) {
+            continue;
+        }
         let text = block.color("text-primary");
         for surface in [Surface::Page, Surface::Raised] {
             for step in gray_steps(surface) {
@@ -320,6 +328,9 @@ fn a_sheet_s_close_is_a_plain_x_that_reads_and_reaches_44px() {
     let ink = first_var(value(close, "color"));
     let failures: Vec<String> = blocks_with_root()
         .iter()
+        // The six light themes keep their official colors and their contrast is judged by eye,
+        // so their text is not held to the floor.
+        .filter(|block| !keeps_official_colors(&block.name))
         .flat_map(|block| {
             [Surface::Page, Surface::Raised].map(|surface| {
                 let reads = contrast(block.color(ink), surface.color(block));

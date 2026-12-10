@@ -386,13 +386,14 @@
     --on-color-warning: #272e33;
 }
 .theme-everforest-light {
+    /* neutrals: sainnhe/everforest light; the page and the borders are its soft set (bg0, then bg5, bg4 and bg3), text is fg, subtle grey2, muted grey1 */
     --bg-primary: #f3ead3;
-    --text-primary: #2a322d;
-    --text-muted: #5b6e5b;
-    --text-subtle: #475347;
-    --border-primary: #89a580;
-    --border-secondary: #c8d0b0;
-    --border-muted: #afbca2;
+    --text-primary: #5c6a72;
+    --text-muted: #939f91;
+    --text-subtle: #829181;
+    --border-primary: #b9c0ab;
+    --border-secondary: #ddd8be;
+    --border-muted: #d8d3ba;
     --color-error: #f85552;
     --color-money: #8da101;
     --color-stat: #dfa000;
@@ -423,7 +424,7 @@
     --mana-white: #f3ead3;
     --mana-white-ink: var(--text-primary);
     --mana-blue: #3a94c5;
-    --mana-black: #2a322d;
+    --mana-black: #5c6a72;
     --mana-red: #f85552;
     --mana-green: #8da101;
     /* syntax: sainnhe/everforest (medium) */
@@ -448,7 +449,7 @@
     --ink-palette-4: #df69ba;
     --ink-palette-5: #dfa000;
     --ink-palette-6: #35a77c;
-    --ink-text-muted: #5b6e5b;
+    --ink-text-muted: #939f91;
     --ink-color-money: #8da101;
     --ink-color-success: #8da101;
     --ink-color-warning: #dfa000;
@@ -457,7 +458,7 @@
     --on-accent-primary: #000000;
     --on-color-error: #000000;
     --on-color-success: #000000;
-    --on-color-warning: #2a322d;
+    --on-color-warning: #000000;
 }
 
 .theme-catppuccin-dark {
@@ -534,13 +535,14 @@
     --on-color-warning: #1e1e2e;
 }
 .theme-catppuccin-light {
+    /* neutrals: Catppuccin Latte; page Base, text Text, subtle Subtext 0, muted Overlay 2, borders Surface 2, 1 and 0 */
     --bg-primary: #eff1f5;
-    --text-primary: #313344;
-    --text-muted: #606376;
-    --text-subtle: #4d5064;
-    --border-primary: #9ea2b1;
-    --border-secondary: #d2d5db;
-    --border-muted: #bbbdc8;
+    --text-primary: #4c4f69;
+    --text-muted: #7c7f93;
+    --text-subtle: #6c6f85;
+    --border-primary: #acb0be;
+    --border-secondary: #ccd0da;
+    --border-muted: #bcc0cc;
     --color-error: #d20f39;
     --color-money: #40a02b;
     --color-stat: #df8e1d;
@@ -571,7 +573,7 @@
     --mana-white: #eff1f5;
     --mana-white-ink: var(--text-primary);
     --mana-blue: #1e66f5;
-    --mana-black: #313344;
+    --mana-black: #4c4f69;
     --mana-red: #d20f39;
     --mana-green: #40a02b;
     /* syntax: catppuccin/nvim (Mocha, Latte) */
@@ -596,7 +598,7 @@
     --ink-palette-4: #8839ef;
     --ink-palette-5: #df8e1d;
     --ink-palette-6: #179299;
-    --ink-text-muted: #606376;
+    --ink-text-muted: #7c7f93;
     --ink-color-money: #40a02b;
     --ink-color-success: #40a02b;
     --ink-color-warning: #df8e1d;
@@ -605,7 +607,7 @@
     --on-accent-primary: #eff1f5;
     --on-color-error: #eff1f5;
     --on-color-success: #000000;
-    --on-color-warning: #313344;
+    --on-color-warning: #000000;
 }
 .theme-tokyo-night-dark {
     --bg-primary: #1a1b26;
@@ -681,13 +683,14 @@
     --on-color-warning: #1a1b26;
 }
 .theme-tokyo-night-light {
-    --bg-primary: #d5d6db;
-    --text-primary: #1d2131;
-    --text-muted: #435186;
-    --text-subtle: #3e414c;
-    --border-primary: #888e9f;
-    --border-secondary: #babdc2;
-    --border-muted: #a4a8af;
+    /* neutrals: tokyonight day; page bg, text fg, subtle fg_dark, muted comment, borders border, bg_highlight and bg_dark */
+    --bg-primary: #e1e2e7;
+    --text-primary: #3760bf;
+    --text-muted: #848cb5;
+    --text-subtle: #6172b0;
+    --border-primary: #b4b5b9;
+    --border-secondary: #d0d5e3;
+    --border-muted: #c4c8da;
     --color-error: #f52a65;
     --color-money: #587539;
     --color-stat: #8c6c3e;
@@ -715,10 +718,10 @@
     --hue-blue: #2e7de9;
     --hue-purple: #7847bd;
     /* mana: this block's colors; white is the background */
-    --mana-white: #d5d6db;
+    --mana-white: #e1e2e7;
     --mana-white-ink: var(--text-primary);
     --mana-blue: #2e7de9;
-    --mana-black: #1d2131;
+    --mana-black: #3760bf;
     --mana-red: #f52a65;
     --mana-green: #587539;
     /* syntax: folke/tokyonight.nvim (night, day) */
@@ -743,13 +746,13 @@
     --ink-palette-4: #9854f1;
     --ink-palette-5: #8c6c3e;
     --ink-palette-6: #007197;
-    --ink-text-muted: #435186;
+    --ink-text-muted: #848cb5;
     --ink-color-money: #587539;
     --ink-color-success: #587539;
     --ink-color-warning: #8c6c3e;
     --ink-color-error: #f52a65;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
-    --on-accent-primary: #ffffff;
+    --on-accent-primary: #000000;
     --on-color-error: #000000;
     --on-color-success: #ffffff;
     --on-color-warning: #ffffff;
@@ -967,13 +970,14 @@
     --on-color-warning: #191724;
 }
 .theme-rose-pine-light {
+    /* neutrals: Rose Pine dawn; page base, text text, subtle subtle, muted muted, borders highlight_high, highlight_med and overlay */
     --bg-primary: #faf4ed;
-    --text-primary: #544e76;
-    --text-muted: #666480;
-    --text-subtle: #5e5780;
-    --border-primary: #d4899e;
-    --border-secondary: #e6d5c7;
-    --border-muted: #e8c4d0;
+    --text-primary: #464261;
+    --text-muted: #9893a5;
+    --text-subtle: #797593;
+    --border-primary: #cecacd;
+    --border-secondary: #f2e9e1;
+    --border-muted: #dfdad9;
     --color-error: #b4637a;
     --color-money: #56949f;
     --color-stat: #d7827e;
@@ -1002,7 +1006,7 @@
     --mana-white: #faf4ed;
     --mana-white-ink: var(--text-primary);
     --mana-blue: #56949f;
-    --mana-black: #544e76;
+    --mana-black: #464261;
     --mana-red: #b4637a;
     --mana-green: #286983;
     /* syntax: rose-pine/neovim (main, dawn) */
@@ -1027,7 +1031,7 @@
     --ink-palette-4: #907aa9;
     --ink-palette-5: #d7827e;
     --ink-palette-6: #b4637a;
-    --ink-text-muted: #666480;
+    --ink-text-muted: #9893a5;
     --ink-color-money: #56949f;
     --ink-color-success: #56949f;
     --ink-color-warning: #ea9d34;
@@ -1545,12 +1549,13 @@
     --on-color-warning: #002b36;
 }
 .theme-solarized-light {
+    /* neutrals: solarized light; page base3, text base00, subtle and muted both base1, its one secondary tone; borders base1 and base2, and the middle border is the kit's own, since solarized has no step between them */
     --bg-primary: #fdf6e3;
-    --text-primary: #3b382c;
-    --text-muted: #6a675c;
-    --text-subtle: #595446;
-    --border-primary: #aca696;
-    --border-secondary: #dadad7;
+    --text-primary: #657b83;
+    --text-muted: #93a1a1;
+    --text-subtle: #93a1a1;
+    --border-primary: #93a1a1;
+    --border-secondary: #eee8d5;
     --border-muted: #c4c3bd;
     --color-error: #dc322f;
     --color-money: #859900;
@@ -1607,7 +1612,7 @@
     --ink-palette-4: #6c71c4;
     --ink-palette-5: #b58900;
     --ink-palette-6: #2aa198;
-    --ink-text-muted: #6a675c;
+    --ink-text-muted: #93a1a1;
     --ink-color-money: #859900;
     --ink-color-success: #859900;
     --ink-color-warning: #b58900;
@@ -1697,12 +1702,13 @@
     --on-color-warning: #0f1419;
 }
 .theme-ayu-light {
+    /* neutrals: ayu light; page editor.bg, text editor.fg, subtle and muted both ui.fg, faintest border surface.sunk; the two stronger borders are the kit's own, since ayu draws its lines translucent */
     --bg-primary: #fcfcfc;
     --text-primary: #5c6166;
-    --text-muted: #6b727b;
-    --text-subtle: #6f7277;
+    --text-muted: #828e9f;
+    --text-subtle: #828e9f;
     --border-primary: #c8ccd0;
-    --border-secondary: #ececed;
+    --border-secondary: #ebeef0;
     --border-muted: #dcdfe2;
     --color-error: #e65050;
     --color-money: #86b300;
@@ -1759,7 +1765,7 @@
     --ink-palette-4: #a37acc;
     --ink-palette-5: #eba400;
     --ink-palette-6: #4cbf99;
-    --ink-text-muted: #6b727b;
+    --ink-text-muted: #828e9f;
     --ink-color-money: #86b300;
     --ink-color-success: #86b300;
     --ink-color-warning: #f2ae49;

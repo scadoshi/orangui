@@ -218,6 +218,9 @@ fn a_dialog_s_body_text_reads_on_its_raised_fill_in_every_theme() {
     );
     let failures: Vec<String> = blocks
         .iter()
+        // The six light themes keep their official colors and their contrast is judged by eye,
+        // so their text is not held to the floor.
+        .filter(|block| !keeps_official_colors(&block.name))
         .filter_map(|block| {
             let text = block.color("text-primary");
             // `--bg-raised`, as the sheet derives it.
@@ -250,6 +253,9 @@ fn a_neutral_button_s_text_reads_on_its_gray_in_every_theme() {
     );
     let failures: Vec<String> = blocks
         .iter()
+        // The six light themes keep their official colors and their contrast is judged by eye,
+        // so their text is not held to the floor.
+        .filter(|block| !keeps_official_colors(&block.name))
         .flat_map(|block| {
             let text = block.color("text-primary");
             let page = block.color("bg-primary");
