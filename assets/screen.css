@@ -130,8 +130,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    height: 1.7rem;
-    --control-h: 1.7rem;
+    height: 1.75rem;
+    --control-h: 1.75rem;
     opacity: var(--fade-corner);
     padding: var(--space-1) var(--space-2);
 }
