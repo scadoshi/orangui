@@ -85,6 +85,12 @@
     --control-h: var(--button-main-h);
 }
 
+/* Beside the 36px fields of a sheet or dialog, a form's main button stands
+   level with them. */
+:is(.bottom-sheet, .alert-dialog) .btn {
+    --control-h: var(--button-h);
+}
+
 /* Each of these stands at its --control-h with its label centered there, so
    none sets a vertical padding; a label that wraps grows its chip. The
    label centers in a block through align-content and, where a host lays the
