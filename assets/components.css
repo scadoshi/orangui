@@ -104,11 +104,11 @@
 /* Anything of these that can be pressed (a button, a link, a role=button)
    casts the control shadow, with no outline, so it reads as an object; the
    same class on a plain span is a label and stays flat. While pressed it
-   casts nothing and sits down on the page, and disabled it never lifts.
-   One class of specificity, so a later rule of a host's or of the kit's
-   own takes the shadow off or swaps it. A host lists its own pressed
-   classes in a rule of the same shape. */
-:is(.chip, .tag, .btn, .btn-xs, .btn-action, .stepper-btn, .password-toggle-btn, .panel-action, .info-button, .input-clear-btn, .sheet-close, .hint-close, .nav-toggle, .nav-cta-icon, .menu-square, .page-header-corner, .alert-dialog-cancel, .alert-dialog-action, .alert-dialog-action-neutral, .alert-dialog-action-danger, .hint-foot > *):where(button, a, [role="button"]):where(:not(:active, :disabled, .disabled, [aria-disabled="true"])) {
+   casts nothing and sits down on the page. Disabled it keeps the shadow,
+   since it is still a button. One class of specificity, so a later rule of
+   a host's or of the kit's own takes the shadow off or swaps it. A host
+   lists its own pressed classes in a rule of the same shape. */
+:is(.chip, .tag, .btn, .btn-xs, .btn-action, .stepper-btn, .password-toggle-btn, .panel-action, .info-button, .input-clear-btn, .sheet-close, .hint-close, .nav-toggle, .nav-cta-icon, .menu-square, .page-header-corner, .alert-dialog-cancel, .alert-dialog-action, .alert-dialog-action-neutral, .alert-dialog-action-danger, .hint-foot > *):where(button, a, [role="button"]):where(:not(:active)) {
     box-shadow: var(--shadow-control);
 }
 
@@ -193,7 +193,6 @@
     color: var(--text-muted);
     opacity: 0.45;
     cursor: default;
-    box-shadow: none;
 }
 
 /* A disabled button drops its color for the gray fill and the muted ink,
@@ -1378,14 +1377,9 @@ a.nav-dropdown-item.active:visited {
 }
 
 /* Inside a sheet the sheet is what floats, so its dock's buttons cast a
-   control's shadow in place of the float shadow, and a disabled one
-   nothing. */
+   control's shadow in place of the float shadow, disabled or not. */
 .sheet-dock .action-dock-btn {
     box-shadow: var(--shadow-control);
-}
-
-.sheet-dock .action-dock-btn:disabled {
-    box-shadow: none;
 }
 
 /* A dock toggle while it is on: the accent mixed into the fill, the icon
