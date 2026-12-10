@@ -2,8 +2,10 @@
 //! everything that floats over the page (dock buttons, toasts, banners, menus, hints, sheets,
 //! drawers, dialogs) casts it, in three layers: a tight contact shadow, a halo with no offset so
 //! the chrome lifts on every side, and a deep drop below. `lg` names the same value for hosts that
-//! use it. Nothing of the kit's that sits on the page casts one; `sm`, smaller and fainter, stays
-//! for the hosts. A light theme's are fainter than a dark one's.
+//! use it. `sm`, smaller and fainter, stays for the hosts. `control` is what a button or a
+//! tappable chip casts where it lies on the page: a lit top edge, a contact shadow and a short
+//! drop, from one rule, and never on the same class drawn as a plain label. A light theme's are
+//! fainter than a dark one's.
 
 #![expect(
     clippy::string_slice,
@@ -218,6 +220,56 @@ fn nothing_on_the_page_casts_a_shadow() {
 }
 
 #[test]
-fn a_dock_inside_a_sheet_casts_nothing_since_the_sheet_floats() {
-    assert!(rule(COMPONENTS, ".sheet-dock .action-dock-btn").contains("box-shadow: none;"));
+fn a_dock_inside_a_sheet_casts_a_control_s_shadow_since_the_sheet_floats() {
+    assert!(
+        rule(COMPONENTS, ".sheet-dock .action-dock-btn")
+            .contains("box-shadow: var(--shadow-control);")
+    );
+    assert!(
+        rule(COMPONENTS, ".sheet-dock .action-dock-btn:disabled").contains("box-shadow: none;")
+    );
+}
+
+/// The one rule that lifts the kit's pressed controls: the classes, then the elements that can
+/// be pressed, then the states that cast nothing.
+const PRESSED: &str = ":is(.chip, .tag, .btn, .btn-xs, .btn-action, .stepper-btn, .password-toggle-btn, .panel-action, .info-button, .input-clear-btn, .sheet-close, .hint-close, .nav-toggle, .nav-cta-icon, .menu-square, .page-header-corner, .alert-dialog-cancel, .alert-dialog-action, .alert-dialog-action-neutral, .alert-dialog-action-danger, .hint-foot > *):where(button, a, [role=\"button\"]):where(:not(:active, :disabled, .disabled, [aria-disabled=\"true\"]))";
+
+#[test]
+fn a_control_s_shadow_is_one_token_fainter_on_a_light_theme() {
+    assert_eq!(
+        THEMES.matches("--shadow-control:").count(),
+        2,
+        "set once for dark themes and once for light ones, never in a theme's own block"
+    );
+    assert_eq!(
+        token(block(DARK_BLOCK), "--shadow-control"),
+        "inset 0 1px 0 rgb(255 255 255 / 0.1), 0 1px 1px rgb(0 0 0 / 0.55), 0 3px 7px rgb(0 0 0 / 0.45)"
+    );
+    assert_eq!(
+        token(block(LIGHT_BLOCK), "--shadow-control"),
+        "inset 0 1px 0 rgb(255 255 255 / 0.35), 0 1px 1px rgb(0 0 0 / 0.2), 0 3px 7px rgb(0 0 0 / 0.14)"
+    );
+}
+
+#[test]
+fn what_can_be_pressed_casts_the_control_shadow_and_a_label_stays_flat() {
+    assert!(
+        rule(COMPONENTS, PRESSED).contains("box-shadow: var(--shadow-control);"),
+        "the pressed controls' rule"
+    );
+    let (classes, _) = PRESSED.split_once("):where(").unwrap_or_default();
+    for read_only in [".stat-chip", ".status-tag", ".chip-unselected", ".hint-key"] {
+        assert!(
+            !classes.contains(read_only),
+            "{read_only} is read-only and stays flat"
+        );
+    }
+    assert_eq!(
+        COMPONENTS.matches("var(--shadow-control)").count(),
+        2,
+        "the pressed controls' rule and a sheet's dock, nowhere else"
+    );
+    for sheet in [TOAST, DIALOG, APP, SITE, NAV_FOLD] {
+        assert!(!sheet.contains("var(--shadow-control)"));
+    }
 }
