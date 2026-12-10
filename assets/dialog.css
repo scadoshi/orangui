@@ -245,19 +245,21 @@
 
 .alert-dialog-action,
 .alert-dialog-action-danger {
-    background-color: var(--fill);
-    color: var(--on-fill);
     font-weight: 700;
 }
 
 .alert-dialog-action {
     --fill: var(--accent-primary);
     --on-fill: var(--on-accent-primary, var(--bg-primary));
+    background-color: var(--fill);
+    color: var(--on-fill);
 }
 
+/* A destructive confirm is the error ink on a faint error tint, the look of
+   the destructive item that opened its dialog, never a solid red. */
 .alert-dialog-action-danger {
-    --fill: var(--color-error);
-    --on-fill: var(--on-color-error, var(--bg-primary));
+    background-color: color-mix(in srgb, var(--color-error) 16%, var(--bg-primary));
+    color: var(--ink-color-error, var(--color-error));
 }
 
 /* Hover and press step a gray button by the kit's gray steps, which on the
@@ -273,23 +275,33 @@
     background-color: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
 }
 
-/* Hover and press move a colored fill away from its ink, toward the ink
-   turned inside out, so the label only gains contrast. A browser without
-   relative colors, or one that rejects math on a channel, keeps the fill
-   as it is. */
+/* Hover and press deepen a destructive confirm's tint. */
+@media (hover: hover) {
+    .alert-dialog-actions > .alert-dialog-action-danger:not(:disabled):hover {
+        background-color: color-mix(in srgb, var(--color-error) 24%, var(--bg-primary));
+    }
+}
+
+.alert-dialog-actions > .alert-dialog-action-danger:not(:disabled):active {
+    background-color: color-mix(in srgb, var(--color-error) 30%, var(--bg-primary));
+}
+
+/* Hover and press move the confirm's colored fill away from its ink, toward
+   the ink turned inside out, so the label only gains contrast. A browser
+   without relative colors, or one that rejects math on a channel, keeps the
+   fill as it is. */
 @supports (color: rgb(from red calc(255 - r) g b)) {
-    .alert-dialog-action,
-    .alert-dialog-action-danger {
+    .alert-dialog-action {
         --away: rgb(from var(--on-fill) calc(255 - r) calc(255 - g) calc(255 - b));
     }
 
     @media (hover: hover) {
-        .alert-dialog-actions > :is(.alert-dialog-action, .alert-dialog-action-danger):not(:disabled):hover {
+        .alert-dialog-actions > .alert-dialog-action:not(:disabled):hover {
             background-color: color-mix(in srgb, var(--fill) 88%, var(--away));
         }
     }
 
-    .alert-dialog-actions > :is(.alert-dialog-action, .alert-dialog-action-danger):not(:disabled):active {
+    .alert-dialog-actions > .alert-dialog-action:not(:disabled):active {
         background-color: color-mix(in srgb, var(--fill) 80%, var(--away));
     }
 }

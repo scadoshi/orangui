@@ -1,9 +1,11 @@
 //! Status colors mean an outcome. Decoration draws from the palette slots. Every
 //! status reference in the crate's own stylesheets must be one of these.
 
-const ALLOWED: [&str; 15] = [
+const ALLOWED: [&str; 16] = [
     ".alert-dialog-action-danger",
-    ".alert-dialog-action-danger:hover",
+    // A destructive confirm's hover and press: the same red, as a deeper tint.
+    ".alert-dialog-actions > .alert-dialog-action-danger:not(:disabled):hover",
+    ".alert-dialog-actions > .alert-dialog-action-danger:not(:disabled):active",
     ".input-error, .input-error:focus",
     ".message-error",
     ".btn-danger, .btn-action-danger, .hint-key-danger",

@@ -97,7 +97,7 @@ fn every_action_is_a_filled_squircle_that_grows_with_a_wrapping_label() {
 }
 
 #[test]
-fn the_confirm_fills_with_the_accent_and_a_destructive_one_with_red_each_with_its_ink() {
+fn the_confirm_fills_with_the_accent_and_its_ink() {
     let confirm = rule(".alert-dialog-action");
     assert!(
         confirm.contains("--fill: var(--accent-primary);"),
@@ -107,18 +107,45 @@ fn the_confirm_fills_with_the_accent_and_a_destructive_one_with_red_each_with_it
         confirm.contains("--on-fill: var(--on-accent-primary"),
         "{confirm}"
     );
-    let danger = rule(".alert-dialog-action-danger");
-    assert!(danger.contains("--fill: var(--color-error);"), "{danger}");
     assert!(
-        danger.contains("--on-fill: var(--on-color-error"),
+        confirm.contains("background-color: var(--fill);")
+            && confirm.contains("color: var(--on-fill);"),
+        "{confirm}"
+    );
+}
+
+#[test]
+fn a_destructive_confirm_is_the_error_ink_on_an_error_tint_that_deepens() {
+    let danger = rule(".alert-dialog-action-danger");
+    assert!(
+        danger.contains(
+            "background-color: color-mix(in srgb, var(--color-error) 16%, var(--bg-primary));"
+        ),
         "{danger}"
     );
-    let filled = rule(".alert-dialog-action,\n.alert-dialog-action-danger");
     assert!(
-        filled.contains("background-color: var(--fill);")
-            && filled.contains("color: var(--on-fill);"),
-        "{filled}"
+        danger.contains("color: var(--ink-color-error, var(--color-error));"),
+        "{danger}"
     );
+    assert!(
+        !danger.contains("--on-color-error") && !danger.contains("var(--fill)"),
+        "no solid red: {danger}"
+    );
+    let hover = orangui::DIALOG_CSS
+        .split_once(".alert-dialog-actions > .alert-dialog-action-danger:not(:disabled):hover {")
+        .and_then(|(_, rest)| rest.split_once('}'))
+        .map_or("", |(body, _)| body);
+    assert!(
+        hover.contains("var(--color-error) 24%, var(--bg-primary)"),
+        "{hover}"
+    );
+    let press = rule(".alert-dialog-actions > .alert-dialog-action-danger:not(:disabled):active");
+    assert!(
+        press.contains("var(--color-error) 30%, var(--bg-primary)"),
+        "{press}"
+    );
+    let bold = rule(".alert-dialog-action,\n.alert-dialog-action-danger");
+    assert!(bold.contains("font-weight: 700;"), "{bold}");
 }
 
 #[test]
@@ -133,7 +160,11 @@ fn a_disabled_action_never_answers_hover_or_press_and_an_enabled_one_does_both()
         }
     }
     for state in [":hover", ":active"] {
-        for class in [".alert-dialog-cancel", ".alert-dialog-action,"] {
+        for class in [
+            ".alert-dialog-cancel",
+            ".alert-dialog-action:",
+            ".alert-dialog-action-danger:",
+        ] {
             assert!(
                 css.lines().any(|l| l.contains(state) && l.contains(class)),
                 "{class} has {state}"

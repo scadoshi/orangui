@@ -103,7 +103,7 @@ fn the_root_defaults_carry_every_ink() {
     }
 }
 
-/// The filled tones a button takes (a dialog's confirm and delete, a dock's commit flash), each
+/// The filled tones a button takes (a dialog's confirm, a red button, a dock's commit flash), each
 /// with the ink drawn on it.
 const FILLS: [(&str, &str); 4] = [
     ("accent-primary", "on-accent-primary"),

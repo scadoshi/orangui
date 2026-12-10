@@ -52,6 +52,6 @@ Variables tune it from your own sheet:
 
 `MenuDrawer` is an app menu as a raised drawer along the right edge at every width: your rows (`MenuRow`, or a `ul` of links, the one with `aria-current="page"` lit) over a row of `MenuSquare` icons. Mark the current screen's row or square `lit` rather than hiding it: the menu never changes between screens. With `NavBar { fold: NavFold::Drawer }`, the hamburger opens a `MenuDrawer` of the bar's links and trailing item in place of the drop-down panel; above the fold they sit in the bar. The bar tells which from whether its hamburger shows, so a host that folds wider with `NAV_FOLD_CSS` gets the same.
 
-In a confirm dialog the one affirmative action takes the accent fill, a destructive one is red and Cancel is gray. Mark any other choice gray with `ActionButton::neutral()`. A click on the dim never closes a confirm; Escape does.
+In a confirm dialog the one affirmative action takes the accent fill, a destructive one is red text on a faint red tint and Cancel is gray. Mark any other choice gray with `ActionButton::neutral()`. A click on the dim never closes a confirm; Escape does.
 
 Your own sheet can load before or after them. The rules the kit sticks to, and the tests that check them, are in [context/](context/).
