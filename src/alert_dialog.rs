@@ -762,16 +762,27 @@ if (!window.__oranguiHint) {
     const open = () => document.querySelector('.hint-popover[data-state="open"]');
     // Below the ? when the card fits there, above it when it fits there, else as low as the
     // window lets it sit whole, never higher than the floor under the status bar and the
-    // header; across, from the ?'s left edge, kept inside the window.
+    // header; across, from the ?'s left edge, kept inside the window. A ? in a side drawer
+    // keeps its card between the drawer's paddings, no wider than they allow.
     const put = (pop, from) => {
         const box = from.getBoundingClientRect();
+        const sheet = from.closest('.sheet-form-drawer > .bottom-sheet');
+        const side = sheet && sheet.getBoundingClientRect();
+        const pad = 2 * margin;
+        pop.style.maxWidth = side ? `${side.width - 2 * pad}px` : '';
         const h = pop.offsetHeight;
-        const x = Math.max(margin, Math.min(box.left, innerWidth - pop.offsetWidth - margin));
+        const least = side ? side.left + pad : margin;
+        const most = side ? side.right - pad - pop.offsetWidth : innerWidth - pop.offsetWidth - margin;
+        const x = Math.max(least, Math.min(box.left, most));
         let y = Math.max(floor, box.bottom + margin);
         if (y + h > innerHeight - margin) {
             const above = box.top - margin - h;
             y = above >= floor ? above : Math.max(floor, innerHeight - h - margin);
         }
+        // On a phone the card's sheet pins both its edges; in a drawer it takes the drawer's.
+        pop.style.left = side ? `${x}px` : '';
+        pop.style.right = side ? 'auto' : '';
+        pop.style.width = side ? `${side.width - 2 * pad}px` : '';
         pop.style.setProperty('--hint-x', `${x}px`);
         pop.style.setProperty('--hint-y', `${y}px`);
         pop.classList.add('hint-anchored');
@@ -803,6 +814,10 @@ if (!window.__oranguiHint) {
                 if (!pop) return;
                 // A card reused for a second hint starts from the default spot.
                 pop.classList.remove('hint-anchored');
+                pop.style.maxWidth = '';
+                pop.style.left = '';
+                pop.style.right = '';
+                pop.style.width = '';
                 pop.style.removeProperty('--hint-x');
                 pop.style.removeProperty('--hint-y');
                 margin = space(pop);
@@ -1423,8 +1438,10 @@ mod tests {
             "let y = Math.max(floor, box.bottom + margin);",
             "const above = box.top - margin - h;",
             "Math.max(floor, innerHeight - h - margin)",
-            // Across from the ?'s left edge, inside the window.
-            "Math.max(margin, Math.min(box.left, innerWidth - pop.offsetWidth - margin))",
+            // Across from the ?'s left edge, inside the window, or inside its drawer.
+            "Math.max(least, Math.min(box.left, most))",
+            "from.closest('.sheet-form-drawer > .bottom-sheet')",
+            "side ? side.left + pad : margin",
             // Never under the header.
             "headerBottom() + margin",
             // Its step is the kit's --space-2, measured.
