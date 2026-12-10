@@ -5,6 +5,19 @@
 /* Default theme (gruvbox-dark) is defined in :root below.
    Theme classes override these variables when applied to the .screen element. */
 
+/* A theme has only the hues its palette has. A themed element inside another
+   theme would otherwise inherit the outer theme's hue for one it lacks, so
+   each starts with none, at no specificity, and its own block names its own. */
+:where([class*="theme-"]) {
+    --hue-red: initial;
+    --hue-orange: initial;
+    --hue-yellow: initial;
+    --hue-green: initial;
+    --hue-aqua: initial;
+    --hue-blue: initial;
+    --hue-purple: initial;
+}
+
 .theme-gruvbox-dark {
     --bg-primary: #282828;
     --text-primary: #ebdbb2;
@@ -3723,4 +3736,23 @@
 :where(:root, [class*="theme-"][class*="-dark"], [class*="theme-"][class*="-light"]) {
     --color-star: var(--color-warning);
     --ink-color-star: var(--ink-color-warning, var(--color-warning));
+}
+
+/* ==================
+   derived: the jobs
+ ==================== */
+
+/* What a screen asks for by job, each from the theme's own hue where it has
+   one, then the next nearest hue, then the accent or the muted text. The
+   defaults sit at no specificity, so a theme block that names one keeps its
+   own. Rarity is game color, like mana, and takes no part in the other jobs. */
+:where(:root, [class*="theme-"][class*="-dark"], [class*="theme-"][class*="-light"]) {
+    --color-maybe: var(--hue-blue, var(--hue-aqua, var(--accent-primary)));
+    --color-example: var(--hue-purple, var(--accent-primary));
+    --color-command: var(--hue-orange, var(--hue-yellow, var(--accent-primary)));
+    --color-progress: var(--hue-aqua, var(--hue-green, var(--accent-primary)));
+    --color-rarity-common: var(--text-muted);
+    --color-rarity-uncommon: var(--hue-blue, var(--hue-aqua, var(--text-muted)));
+    --color-rarity-rare: var(--hue-yellow, var(--hue-orange, var(--accent-primary)));
+    --color-rarity-mythic: var(--hue-orange, var(--hue-red, var(--accent-primary)));
 }
