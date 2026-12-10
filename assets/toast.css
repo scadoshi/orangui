@@ -13,7 +13,7 @@
    The clearance is worked out on the stack itself, so a --dock-button-size
    set on any element around the ToastStack counts, not only :root. */
 :root:has(.action-dock:not(.sheet-dock)) .toast-container {
-    --toast-dock-clear: calc(var(--dock-button-size, 2.4rem) + var(--space-2));
+    --toast-dock-clear: calc(var(--dock-button-size, var(--button-h)) + var(--space-2));
 }
 
 .toast-container {

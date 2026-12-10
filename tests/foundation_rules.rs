@@ -157,13 +157,13 @@ fn one_variable_sizes_the_dock_buttons_and_the_toasts_clear_them_by_it() {
     let button = rule(COMPONENTS, ":where(.action-dock-btn)");
     for side in ["width", "height"] {
         assert!(
-            button.contains(&format!("{side}: var(--dock-button-size, 2.4rem);")),
+            button.contains(&format!("{side}: var(--dock-button-size, var(--button-h));")),
             "{button}"
         );
     }
     assert!(
         include_str!("../assets/toast.css").contains(
-            "--toast-dock-clear: calc(var(--dock-button-size, 2.4rem) + var(--space-2));"
+            "--toast-dock-clear: calc(var(--dock-button-size, var(--button-h)) + var(--space-2));"
         )
     );
 }
@@ -202,4 +202,65 @@ fn a_ghost_box_hides_its_letters_whatever_color_a_host_gives_it() {
         rule.contains("-webkit-text-fill-color: transparent;"),
         "{rule}"
     );
+}
+
+#[test]
+fn chips_buttons_and_a_form_s_main_button_stand_at_three_heights() {
+    let root = rule(COMPONENTS, ":root");
+    for token in [
+        "--chip-h: 1.625rem;",
+        "--button-h: 2.25rem;",
+        "--button-main-h: 2.875rem;",
+    ] {
+        assert!(root.contains(token), "{token} in {root}");
+    }
+    for (controls, height) in [
+        (
+            ":where(.chip, .chip-unselected, .tag, .stat-chip, .status-tag, .stepper-btn, .password-toggle-btn)",
+            "--chip-h",
+        ),
+        (":where(.btn-xs, .btn-action)", "--button-h"),
+        (":where(.btn)", "--button-main-h"),
+    ] {
+        let soft = rule(COMPONENTS, controls);
+        assert!(
+            soft.contains(&format!("--control-h: var({height});")),
+            "{controls}: {soft}"
+        );
+    }
+    let stands = rule(
+        COMPONENTS,
+        ":is(.chip, .chip-unselected, .tag, .stat-chip, .status-tag, .stepper-btn, .password-toggle-btn, .btn, .btn-xs, .btn-action)",
+    );
+    for want in [
+        "box-sizing: border-box;",
+        "min-height: var(--control-h);",
+        "align-content: center;",
+    ] {
+        assert!(stands.contains(want), "{want} in {stands}");
+    }
+    // The height is the one above, so no control's own rule pads it up or down.
+    for selector in [
+        ".chip-unselected",
+        ".chip",
+        ":where(.tag)",
+        ":where(.stat-chip)",
+        ".status-tag",
+        ".stepper-btn",
+        ".password-toggle-btn",
+        ".btn",
+        ".btn-xs",
+        ".btn-action",
+    ] {
+        let own = rule(COMPONENTS, selector);
+        assert!(own.contains("    padding: 0 var(--space-"), "{selector}: {own}");
+        assert!(!own.contains("height"), "{selector}: {own}");
+    }
+    let icon = rule(COMPONENTS, ".btn-icon");
+    for side in ["width", "height"] {
+        assert!(
+            icon.contains(&format!("{side}: var(--button-h);")),
+            "a square icon button is a button tall: {icon}"
+        );
+    }
 }

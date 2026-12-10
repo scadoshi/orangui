@@ -158,10 +158,10 @@ fn a_drawer_lifts_by_its_shadow_with_no_outline_12px_in() {
             "a menu drawer can sit on the left: {want} in {left}"
         );
     }
-    // A sheet's dock sits inside the drawer's padding with 36px squares.
+    // A sheet's dock sits inside the drawer's padding with squares a button tall.
     let dock = body(COMPONENTS, ".bottom-sheet .sheet-dock");
     for want in [
-        "--dock-button-size: 2.25rem;",
+        "--dock-button-size: var(--button-h);",
         "margin-right: 0;",
         "right: 1rem;",
     ] {

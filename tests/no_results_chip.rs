@@ -13,7 +13,7 @@ fn the_kit_owns_the_no_results_chip() {
         .map_or("", |(body, _)| body);
     for declaration in [
         "display: inline-block;",
-        "padding: var(--space-1) var(--space-2);",
+        "padding: 0 var(--space-2);",
         "background-color: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);",
         "border: 1px solid transparent;",
         "border-radius: var(--chip-radius);",

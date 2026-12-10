@@ -270,6 +270,15 @@ fn px(length: &str) -> Option<f64> {
         .or_else(|| length.strip_suffix("px")?.parse().ok())
 }
 
+/// `length`, or the value the sheets give the token it names as `var(--token)`.
+fn resolved(all: &[(String, String)], length: &str) -> String {
+    length
+        .strip_prefix("var(")
+        .and_then(|rest| rest.strip_suffix(')'))
+        .and_then(|token| all.iter().find_map(|(_, body)| value(body, token)))
+        .unwrap_or_else(|| length.to_owned())
+}
+
 /// The classes `selector` names, such as `chip` and `tag` in `:is(.chip, .tag)`.
 fn classes(selector: &str) -> Vec<String> {
     selector
@@ -298,10 +307,11 @@ fn a_short_control_s_corner_stays_under_40_percent_of_its_height() {
             .filter(|(head, _)| classes(head).contains(class))
             .find_map(|(_, body)| value(body, "--control-h"))
             .unwrap_or_else(|| panic!(".{class} sets the --control-h it stands at"));
-        let h = px(&height).unwrap_or_else(|| panic!(".{class}: {height}"));
+        let h = px(&resolved(&all, &height)).unwrap_or_else(|| panic!(".{class}: {height}"));
         let radius = f64::min(14.0, h * 14.0 / 36.0);
         assert!(radius <= 0.4 * h, ".{class}: {radius}px on {h}px");
-        assert!(h < 36.0, ".{class} is {h}px, tall enough for the full 14px");
+        // A button stands 36px and is listed for the hosts that shorten one.
+        assert!(h <= 36.0, ".{class} is {h}px, over the full 14px's height");
     }
     // A rule that rounds at the chip radius at an explicit height under 36px scales its corner.
     for (head, body) in &all {
