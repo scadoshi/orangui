@@ -3400,6 +3400,9 @@
     --shadow-md: 0 1px 3px rgb(0 0 0 / 0.4), 0 0 18px rgb(0 0 0 / 0.42), 0 12px 30px -4px rgb(0 0 0 / 0.65);
     --shadow-lg: var(--shadow-md);
     --shadow-control: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 1px 1px rgb(0 0 0 / 0.55), 0 3px 7px rgb(0 0 0 / 0.45);
+    --shadow-control-hover: inset 0 1px 0 rgb(255 255 255 / 0.16), 0 2px 3px rgb(0 0 0 / 0.6), 0 7px 14px rgb(0 0 0 / 0.55);
+    --control-hover-brightness: 1.22;
+    --control-press-brightness: 0.88;
 }
 
 /* A light theme lifts the sink toward white, since darkening a cream palette
@@ -3411,6 +3414,9 @@
     --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.1), 0 2px 4px rgb(0 0 0 / 0.08);
     --shadow-md: 0 1px 3px rgb(0 0 0 / 0.16), 0 0 18px rgb(0 0 0 / 0.12), 0 12px 30px -4px rgb(0 0 0 / 0.26);
     --shadow-control: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 1px 1px rgb(0 0 0 / 0.2), 0 3px 7px rgb(0 0 0 / 0.14);
+    --shadow-control-hover: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 2px 3px rgb(0 0 0 / 0.22), 0 7px 14px rgb(0 0 0 / 0.2);
+    --control-hover-brightness: 0.95;
+    --control-press-brightness: 0.9;
 }
 
 /* ==================
