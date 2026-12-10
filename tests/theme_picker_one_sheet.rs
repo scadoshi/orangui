@@ -159,6 +159,39 @@ fn the_theme_button_is_the_palette_alone_and_light_and_dark_sit_in_the_sheet() {
 }
 
 #[test]
+fn a_dark_only_theme_s_picker_greys_out_light() {
+    fn site() -> Element {
+        let stack = use_overlay_back_stack();
+        use_context_provider(|| stack);
+        let theme = use_signal(nord);
+        let open = use_signal(|| true);
+        rsx! { ThemePicker { theme, open } }
+    }
+    let html = render(site);
+    let pair = html
+        .split_once(r#"<div class="mode-pair""#)
+        .map_or("", |(_, rest)| rest);
+    let mut buttons = pair.split("<button").skip(1);
+    let light = buttons.next().unwrap_or_default();
+    let dark = buttons.next().unwrap_or_default();
+    let light_tag = light.split_once('>').map_or("", |(tag, _)| tag);
+    let dark_tag = dark.split_once('>').map_or("", |(tag, _)| tag);
+    assert!(
+        light_tag.contains(r#"aria-label="Light""#) && light_tag.contains("disabled"),
+        "light cannot be chosen: {light_tag}"
+    );
+    assert!(
+        dark_tag.contains("nav-icon active") && !dark_tag.contains("disabled"),
+        "{dark_tag}"
+    );
+    let disabled = rule(":is(.btn, .btn-xs, .btn-action, .stepper-btn):disabled");
+    assert!(
+        disabled.contains("cursor: not-allowed;"),
+        "the kit's disabled look reaches the square: {disabled}"
+    );
+}
+
+#[test]
 fn the_theme_in_use_is_filled() {
     let selected = rule(".pref-row.selected");
     assert!(

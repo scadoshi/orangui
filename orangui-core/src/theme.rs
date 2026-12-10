@@ -1,5 +1,6 @@
 //! A theme: a name from [`ALLOWED_THEMES`] and a light or dark mode, mapped to
-//! the class the host puts on its themed element. The palettes themselves are
+//! the class the host puts on its themed element. The themes in
+//! [`DARK_ONLY_THEMES`] have no light mode and draw dark in either. The palettes themselves are
 //! in orangui's `assets/themes.css`, which a test there holds to this list; a host that persists a user's theme elsewhere (a
 //! server, a settings store) keeps its own copy of this list and checks it
 //! against this one in a test.
@@ -7,7 +8,7 @@
 use serde::{Deserialize, Serialize};
 
 /// The theme slugs orangui's `assets/themes.css` defines, alphabetical, each with a
-/// `-dark` and a `-light` block.
+/// `-dark` block and, unless it is one of [`DARK_ONLY_THEMES`], a `-light` one.
 pub const ALLOWED_THEMES: &[&str] = &[
     "achromatopsia",
     "ayu",
@@ -113,6 +114,41 @@ pub fn current_theme(slug: &str) -> Option<&'static str> {
     ALLOWED_THEMES.iter().copied().find(|t| *t == slug)
 }
 
+/// The themes with a dark palette and no light one, alphabetical. Everything that
+/// offers, stores or draws a mode asks [`is_dark_only`], so the list is read here alone.
+pub const DARK_ONLY_THEMES: &[&str] = &[
+    "matte-black",
+    "miasma",
+    "monokai-pro-ristretto",
+    "nord",
+    "vantablack",
+];
+
+/// Whether the theme `slug` stands for has no light mode. A retired slug answers for its
+/// replacement, and one that names no theme has both modes, as the default theme it falls
+/// back to does.
+#[must_use]
+pub fn is_dark_only(slug: &str) -> bool {
+    current_theme(slug).is_some_and(|listed| DARK_ONLY_THEMES.contains(&listed))
+}
+
+/// Every theme class `assets/themes.css` defines, in [`ALLOWED_THEMES`]' order, a theme's
+/// dark class before its light one.
+#[must_use]
+pub fn theme_classes() -> Vec<String> {
+    ALLOWED_THEMES
+        .iter()
+        .flat_map(|slug| {
+            let modes: &[&str] = if is_dark_only(slug) {
+                &["dark"]
+            } else {
+                &["dark", "light"]
+            };
+            modes.iter().map(move |mode| format!("theme-{slug}-{mode}"))
+        })
+        .collect()
+}
+
 /// The themes with palettes adjusted for color-vision deficiency. Every theme
 /// picker groups these in their own section at the bottom, so the list lives
 /// here once.
@@ -148,28 +184,49 @@ pub fn display_theme_name(slug: &str) -> String {
 pub struct ThemeConfig {
     /// Theme identifier, one of [`ALLOWED_THEMES`].
     pub name: String,
-    /// Whether dark mode is active.
+    /// Whether dark mode is active. A theme with no light mode draws dark
+    /// whatever this holds (see [`ThemeConfig::in_supported_mode`]).
     pub is_dark: bool,
 }
 
 impl ThemeConfig {
-    /// The class to put on the themed element: `theme-{name}-{dark|light}`.
+    /// The class to put on the themed element: `theme-{name}-{dark|light}`,
+    /// always `dark` for a theme with no light mode, so the class is one
+    /// `assets/themes.css` defines.
     #[must_use]
     pub fn css_class(&self) -> String {
-        let mode = if self.is_dark { "dark" } else { "light" };
+        let mode = if self.is_dark || self.is_dark_only() {
+            "dark"
+        } else {
+            "light"
+        };
         format!("theme-{}-{}", self.name, mode)
     }
 
-    /// This theme under its listed slug (see [`current_theme`]). A slug that
-    /// names no theme, a cut one included, falls back to the default theme in
-    /// the same mode, so a stored pick never puts a class with no palette on
-    /// the page and a light pick stays light.
+    /// Whether this theme has no light mode (see [`is_dark_only`]).
+    #[must_use]
+    pub fn is_dark_only(&self) -> bool {
+        is_dark_only(&self.name)
+    }
+
+    /// This theme in a mode it has: dark when it has no light mode, else as it is.
+    #[must_use]
+    pub fn in_supported_mode(self) -> Self {
+        let is_dark = self.is_dark || self.is_dark_only();
+        Self { is_dark, ..self }
+    }
+
+    /// This theme under its listed slug (see [`current_theme`]), in a mode it
+    /// has. A slug that names no theme, a cut one included, falls back to the
+    /// default theme in the same mode, so a stored pick never puts a class
+    /// with no palette on the page and a light pick stays light. A stored
+    /// light pick of a theme with no light mode reads as that theme in dark.
     #[must_use]
     pub fn resolve(self) -> Self {
         let name = current_theme(&self.name)
             .unwrap_or(DEFAULT_THEME)
             .to_string();
-        Self { name, ..self }
+        Self { name, ..self }.in_supported_mode()
     }
 }
 
@@ -460,9 +517,82 @@ mod tests {
     #[test]
     fn light_mode_class() {
         let theme = ThemeConfig {
-            name: "nord".to_string(),
+            name: "github".to_string(),
             is_dark: false,
         };
-        assert_eq!(theme.css_class(), "theme-nord-light");
+        assert_eq!(theme.css_class(), "theme-github-light");
+    }
+
+    #[test]
+    fn five_themes_are_dark_only_and_osaka_jade_keeps_both_modes() {
+        assert_eq!(
+            DARK_ONLY_THEMES,
+            [
+                "matte-black",
+                "miasma",
+                "monokai-pro-ristretto",
+                "nord",
+                "vantablack"
+            ]
+        );
+        for slug in DARK_ONLY_THEMES {
+            assert!(ALLOWED_THEMES.contains(slug), "{slug}");
+            assert!(is_dark_only(slug), "{slug}");
+        }
+        assert!(!is_dark_only("osaka-jade"));
+        assert!(!is_dark_only("gruvbox"));
+        assert!(!is_dark_only("no-such-theme"));
+        assert!(
+            is_dark_only("ristretto"),
+            "a retired slug answers for its replacement"
+        );
+    }
+
+    #[test]
+    fn a_stored_light_pick_of_a_dark_only_theme_reads_as_that_theme_in_dark() {
+        for slug in DARK_ONLY_THEMES {
+            let stored = ThemeConfig {
+                name: (*slug).to_string(),
+                is_dark: false,
+            };
+            assert_eq!(
+                stored.css_class(),
+                format!("theme-{slug}-dark"),
+                "the class is a defined one before any resolve"
+            );
+            let read = stored.resolve();
+            assert_eq!(read.name, *slug);
+            assert!(read.is_dark, "{slug}");
+        }
+        let retired = ThemeConfig {
+            name: "ristretto".to_string(),
+            is_dark: false,
+        };
+        assert_eq!(
+            retired.resolve().css_class(),
+            "theme-monokai-pro-ristretto-dark"
+        );
+        let jade = ThemeConfig {
+            name: "osaka-jade".to_string(),
+            is_dark: false,
+        };
+        assert_eq!(jade.resolve().css_class(), "theme-osaka-jade-light");
+    }
+
+    #[test]
+    fn a_theme_has_a_light_class_unless_it_is_dark_only() {
+        let classes = theme_classes();
+        assert_eq!(
+            classes.len(),
+            ALLOWED_THEMES.len() * 2 - DARK_ONLY_THEMES.len()
+        );
+        for slug in ALLOWED_THEMES {
+            assert!(classes.contains(&format!("theme-{slug}-dark")), "{slug}");
+            assert_eq!(
+                classes.contains(&format!("theme-{slug}-light")),
+                !is_dark_only(slug),
+                "{slug}"
+            );
+        }
     }
 }

@@ -75,7 +75,7 @@ fn every_theme_block_has_the_eleven_syntax_slots() {
     let blocks = blocks();
     assert_eq!(
         blocks.len(),
-        2 * orangui::ALLOWED_THEMES.len(),
+        orangui::theme_classes().len(),
         "every theme, dark and light"
     );
     for (name, body) in blocks {

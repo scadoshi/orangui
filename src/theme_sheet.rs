@@ -48,17 +48,19 @@ fn ThemeRow(
     /// Whether Enter in the search applies this theme, which the row shows as the cursor does.
     enter_target: bool,
     theme: String,
-    mode: String,
     mut live: Signal<ThemeConfig>,
     dark: Memo<bool>,
     on_pick: EventHandler<ThemeConfig>,
     thumb: Option<Callback<ThemeConfig, Element>>,
 ) -> Element {
     let is_selected = live.read().name == theme;
+    // A theme with no light mode shows, and is picked in, its dark one.
     let tile = ThemeConfig {
         name: theme.clone(),
         is_dark: dark(),
-    };
+    }
+    .in_supported_mode();
+    let palette = tile.css_class();
     let click_theme = theme.clone();
     rsx! {
         button {
@@ -76,16 +78,17 @@ fn ThemeRow(
                 let picked = ThemeConfig {
                     name: click_theme.clone(),
                     is_dark: dark(),
-                };
+                }
+                .in_supported_mode();
                 live.set(picked.clone());
                 on_pick.call(picked);
             },
             div { class: "pref-row-inner",
                 span { "{display_theme_name(&theme)}" }
                 if let Some(thumb) = thumb {
-                    div { class: "theme-thumb theme-{theme}-{mode}", {thumb.call(tile)} }
+                    div { class: "theme-thumb {palette}", {thumb.call(tile)} }
                 } else {
-                    div { class: "theme-swatches theme-{theme}-{mode}",
+                    div { class: "theme-swatches {palette}",
                         for n in 1..=6 {
                             span { class: "theme-dot", style: "background:var(--palette-{n})" }
                         }
@@ -100,6 +103,8 @@ fn ThemeRow(
 /// setting `theme`, the app's live theme, and hands it to `on_save` at
 /// once; the sheet stays open to keep browsing, and the ×, a drag down and
 /// the backdrop only close it. Undoing a pick is a tap on the row before.
+/// A pick keeps the mode in use, except that a theme with no light mode is
+/// picked in dark, which leaves the app in dark mode.
 ///
 /// On a keyboard the theme cursor walks the rows, Enter picks, and Enter with no row in focus closes (see the module
 /// docs). With `search` off the sheet is the rows alone. Registers with the [`OverlayBackStack`](crate::OverlayBackStack)
@@ -156,7 +161,6 @@ pub fn ThemeSheet(
         }
     });
 
-    let mode = (if dark() { "dark" } else { "light" }).to_string();
     let found = filter_theme_groups(&query());
     let top = top_theme(&found);
     let target = crate::theme_search::enter_target(&query(), top);
@@ -168,7 +172,8 @@ pub fn ThemeSheet(
                 let picked = ThemeConfig {
                     name: name.to_string(),
                     is_dark: *dark.peek(),
-                };
+                }
+                .in_supported_mode();
                 theme.set(picked.clone());
                 on_save.call(picked);
             }
@@ -202,7 +207,6 @@ pub fn ThemeSheet(
                     ThemeRow {
                         enter_target: target == Some(t),
                         theme: t.to_string(),
-                        mode: mode.clone(),
                         live: theme,
                         dark,
                         on_pick: on_save,
@@ -318,6 +322,30 @@ mod tests {
         });
         dom.render_immediate(&mut dioxus::core::NoOpMutations);
         assert_eq!(lit(&dom), 0, "a host's pick of no row lights none");
+    }
+
+    #[test]
+    fn in_light_mode_a_dark_only_theme_s_row_shows_its_dark_palette() {
+        fn app() -> Element {
+            let open = use_signal(|| true);
+            let theme = use_signal(|| ThemeConfig {
+                name: "gruvbox".to_string(),
+                is_dark: false,
+            });
+            rsx! { ThemeSheet { open, theme, on_save: |_| {} } }
+        }
+        let html = render(app);
+        assert!(
+            html.contains(r#"class="theme-swatches theme-github-light""#),
+            "{html}"
+        );
+        for slug in crate::DARK_ONLY_THEMES {
+            assert!(
+                html.contains(&format!(r#"class="theme-swatches theme-{slug}-dark""#)),
+                "{slug}: {html}"
+            );
+            assert!(!html.contains(&format!("theme-{slug}-light")), "{slug}");
+        }
     }
 
     #[test]

@@ -203,7 +203,7 @@ fn the_gray_reads_at_every_step_on_every_surface_in_every_theme() {
     }
     let blocks = blocks_with_root();
     assert!(
-        blocks.len() >= 2 * orangui::ALLOWED_THEMES.len(),
+        blocks.len() >= orangui::theme_classes().len(),
         "found {} theme blocks",
         blocks.len()
     );

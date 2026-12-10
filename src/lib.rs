@@ -6,8 +6,8 @@
 //! behind the `links` feature, `open_url`, branch on the target OS rather
 //! than on a Dioxus feature. Styling ships alongside as string
 //! constants to inline through `document::Style`: [`THEMES_CSS`] (the 25
-//! palettes, each dark and light) and [`COMPONENTS_CSS`] (the components'
-//! rules), then one opt-in sheet per kind of host.
+//! palettes, each dark and, but for the dark-only five, light) and
+//! [`COMPONENTS_CSS`] (the components' rules), then one opt-in sheet per kind of host.
 //!
 //! Three kits sit on the shared base. The app kit ([`BottomSheet`],
 //! [`AlertDialog`] and its [`DialogHost`], [`PageHeader`], [`ThemeSheet`],
@@ -176,8 +176,9 @@ pub use orangui_core::page_keys::{
 };
 #[doc(inline)]
 pub use orangui_core::theme::{
-    ALLOWED_THEMES, COLORBLIND_THEMES, DEFAULT_THEME, FoundGroup, RETIRED_THEMES, THEME_GROUPS,
-    ThemeConfig, ThemeGroup, current_theme, display_theme_name, filter_theme_groups, top_theme,
+    ALLOWED_THEMES, COLORBLIND_THEMES, DARK_ONLY_THEMES, DEFAULT_THEME, FoundGroup, RETIRED_THEMES,
+    THEME_GROUPS, ThemeConfig, ThemeGroup, current_theme, display_theme_name, filter_theme_groups,
+    is_dark_only, theme_classes, top_theme,
 };
 #[doc(inline)]
 pub use orangui_core::toast::{
@@ -208,7 +209,9 @@ pub use skeleton::{GhostText, Skeleton, SkeletonBar};
 pub use splash::{SPLASH_JS, Splash, SplashGate};
 pub use stats_strip::StatsStrip;
 pub use text_input::{FieldLabel, TextInput};
-pub use theme_picker::{DarkModeButton, ModeIcon, ModePair, PaletteIcon, ThemePicker};
+pub use theme_picker::{
+    DARK_ONLY_LABEL, DarkModeButton, ModeIcon, ModePair, ModeSquare, PaletteIcon, ThemePicker,
+};
 pub use theme_sheet::ThemeSheet;
 pub use theme_store::use_persisted_theme;
 pub use theme_wipe::{ThemeFollow, use_theme_follow, use_theme_wipe, use_theme_wipe_follow};
@@ -229,7 +232,7 @@ pub const COMPONENTS_CSS: &str = concat!(
 /// needs more room adds them under its own wider query, after
 /// `COMPONENTS_CSS`, to fold sooner.
 pub const NAV_FOLD_CSS: &str = include_str!("../assets/nav_fold.css");
-/// The 25 theme palettes, each dark and light.
+/// The 25 theme palettes, each dark and, but for the dark-only five, light.
 pub const THEMES_CSS: &str = include_str!("../assets/themes.css");
 /// The apps' keyboard inset: the strip of the page the on-screen keyboard
 /// hides, in pixels, kept in `--keyboard-inset` on the root, which the

@@ -60,7 +60,7 @@ fn worst(block: &Block, text: [f64; 3], tone: [f64; 3]) -> f64 {
 fn every_tone_has_an_ink_that_reads_on_its_tint() {
     let blocks = blocks();
     assert!(
-        blocks.len() >= 2 * orangui::ALLOWED_THEMES.len(),
+        blocks.len() >= orangui::theme_classes().len(),
         "found {} theme blocks",
         blocks.len()
     );
@@ -212,7 +212,7 @@ fn a_dialog_s_body_text_reads_on_its_raised_fill_in_every_theme() {
     assert_eq!(dialog_body_color(), Some("var(--text-primary)"));
     let blocks = blocks();
     assert!(
-        blocks.len() >= 2 * orangui::ALLOWED_THEMES.len(),
+        blocks.len() >= orangui::theme_classes().len(),
         "found {} theme blocks",
         blocks.len()
     );
@@ -247,7 +247,7 @@ const NEUTRAL: [(&str, f64); 5] = [
 fn a_neutral_button_s_text_reads_on_its_gray_in_every_theme() {
     let blocks = blocks_with_root();
     assert!(
-        blocks.len() >= 2 * orangui::ALLOWED_THEMES.len(),
+        blocks.len() >= orangui::theme_classes().len(),
         "found {} theme blocks",
         blocks.len()
     );

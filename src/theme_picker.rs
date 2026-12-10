@@ -82,10 +82,20 @@ pub fn ModeIcon(dark: bool) -> Element {
 /// The dark/light toggle that sits in a settings screen's theme row, beside its pencil: an icon
 /// button showing the mode in use (the moon in dark, the sun in light), as the nav's mode toggle
 /// does, named for the switch a press makes ("Switch to light mode"). The host flips and saves the
-/// mode in `onclick`.
+/// mode in `onclick`. With `dark_only`, for a theme with no light mode, it is the moon, disabled
+/// and named for why.
 #[component]
-pub fn DarkModeButton(is_dark: bool, onclick: EventHandler<MouseEvent>) -> Element {
-    let label = if is_dark {
+pub fn DarkModeButton(
+    is_dark: bool,
+    onclick: EventHandler<MouseEvent>,
+    /// Whether the theme has no light mode to switch to.
+    #[props(default)]
+    dark_only: bool,
+) -> Element {
+    let is_dark = is_dark || dark_only;
+    let label = if dark_only {
+        DARK_ONLY_LABEL
+    } else if is_dark {
         "Switch to light mode"
     } else {
         "Switch to dark mode"
@@ -96,8 +106,41 @@ pub fn DarkModeButton(is_dark: bool, onclick: EventHandler<MouseEvent>) -> Eleme
             r#type: "button",
             "aria-label": label,
             title: label,
+            disabled: dark_only,
             onclick: move |evt| onclick.call(evt),
             ModeIcon { dark: is_dark }
+        }
+    }
+}
+
+/// What a disabled light-mode control says on hover, for a theme with no light mode.
+pub const DARK_ONLY_LABEL: &str = "This theme is dark only";
+
+/// One square of a light and dark pair, for [`ModePair`] and a host's own pair: the sun or the
+/// moon, lit when its mode is the one in use. The sun is disabled when the theme has no light
+/// mode. `on_press` gets the square's mode, `true` for dark.
+#[component]
+pub fn ModeSquare(
+    /// The mode this square stands for.
+    dark: bool,
+    /// Whether this square's mode is the one in use.
+    lit: bool,
+    /// Whether the theme in use has no light mode.
+    dark_only: bool,
+    on_press: EventHandler<bool>,
+) -> Element {
+    let label = if dark { "Dark" } else { "Light" };
+    let off = dark_only && !dark;
+    rsx! {
+        button {
+            r#type: "button",
+            class: if lit { "btn-action nav-icon active" } else { "btn-action nav-icon" },
+            "aria-label": label,
+            title: if off { DARK_ONLY_LABEL } else { label },
+            "aria-pressed": if lit { "true" } else { "false" },
+            disabled: off,
+            onclick: move |_| on_press.call(dark),
+            ModeIcon { dark }
         }
     }
 }
@@ -105,7 +148,8 @@ pub fn DarkModeButton(is_dark: bool, onclick: EventHandler<MouseEvent>) -> Eleme
 /// Light and dark as two icon squares, the sun then the moon, the mode in use
 /// lit. A press sets that mode on `theme`, keeps its name and hands the new
 /// theme to `on_change`, for the host to save. `shown` is what shows as
-/// current when that should lag behind `theme`, as during a wipe.
+/// current when that should lag behind `theme`, as during a wipe. While
+/// `theme` has no light mode the sun is disabled.
 #[component]
 pub fn ModePair(
     theme: Signal<ThemeConfig>,
@@ -114,26 +158,25 @@ pub fn ModePair(
     #[props(default)]
     on_change: Option<EventHandler<ThemeConfig>>,
 ) -> Element {
-    let is_dark = shown.read().is_dark;
+    let is_dark = shown.read().is_dark || shown.read().is_dark_only();
+    let dark_only = theme.read().is_dark_only();
     rsx! {
         div { class: "mode-pair", role: "group", "aria-label": "Mode",
-            for (dark, label) in [(false, "Light"), (true, "Dark")] {
-                button {
-                    key: "{label}",
-                    r#type: "button",
-                    class: if dark == is_dark { "btn-action nav-icon active" } else { "btn-action nav-icon" },
-                    "aria-label": label,
-                    title: label,
-                    "aria-pressed": if dark == is_dark { "true" } else { "false" },
-                    onclick: move |_| set_mode(theme, dark, on_change),
-                    ModeIcon { dark }
+            for dark in [false, true] {
+                ModeSquare {
+                    key: "{dark}",
+                    dark,
+                    lit: dark == is_dark,
+                    dark_only,
+                    on_press: move |dark| set_mode(theme, dark, on_change),
                 }
             }
         }
     }
 }
 
-/// Sets `dark` on `theme`, keeping its name, then hands the new theme to `on_change`.
+/// Sets `dark` on `theme`, keeping its name, then hands the new theme to `on_change`. A theme
+/// with no light mode stays dark.
 fn set_mode(
     mut theme: Signal<ThemeConfig>,
     dark: bool,
@@ -143,7 +186,8 @@ fn set_mode(
     let next = ThemeConfig {
         name,
         is_dark: dark,
-    };
+    }
+    .in_supported_mode();
     theme.set(next.clone());
     if let Some(on_change) = on_change {
         on_change.call(next);
@@ -300,6 +344,53 @@ mod tests {
         dom.in_scope(ScopeId::APP, || set_mode(theme, false, None));
         dom.in_runtime(|| assert!(!theme.peek().is_dark));
         SAVED.with(|s| assert_eq!(s.borrow().len(), 1));
+    }
+
+    #[test]
+    fn a_dark_only_theme_greys_out_light_and_stays_dark_on_a_press() {
+        fn pair() -> Element {
+            // A light pick stored before the theme lost its light mode.
+            let theme = use_signal(|| ThemeConfig {
+                name: "nord".to_string(),
+                is_dark: false,
+            });
+            PAIR.with(|p| p.set(Some((theme, EventHandler::new(|_| {})))));
+            rsx! { ModePair { theme, shown: theme } }
+        }
+        fn settings_row() -> Element {
+            rsx! { DarkModeButton { is_dark: false, dark_only: true, onclick: |_| {} } }
+        }
+        fn both_modes() -> Element {
+            let theme = use_signal(|| ThemeConfig {
+                name: "osaka-jade".to_string(),
+                is_dark: true,
+            });
+            rsx! { ModePair { theme, shown: theme } }
+        }
+        let mut dom = VirtualDom::new(pair);
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        let mut buttons = html.split("<button").skip(1);
+        let light = buttons.next().unwrap_or_default();
+        let dark = buttons.next().unwrap_or_default();
+        assert!(
+            light.contains(r#"aria-label="Light""#) && light.contains("disabled"),
+            "light is a disabled button: {light}"
+        );
+        assert!(light.contains(DARK_ONLY_LABEL), "{light}");
+        assert!(!light.contains("active"), "{light}");
+        assert!(
+            dark.contains("nav-icon active") && !dark.contains("disabled"),
+            "dark is lit: {dark}"
+        );
+        let (theme, _) = PAIR.with(std::cell::Cell::get).unwrap();
+        dom.in_scope(ScopeId::APP, || set_mode(theme, false, None));
+        dom.in_runtime(|| assert!(theme.peek().is_dark, "a press for light stays dark"));
+
+        let html = render(settings_row);
+        assert!(html.contains("disabled"), "{html}");
+        assert!(html.contains("M21 12.8"), "the moon: {html}");
+        assert!(!render(both_modes).contains("disabled"));
     }
 
     #[test]
