@@ -2779,7 +2779,7 @@ html:has(.bottom-sheet.show) body,
 :where(.collapse-caret) {
     width: 1.75rem;
     height: 1.75rem;
-    color: var(--ink-accent-primary, var(--accent-primary));
+    color: var(--text-primary);
 }
 
 .collapse-caret {
