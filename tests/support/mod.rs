@@ -26,6 +26,22 @@ pub(crate) fn blocks_with_root() -> Vec<Block> {
     out
 }
 
+/// The six light themes that keep their official colors, text included, with no darker copy.
+const OFFICIAL_LIGHT: [&str; 6] = [
+    "everforest-light",
+    "catppuccin-light",
+    "tokyo-night-light",
+    "rose-pine-light",
+    "ayu-light",
+    "solarized-light",
+];
+
+/// Whether `name` is one of the six light themes that keep their official colors. Their contrast
+/// is judged by eye, so a gate that holds a tone to a contrast floor leaves these six alone.
+pub(crate) fn keeps_official_colors(name: &str) -> bool {
+    OFFICIAL_LIGHT.contains(&name)
+}
+
 /// Every `--name: value;` declared in `body`, one per line.
 fn vars(body: &str) -> Vec<(String, String)> {
     body.lines()

@@ -394,23 +394,23 @@
     --border-secondary: #c8d0b0;
     --border-muted: #afbca2;
     --color-error: #f85552;
-    --color-money: #7b8e00;
-    --color-stat: #b17400;
+    --color-money: #8da101;
+    --color-stat: #dfa000;
     --color-success: #8da101;
     --color-warning: #dfa000;
     --border-error: #d83530;
     --border-success: #6d8100;
     --border-warning: #bf8000;
-    --accent-primary: #d96400;
-    --accent-secondary: #7b8e00;
-    --accent-tertiary: #ca56a7;
+    --accent-primary: #f57d26;
+    --accent-secondary: #8da101;
+    --accent-tertiary: #df69ba;
     /* palette: sainnhe/everforest everforest.vim (medium) */
-    --palette-1: #338ebe;
-    --palette-2: #d96400;
-    --palette-3: #7b8e00;
-    --palette-4: #ca56a7;
-    --palette-5: #b17400;
-    --palette-6: #18946a;
+    --palette-1: #3a94c5;
+    --palette-2: #f57d26;
+    --palette-3: #8da101;
+    --palette-4: #df69ba;
+    --palette-5: #dfa000;
+    --palette-6: #35a77c;
     /* hues: only the ones this theme has, each an exact upstream color; everforest medium light, by its own names */
     --hue-red: #f85552;
     --hue-orange: #f57d26;
@@ -422,7 +422,7 @@
     /* mana: this block's colors; white is the background */
     --mana-white: #f3ead3;
     --mana-white-ink: var(--text-primary);
-    --mana-blue: #338ebe;
+    --mana-blue: #3a94c5;
     --mana-black: #2a322d;
     --mana-red: #f85552;
     --mana-green: #8da101;
@@ -438,21 +438,21 @@
     --syntax-punctuation: #829181;
     --syntax-parameter: var(--text-primary);
     --syntax-member: #3a94c5;
-    /* ink: each chip tone as text that reads 4.6:1 on its tint, a margin over 4.5 */
-    --ink-accent-primary: #9d4700;
-    --ink-accent-secondary: #596700;
-    --ink-accent-tertiary: #973f7d;
-    --ink-palette-1: #23668a;
-    --ink-palette-2: #9d4700;
-    --ink-palette-3: #596700;
-    --ink-palette-4: #973f7d;
-    --ink-palette-5: #865600;
-    --ink-palette-6: #0f6d4d;
-    --ink-text-muted: #526352;
-    --ink-color-money: #596700;
-    --ink-color-success: #5b6800;
-    --ink-color-warning: #835c00;
-    --ink-color-error: #ab3836;
+    /* ink: each chip tone as text; here the tone itself, the theme's published color with no darker copy */
+    --ink-accent-primary: #f57d26;
+    --ink-accent-secondary: #8da101;
+    --ink-accent-tertiary: #df69ba;
+    --ink-palette-1: #3a94c5;
+    --ink-palette-2: #f57d26;
+    --ink-palette-3: #8da101;
+    --ink-palette-4: #df69ba;
+    --ink-palette-5: #dfa000;
+    --ink-palette-6: #35a77c;
+    --ink-text-muted: #5b6e5b;
+    --ink-color-money: #8da101;
+    --ink-color-success: #8da101;
+    --ink-color-warning: #dfa000;
+    --ink-color-error: #f85552;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #000000;
     --on-color-error: #000000;
@@ -542,8 +542,8 @@
     --border-secondary: #d2d5db;
     --border-muted: #bbbdc8;
     --color-error: #d20f39;
-    --color-money: #399a23;
-    --color-stat: #c27404;
+    --color-money: #40a02b;
+    --color-stat: #df8e1d;
     --color-success: #40a02b;
     --color-warning: #df8e1d;
     --border-error: #b20029;
@@ -551,13 +551,13 @@
     --border-warning: #bf6e0d;
     --accent-primary: #8839ef;
     --accent-secondary: #179299;
-    --accent-tertiary: #f05600;
+    --accent-tertiary: #fe640b;
     /* palette: catppuccin/palette palette.json (Mocha, Latte) */
     --palette-1: #1e66f5;
-    --palette-2: #f05600;
-    --palette-3: #399a23;
+    --palette-2: #fe640b;
+    --palette-3: #40a02b;
     --palette-4: #8839ef;
-    --palette-5: #c47500;
+    --palette-5: #df8e1d;
     --palette-6: #179299;
     /* hues: only the ones this theme has, each an exact upstream color; Catppuccin Latte; orange is Peach, aqua is Teal, purple is Mauve */
     --hue-red: #d20f39;
@@ -586,21 +586,21 @@
     --syntax-punctuation: #7c7f93;
     --syntax-parameter: #e64553;
     --syntax-member: #7287fd;
-    /* ink: each chip tone as text that reads 4.6:1 on its tint, a margin over 4.5 */
-    --ink-accent-primary: #7d34dd;
-    --ink-accent-secondary: #0f6e74;
-    --ink-accent-tertiary: #af3d00;
-    --ink-palette-1: #1958d7;
-    --ink-palette-2: #af3d00;
-    --ink-palette-3: #287318;
-    --ink-palette-4: #7d34dd;
-    --ink-palette-5: #925600;
-    --ink-palette-6: #0f6e74;
-    --ink-text-muted: #5f6174;
-    --ink-color-money: #287318;
-    --ink-color-success: #2c731c;
-    --ink-color-warning: #905a0f;
-    --ink-color-error: #be0c33;
+    /* ink: each chip tone as text; here the tone itself, the theme's published color with no darker copy */
+    --ink-accent-primary: #8839ef;
+    --ink-accent-secondary: #179299;
+    --ink-accent-tertiary: #fe640b;
+    --ink-palette-1: #1e66f5;
+    --ink-palette-2: #fe640b;
+    --ink-palette-3: #40a02b;
+    --ink-palette-4: #8839ef;
+    --ink-palette-5: #df8e1d;
+    --ink-palette-6: #179299;
+    --ink-text-muted: #606376;
+    --ink-color-money: #40a02b;
+    --ink-color-success: #40a02b;
+    --ink-color-warning: #df8e1d;
+    --ink-color-error: #d20f39;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #eff1f5;
     --on-color-error: #eff1f5;
@@ -690,20 +690,20 @@
     --border-muted: #a4a8af;
     --color-error: #f52a65;
     --color-money: #587539;
-    --color-stat: #866638;
+    --color-stat: #8c6c3e;
     --color-success: #587539;
     --color-warning: #8c6c3e;
     --border-error: #d50a45;
     --border-success: #385519;
     --border-warning: #6c4c1e;
-    --accent-primary: #924dea;
+    --accent-primary: #9854f1;
     --accent-secondary: #b15c00;
-    --accent-tertiary: #2777e2;
+    --accent-tertiary: #2e7de9;
     /* palette: folke/tokyonight.nvim alacritty night and day; slot 2 orange is the community value */
-    --palette-1: #2777e2;
+    --palette-1: #2e7de9;
     --palette-2: #b15c00;
     --palette-3: #587539;
-    --palette-4: #924dea;
+    --palette-4: #9854f1;
     --palette-5: #8c6c3e;
     --palette-6: #007197;
     /* hues: only the ones this theme has, each an exact upstream color; tokyonight day, by its own names; aqua is its cyan */
@@ -717,7 +717,7 @@
     /* mana: this block's colors; white is the background */
     --mana-white: #d5d6db;
     --mana-white-ink: var(--text-primary);
-    --mana-blue: #2777e2;
+    --mana-blue: #2e7de9;
     --mana-black: #1d2131;
     --mana-red: #f52a65;
     --mana-green: #587539;
@@ -733,21 +733,21 @@
     --syntax-punctuation: #006a83;
     --syntax-parameter: #8c6c3e;
     --syntax-member: #387068;
-    /* ink: each chip tone as text that reads 4.6:1 on its tint, a margin over 4.5 */
-    --ink-accent-primary: #6a36ad;
-    --ink-accent-secondary: #834200;
-    --ink-accent-tertiary: #1852a0;
-    --ink-palette-1: #1852a0;
-    --ink-palette-2: #834200;
-    --ink-palette-3: #435a2b;
-    --ink-palette-4: #6a36ad;
-    --ink-palette-5: #68502c;
-    --ink-palette-6: #005978;
-    --ink-text-muted: #424f83;
-    --ink-color-money: #435a2b;
-    --ink-color-success: #435a2b;
-    --ink-color-warning: #68502c;
-    --ink-color-error: #a0183f;
+    /* ink: each chip tone as text; here the tone itself, the theme's published color with no darker copy */
+    --ink-accent-primary: #9854f1;
+    --ink-accent-secondary: #b15c00;
+    --ink-accent-tertiary: #2e7de9;
+    --ink-palette-1: #2e7de9;
+    --ink-palette-2: #b15c00;
+    --ink-palette-3: #587539;
+    --ink-palette-4: #9854f1;
+    --ink-palette-5: #8c6c3e;
+    --ink-palette-6: #007197;
+    --ink-text-muted: #435186;
+    --ink-color-money: #587539;
+    --ink-color-success: #587539;
+    --ink-color-warning: #8c6c3e;
+    --ink-color-error: #f52a65;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #ffffff;
     --on-color-error: #000000;
@@ -976,21 +976,21 @@
     --border-muted: #e8c4d0;
     --color-error: #b4637a;
     --color-money: #56949f;
-    --color-stat: #c7736f;
+    --color-stat: #d7827e;
     --color-success: #56949f;
     --color-warning: #ea9d34;
     --border-error: #94435a;
     --border-success: #36747f;
     --border-warning: #ca7d14;
     --accent-primary: #56949f;
-    --accent-secondary: #c27800;
+    --accent-secondary: #ea9d34;
     --accent-tertiary: #907aa9;
     /* palette: rose-pine/alacritty rose-pine.toml and rose-pine-dawn.toml */
     --palette-1: #286983;
-    --palette-2: #c27800;
+    --palette-2: #ea9d34;
     --palette-3: #56949f;
     --palette-4: #907aa9;
-    --palette-5: #ca7672;
+    --palette-5: #d7827e;
     --palette-6: #b4637a;
     /* hues: only the ones this theme has, each an exact upstream color; Rose Pine dawn: love, gold, foam, pine, iris; it has no orange or green */
     --hue-red: #b4637a;
@@ -1017,21 +1017,21 @@
     --syntax-punctuation: #797593;
     --syntax-parameter: #907aa9;
     --syntax-member: #56949f;
-    /* ink: each chip tone as text that reads 4.6:1 on its tint, a margin over 4.5 */
-    --ink-accent-primary: #3f6e77;
-    --ink-accent-secondary: #935900;
-    --ink-accent-tertiary: #715f85;
+    /* ink: each chip tone as text; here the tone itself, the theme's published color with no darker copy */
+    --ink-accent-primary: #56949f;
+    --ink-accent-secondary: #ea9d34;
+    --ink-accent-tertiary: #907aa9;
     --ink-palette-1: #286983;
-    --ink-palette-2: #935900;
-    --ink-palette-3: #3f6e77;
-    --ink-palette-4: #715f85;
-    --ink-palette-5: #955552;
-    --ink-palette-6: #955165;
-    --ink-text-muted: #63627d;
-    --ink-color-money: #3f6e77;
-    --ink-color-success: #3f6e77;
-    --ink-color-warning: #905f1c;
-    --ink-color-error: #955165;
+    --ink-palette-2: #ea9d34;
+    --ink-palette-3: #56949f;
+    --ink-palette-4: #907aa9;
+    --ink-palette-5: #d7827e;
+    --ink-palette-6: #b4637a;
+    --ink-text-muted: #666480;
+    --ink-color-money: #56949f;
+    --ink-color-success: #56949f;
+    --ink-color-warning: #ea9d34;
+    --ink-color-error: #b4637a;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #000000;
     --on-color-error: #000000;
@@ -1553,23 +1553,23 @@
     --border-secondary: #dadad7;
     --border-muted: #c4c3bd;
     --color-error: #dc322f;
-    --color-money: #7f9300;
-    --color-stat: #af8300;
+    --color-money: #859900;
+    --color-stat: #b58900;
     --color-success: #859900;
     --color-warning: #b58900;
     --border-error: #bc120f;
     --border-success: #657900;
     --border-warning: #956900;
     --accent-primary: #cb4b16;
-    --accent-secondary: #af8300;
-    --accent-tertiary: #209b92;
+    --accent-secondary: #b58900;
+    --accent-tertiary: #2aa198;
     /* palette: altercation/solarized (accents shared by both modes) */
     --palette-1: #268bd2;
     --palette-2: #cb4b16;
-    --palette-3: #7f9300;
+    --palette-3: #859900;
     --palette-4: #6c71c4;
-    --palette-5: #af8300;
-    --palette-6: #209b92;
+    --palette-5: #b58900;
+    --palette-6: #2aa198;
     /* hues: only the ones this theme has, each an exact upstream color; solarized accents, by their own names; aqua is cyan, purple is violet */
     --hue-red: #dc322f;
     --hue-orange: #cb4b16;
@@ -1597,21 +1597,21 @@
     --syntax-punctuation: #657b83;
     --syntax-parameter: var(--text-primary);
     --syntax-member: var(--text-primary);
-    /* ink: each chip tone as text that reads 4.6:1 on its tint, a margin over 4.5 */
-    --ink-accent-primary: #b14012;
-    --ink-accent-secondary: #856200;
-    --ink-accent-tertiary: #15736d;
-    --ink-palette-1: #1b6ba4;
-    --ink-palette-2: #b14012;
-    --ink-palette-3: #5f6e00;
-    --ink-palette-4: #5b60a8;
-    --ink-palette-5: #856200;
-    --ink-palette-6: #15736d;
-    --ink-text-muted: #68655b;
-    --ink-color-money: #5f6e00;
-    --ink-color-success: #606f00;
-    --ink-color-warning: #846300;
-    --ink-color-error: #be2a27;
+    /* ink: each chip tone as text; here the tone itself, the theme's published color with no darker copy */
+    --ink-accent-primary: #cb4b16;
+    --ink-accent-secondary: #b58900;
+    --ink-accent-tertiary: #2aa198;
+    --ink-palette-1: #268bd2;
+    --ink-palette-2: #cb4b16;
+    --ink-palette-3: #859900;
+    --ink-palette-4: #6c71c4;
+    --ink-palette-5: #b58900;
+    --ink-palette-6: #2aa198;
+    --ink-text-muted: #6a675c;
+    --ink-color-money: #859900;
+    --ink-color-success: #859900;
+    --ink-color-warning: #b58900;
+    --ink-color-error: #dc322f;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #ffffff;
     --on-color-error: #ffffff;
@@ -1705,23 +1705,23 @@
     --border-secondary: #ececed;
     --border-muted: #dcdfe2;
     --color-error: #e65050;
-    --color-money: #74a000;
-    --color-stat: #c88305;
+    --color-money: #86b300;
+    --color-stat: #eba400;
     --color-success: #86b300;
     --color-warning: #f2ae49;
     --border-error: #cc4040;
     --border-success: #6d9000;
     --border-warning: #d99530;
-    --accent-primary: #e57214;
-    --accent-secondary: #ca8400;
+    --accent-primary: #fa8532;
+    --accent-secondary: #eba400;
     --accent-tertiary: #a37acc;
     /* palette: ayu-theme/ayu-colors themes/dark.yaml and light.yaml */
-    --palette-1: #0097d9;
-    --palette-2: #e57214;
-    --palette-3: #74a000;
+    --palette-1: #22a4e6;
+    --palette-2: #fa8532;
+    --palette-3: #86b300;
     --palette-4: #a37acc;
-    --palette-5: #ca8400;
-    --palette-6: #229f7b;
+    --palette-5: #eba400;
+    --palette-6: #4cbf99;
     /* hues: only the ones this theme has, each an exact upstream color; ayu light, the step of each named palette scale its syntax uses; aqua is teal */
     --hue-red: #f07171;
     --hue-orange: #fa8532;
@@ -1733,10 +1733,10 @@
     /* mana: this block's colors; white is the background */
     --mana-white: #fcfcfc;
     --mana-white-ink: var(--text-primary);
-    --mana-blue: #0097d9;
+    --mana-blue: #22a4e6;
     --mana-black: #5c6166;
     --mana-red: #e65050;
-    --mana-green: #74a000;
+    --mana-green: #86b300;
     /* syntax: ayu-theme/ayu-colors syntax (dark, light) */
     --syntax-keyword: #fa8d3e;
     --syntax-type: #399ee6;
@@ -1749,21 +1749,21 @@
     --syntax-punctuation: var(--text-primary);
     --syntax-parameter: var(--text-primary);
     --syntax-member: #55b4d4;
-    /* ink: each chip tone as text that reads 4.6:1 on its tint, a margin over 4.5 */
-    --ink-accent-primary: #a9520c;
-    --ink-accent-secondary: #946000;
-    --ink-accent-tertiary: #7d5d9e;
-    --ink-palette-1: #0071a3;
-    --ink-palette-2: #a9520c;
-    --ink-palette-3: #547500;
-    --ink-palette-4: #7d5d9e;
-    --ink-palette-5: #946000;
-    --ink-palette-6: #17785d;
-    --ink-text-muted: #636a73;
-    --ink-color-money: #547500;
-    --ink-color-success: #587600;
-    --ink-color-warning: #906628;
-    --ink-color-error: #b93e3e;
+    /* ink: each chip tone as text; here the tone itself, the theme's published color with no darker copy */
+    --ink-accent-primary: #fa8532;
+    --ink-accent-secondary: #eba400;
+    --ink-accent-tertiary: #a37acc;
+    --ink-palette-1: #22a4e6;
+    --ink-palette-2: #fa8532;
+    --ink-palette-3: #86b300;
+    --ink-palette-4: #a37acc;
+    --ink-palette-5: #eba400;
+    --ink-palette-6: #4cbf99;
+    --ink-text-muted: #6b727b;
+    --ink-color-money: #86b300;
+    --ink-color-success: #86b300;
+    --ink-color-warning: #f2ae49;
+    --ink-color-error: #e65050;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #000000;
     --on-color-error: #000000;

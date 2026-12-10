@@ -14,7 +14,7 @@
 #[expect(dead_code, reason = "each test uses some of the shared helpers")]
 mod support;
 
-use support::{Block, blocks_with_root, body, contrast, mix};
+use support::{Block, blocks_with_root, body, contrast, keeps_official_colors, mix};
 
 const COMPONENTS: &str = include_str!("../assets/components.css");
 const APP: &str = include_str!("../assets/app.css");
@@ -240,6 +240,11 @@ fn each_colored_fill_s_ink_reads_at_rest_on_hover_and_pressed_in_every_theme() {
         let fill_name = first_var(value(body, "--fill"));
         let ink_name = first_var(value(body, "--on-fill"));
         for block in &blocks_with_root() {
+            // The six light themes keep their official colors and their contrast is judged by
+            // eye. Their accent is one of those colors, so its fill is not held to the floor.
+            if fill_name == "accent-primary" && keeps_official_colors(&block.name) {
+                continue;
+            }
             let (fill, ink) = (block.color(fill_name), block.color(ink_name));
             let away = ink.map(|c| 1.0 - c);
             for &step in &steps {
