@@ -70,7 +70,10 @@
 /* ---- Inputs ---- */
 
 .input {
+    box-sizing: border-box;
     width: 100%;
+    /* A field on a page is 46px tall; a small one is 36px (below). */
+    height: var(--field-h, 2.875rem);
     text-align: left;
     padding: var(--space-3) var(--space-4);
     background-color: var(--bg-primary);
@@ -85,6 +88,39 @@
     font-weight: 400;
     transition: all 0.2s ease;
     margin-bottom: var(--space-4);
+}
+
+/* A text area is as tall as its rows. */
+textarea.input {
+    height: auto;
+}
+
+/* The small field, 36px: every field in a sheet, a drawer or a dialog, and
+   one marked `input-compact` in a tight row on a page. The clear button
+   beside it reads the same height. */
+:where(.bottom-sheet, .alert-dialog),
+.input-compact,
+.input-clear-wrap:has(> .input-compact) {
+    --field-h: 2.25rem;
+}
+
+.input-compact,
+:where(.bottom-sheet, .alert-dialog) .input {
+    padding: var(--space-2);
+    font-size: 0.875rem;
+}
+
+.input-compact {
+    margin-bottom: var(--space-2);
+}
+
+/* On a touch screen a small field reads at 16px, under which iOS zooms the
+   page into the field as it takes focus. */
+@media (pointer: coarse) {
+    .input-compact,
+    :where(.bottom-sheet, .alert-dialog) .input {
+        font-size: 1rem;
+    }
 }
 
 /* Typing turns the edge the accent: no fill change and no ring (house

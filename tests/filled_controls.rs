@@ -362,8 +362,20 @@ fn a_field_s_clear_is_a_plain_x_in_a_filled_squircle_as_tall_as_the_field() {
             rule(COMPONENTS, ":where(.input-clear-btn)", "--clear-size"),
             "--clear-size"
         ),
-        "calc(1lh / 1.1 + 2 * var(--space-3) + 2px)",
-        "a default field's line, padding and border"
+        "var(--field-h, 2.875rem)",
+        "the field's height"
+    );
+    assert!(
+        APP.contains("height: var(--field-h, 2.875rem);"),
+        "a field on a page is 46px tall"
+    );
+    assert!(
+        APP.contains(".input-clear-wrap:has(> .input-compact) {\n    --field-h: 2.25rem;"),
+        "a small field, and the clear beside it, is 36px"
+    );
+    assert!(
+        APP.contains("@media (pointer: coarse) {\n    .input-compact,"),
+        "a small field reads at 16px on a touch screen, so iOS does not zoom into it"
     );
     assert!(
         COMPONENTS

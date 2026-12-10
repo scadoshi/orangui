@@ -2837,11 +2837,9 @@ html:has(.bottom-sheet.show) body,
 /* The button is a plain × in a filled square as tall as the field, in the
    neutral button fill and the field's own corner: no outline, not red. It
    slides in from no width as the field fills. */
-/* Soft: its width, the field's height. A default field is its text line
-   (the button's own line at 1.1rem, scaled back to 1rem in the same face),
-   its padding and its border. */
+/* Soft: its width, the field's height. */
 :where(.input-clear-btn) {
-    --clear-size: calc(1lh / 1.1 + 2 * var(--space-3) + 2px);
+    --clear-size: var(--field-h, 2.875rem);
 }
 
 .input-clear-btn {
