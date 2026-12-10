@@ -3748,6 +3748,7 @@
    own. Rarity is game color, like mana, and takes no part in the other jobs. */
 :where(:root, [class*="theme-"][class*="-dark"], [class*="theme-"][class*="-light"]) {
     --color-maybe: var(--hue-blue, var(--hue-aqua, var(--accent-primary)));
+    --on-color-maybe: var(--bg-primary);
     --color-example: var(--hue-purple, var(--accent-primary));
     --color-command: var(--hue-orange, var(--hue-yellow, var(--accent-primary)));
     --color-progress: var(--hue-aqua, var(--hue-green, var(--accent-primary)));
