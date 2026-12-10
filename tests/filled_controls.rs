@@ -327,8 +327,8 @@ fn a_sheet_s_close_is_a_plain_x_that_reads_and_reaches_44px() {
 }
 
 /// A field's clear is a plain × in the neutral button fill, a step deeper under a mouse, with no
-/// outline and not red, in the field's own squircle corner and inside the iOS mask; it stands as tall
-/// as the field and as wide, and reaches 44px each way. Its ink is the text color on the gray, which
+/// outline and not red, in the field's own squircle corner; it stands as tall as the field and as
+/// wide, and reaches 44px each way. Its ink is the text color on the gray, which
 /// [`the_gray_reads_at_every_step_on_every_surface_in_every_theme`] holds at 4.5:1.
 #[test]
 fn a_field_s_clear_is_a_plain_x_in_a_filled_squircle_as_tall_as_the_field() {
@@ -376,11 +376,6 @@ fn a_field_s_clear_is_a_plain_x_in_a_filled_squircle_as_tall_as_the_field() {
     assert!(
         APP.contains("@media (pointer: coarse) {\n    .input-compact,"),
         "a small field reads at 16px on a touch screen, so iOS does not zoom into it"
-    );
-    assert!(
-        COMPONENTS
-            .contains(":not(.action-dock-btn, .gallery-nav, .round, .pref-row, :focus-visible)"),
-        "inside the squircle mask"
     );
     let inset = value(
         rule(COMPONENTS, ".input-clear-btn::before", "inset"),

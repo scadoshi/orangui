@@ -91,12 +91,3 @@ fn a_menu_square_takes_a_44px_tap_and_rows_and_squares_ring_on_keyboard_focus() 
         "{ring}"
     );
 }
-
-#[test]
-fn a_link_row_takes_the_squircle_mask_on_ios_as_a_button_row_does() {
-    let mask = CSS
-        .lines()
-        .find(|line| line.contains(":is(button, a.alert-dialog-cancel"))
-        .unwrap_or_default();
-    assert!(mask.contains(".menu-rows > ul > li > a"), "{mask}");
-}

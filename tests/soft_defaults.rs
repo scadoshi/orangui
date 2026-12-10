@@ -111,8 +111,6 @@ const TUNABLE: [(&str, &[&str]); 34] = [
 
 struct Rule {
     soft: bool,
-    /// Squares its box under the iOS squircle mask, which draws the corner itself.
-    masked: bool,
     selectors: Vec<String>,
     props: Vec<String>,
 }
@@ -165,7 +163,6 @@ fn rules(css: &str, out: &mut Vec<Rule>) {
                 .and_then(|s| s.strip_suffix(')'));
             out.push(Rule {
                 soft: inner.is_some(),
-                masked: body.contains("-webkit-mask-box-image:"),
                 selectors: inner.unwrap_or(prelude).split(',').map(normalize).collect(),
                 props: body
                     .split(';')
@@ -226,10 +223,6 @@ fn plain_rules_leave_soft_values_alone() {
     for (sheet, rule) in rules.iter().filter(|(_, r)| !r.soft) {
         for selector in &rule.selectors {
             for prop in &rule.props {
-                // The mask's square box is the corner it draws, not a radius a host tunes.
-                if rule.masked && prop == "border-radius" {
-                    continue;
-                }
                 if soft.contains(&(selector.as_str(), prop.as_str())) {
                     offenders.push(format!("{sheet}: {selector} {{ {prop} }}"));
                 }
