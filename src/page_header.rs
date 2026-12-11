@@ -4,7 +4,7 @@ use dioxus::prelude::*;
 
 use crate::{Button, ButtonVariant};
 
-/// A centered screen title with a button at each corner: `leading` on the
+/// A centered screen title, the screen's one heading, with a button at each corner: `leading` on the
 /// left (the app's own help or about button, carrying the
 /// `page-header-support` class), and a faded "?" on the right when
 /// `on_hint` is given.
@@ -21,7 +21,7 @@ pub fn PageHeader(
     rsx! {
         header { class: "page-header",
             {leading}
-            h2 { "{title}" }
+            h1 { "{title}" }
             if let Some(open) = on_hint {
                 Button {
                     variant: ButtonVariant::Action,

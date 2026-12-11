@@ -109,14 +109,14 @@
     padding-bottom: var(--space-4);
 }
 
-/* Direct child only: a dialog mounted inside the header would otherwise
-   restyle its own h2 title. */
-.page-header > h2 {
-    font-size: 1rem;
-    font-weight: 400;
-    letter-spacing: 0.1em;
+/* The title is a name, not a control, so it takes the text color and a
+   heading's weight. Direct child only: a dialog mounted inside the header
+   keeps its own title's look. */
+.page-header > h1 {
+    font-size: 1.0625rem;
+    font-weight: 700;
     margin: 0;
-    color: var(--ink-accent-primary, var(--accent-primary));
+    color: var(--text-primary);
 }
 
 /* The corner buttons: the app's own on the left, the hint "?" on the right.
