@@ -35,6 +35,7 @@
     --mana-white: #ebdbb2;
     --mana-blue: #83a598;
     --mana-black: #665c54;
+    --mana-black-ink: var(--palette-4);
     --mana-red: #fb4934;
     --mana-green: #b8bb26;
     /* syntax: ellisonleao/gruvbox.nvim (bright for dark, faded for light) */
@@ -98,7 +99,7 @@
     --palette-6: #427b58;
     /* mana: blue is gruvbox's faded blue; white is the background */
     --mana-white: #fbf1c7;
-    --mana-white-ink: var(--text-primary);
+    --mana-white-ink: var(--color-warning);
     --mana-blue: #076678;
     --mana-black: #32302f;
     --mana-red: #9d0006;
@@ -167,6 +168,7 @@
     --mana-white: #f8f8f2;
     --mana-blue: #8be9fd;
     --mana-black: #5d6178;
+    --mana-black-ink: var(--palette-4);
     --mana-red: #ff5555;
     --mana-green: #50fa7b;
     /* syntax: dracula/dracula-theme spec (Dracula, Alucard) */
@@ -230,7 +232,7 @@
     --palette-6: #a3144d;
     /* mana: this block's colors; white is the background */
     --mana-white: #f8f8f2;
-    --mana-white-ink: var(--text-primary);
+    --mana-white-ink: var(--color-warning);
     --mana-blue: #036a96;
     --mana-black: #353748;
     --mana-red: #cc3333;
@@ -362,7 +364,7 @@
     --palette-6: #18946a;
     /* mana: this block's colors; white is the background */
     --mana-white: #f3ead3;
-    --mana-white-ink: var(--text-primary);
+    --mana-white-ink: var(--palette-5);
     --mana-blue: #338ebe;
     --mana-black: #2a322d;
     --mana-red: #f85552;
@@ -431,6 +433,7 @@
     --mana-white: #cdd6f4;
     --mana-blue: #89b4fa;
     --mana-black: #585b70;
+    --mana-black-ink: var(--palette-4);
     --mana-red: #f38ba8;
     --mana-green: #a6e3a1;
     /* syntax: catppuccin/nvim (Mocha, Latte) */
@@ -494,7 +497,7 @@
     --palette-6: #179299;
     /* mana: this block's colors; white is the background */
     --mana-white: #eff1f5;
-    --mana-white-ink: var(--text-primary);
+    --mana-white-ink: var(--palette-5);
     --mana-blue: #1e66f5;
     --mana-black: #313344;
     --mana-red: #d20f39;
@@ -562,6 +565,7 @@
     --mana-white: #c0caf5;
     --mana-blue: #7aa2f7;
     --mana-black: #4b5277;
+    --mana-black-ink: var(--palette-4);
     --mana-red: #f7768e;
     --mana-green: #9ece6a;
     /* syntax: folke/tokyonight.nvim (night, day) */
@@ -625,7 +629,7 @@
     --palette-6: #007197;
     /* mana: this block's colors; white is the background */
     --mana-white: #d5d6db;
-    --mana-white-ink: var(--text-primary);
+    --mana-white-ink: var(--color-warning);
     --mana-blue: #2777e2;
     --mana-black: #1d2131;
     --mana-red: #f52a65;
@@ -694,6 +698,7 @@
     --mana-white: #eceff4;
     --mana-blue: #81a1c1;
     --mana-black: #4c566a;
+    --mana-black-ink: var(--palette-4);
     --mana-red: #bf616a;
     --mana-green: #a3be8c;
     /* syntax: nordtheme/vim; light derived from dark */
@@ -757,7 +762,7 @@
     --palette-6: #578e9d;
     /* mana: blue is nord10; white is the background */
     --mana-white: #eceff4;
-    --mana-white-ink: var(--text-primary);
+    --mana-white-ink: var(--palette-5);
     --mana-blue: #5e81ac;
     --mana-black: #2e3440;
     --mana-red: #bf616a;
@@ -826,6 +831,7 @@
     --mana-white: #e0def4;
     --mana-blue: #9ccfd8;
     --mana-black: #524f67;
+    --mana-black-ink: var(--palette-4);
     --mana-red: #eb6f92;
     --mana-green: #31748f;
     /* syntax: rose-pine/neovim (main, dawn) */
@@ -958,6 +964,7 @@
     --mana-white: #fff1f3;
     --mana-blue: #85dacc;
     --mana-black: #5b5152;
+    --mana-black-ink: var(--palette-4);
     --mana-red: #fd6883;
     --mana-green: #adda78;
     /* syntax: Monokai Pro (Filter Ristretto) syntax; light derived from dark */
@@ -1021,7 +1028,7 @@
     --palette-6: #c33f5a;
     /* mana: this block's colors; white is the background */
     --mana-white: #f5ece9;
-    --mana-white-ink: var(--text-primary);
+    --mana-white-ink: var(--palette-5);
     --mana-blue: #3d9488;
     --mana-black: #43383a;
     --mana-red: #c33f5a;
@@ -1089,6 +1096,7 @@
     --mana-white: #e0e2ea;
     --mana-blue: #a6dbff;
     --mana-black: #4f5258;
+    --mana-black-ink: var(--palette-4);
     --mana-red: #ffc0b9;
     --mana-green: #b3f6c0;
     /* syntax: neovim 0.10 default highlight groups, dark and light backgrounds */
@@ -1152,7 +1160,7 @@
     --palette-6: #007373;
     /* mana: this block's colors; white is the background */
     --mana-white: #e0e2ea;
-    --mana-white-ink: var(--text-primary);
+    --mana-white-ink: var(--color-warning);
     --mana-blue: #004c73;
     --mana-black: #14161b;
     --mana-red: #590008;
@@ -1221,6 +1229,7 @@
     --mana-white: #abb2bf;
     --mana-blue: #61afef;
     --mana-black: #5a616f;
+    --mana-black-ink: var(--palette-4);
     --mana-red: #e06c75;
     --mana-green: #98c379;
     /* syntax: atom one-dark-syntax and one-light-syntax */
@@ -1284,7 +1293,7 @@
     --palette-6: #0184bc;
     /* mana: this block's colors; white is the background */
     --mana-white: #fafafa;
-    --mana-white-ink: var(--text-primary);
+    --mana-white-ink: var(--color-warning);
     --mana-blue: #4078f2;
     --mana-black: #383a42;
     --mana-red: #e45649;
@@ -1353,6 +1362,7 @@
     --mana-white: #fdf6e3;
     --mana-blue: #268bd2;
     --mana-black: #586e75;
+    --mana-black-ink: var(--palette-4);
     --mana-red: #dc322f;
     --mana-green: #859900;
     /* syntax: altercation/solarized vim syntax groups */
@@ -1416,7 +1426,7 @@
     --palette-6: #209b92;
     /* mana: white is the background (base3), black is solarized base03 */
     --mana-white: #fdf6e3;
-    --mana-white-ink: var(--text-primary);
+    --mana-white-ink: var(--palette-5);
     --mana-blue: #268bd2;
     --mana-black: #002b36;
     --mana-red: #dc322f;
@@ -1489,6 +1499,7 @@
     --mana-white: #bfbdb6;
     --mana-blue: #59c2ff;
     --mana-black: #3d4149;
+    --mana-black-ink: var(--palette-4);
     --mana-red: #f07178;
     --mana-green: #aad94c;
     /* syntax: ayu-theme/ayu-colors syntax (dark, light) */
@@ -1552,7 +1563,7 @@
     --palette-6: #229f7b;
     /* mana: this block's colors; white is the background */
     --mana-white: #fcfcfc;
-    --mana-white-ink: var(--text-primary);
+    --mana-white-ink: var(--palette-5);
     --mana-blue: #0097d9;
     --mana-black: #5c6166;
     --mana-red: #e65050;
@@ -1620,6 +1631,7 @@
     --mana-white: #c9d1d9;
     --mana-blue: #4493f8;
     --mana-black: #30363d;
+    --mana-black-ink: var(--palette-4);
     --mana-red: #f85149;
     --mana-green: #3fb950;
     /* syntax: primer/github-vscode-theme (dark default, light default) */
@@ -1683,7 +1695,7 @@
     --palette-6: #006a80;
     /* mana: this block's colors; white is the background */
     --mana-white: #ffffff;
-    --mana-white-ink: var(--text-primary);
+    --mana-white-ink: var(--color-warning);
     --mana-blue: #0969da;
     --mana-black: #24292f;
     --mana-red: #cf222e;
@@ -1751,6 +1763,7 @@
     --mana-white: #f0f3f6;
     --mana-blue: #71b7ff;
     --mana-black: #525964;
+    --mana-black-ink: var(--palette-4);
     --mana-red: #ff6a69;
     --mana-green: #26cd4d;
     /* syntax: @primer/primitives 7.15.1 prettylights.syntax tokens, high contrast */
@@ -1814,7 +1827,7 @@
     --palette-6: #971368;
     /* mana: this block's colors; white is the background */
     --mana-white: #ffffff;
-    --mana-white-ink: var(--text-primary);
+    --mana-white-ink: var(--color-warning);
     --mana-blue: #0349b4;
     --mana-black: #0e1116;
     --mana-red: #d1242f;
@@ -1883,6 +1896,7 @@
     --mana-white: #dcd7ba;
     --mana-blue: #7e9cd8;
     --mana-black: #54546d;
+    --mana-black-ink: var(--palette-4);
     --mana-red: #e82424;
     --mana-green: #98bb6c;
     /* syntax: rebelot/kanagawa.nvim (Wave, Lotus) */
@@ -1946,7 +1960,7 @@
     --palette-6: #597b75;
     /* mana: this block's colors; white is the background */
     --mana-white: #f2ecbc;
-    --mana-white-ink: var(--text-primary);
+    --mana-white-ink: var(--palette-5);
     --mana-blue: #4d699b;
     --mana-black: #545464;
     --mana-red: #c84053;
@@ -2014,6 +2028,7 @@
     --mana-white: #c5c9c5;
     --mana-blue: #658594;
     --mana-black: #625e5a;
+    --mana-black-ink: var(--palette-4);
     --mana-red: #c4746e;
     --mana-green: #87a987;
     /* syntax: rebelot/kanagawa.nvim themes.lua (Dragon, Lotus) */
@@ -2077,7 +2092,7 @@
     --palette-6: #597b75;
     /* mana: this block's colors; white is the background */
     --mana-white: #f2ecbc;
-    --mana-white-ink: var(--text-primary);
+    --mana-white-ink: var(--palette-5);
     --mana-blue: #4d699b;
     --mana-black: #545464;
     --mana-red: #c84053;
@@ -2145,6 +2160,7 @@
     --mana-white: #f5f5f5;
     --mana-blue: #8d8d8d;
     --mana-black: #3a3a3a;
+    --mana-black-ink: var(--text-primary);
     --mana-red: #c05a5a;
     --mana-green: #6a9a6a;
     /* syntax: no editor syntax of its own: mapped from this block's palette */
@@ -2208,7 +2224,7 @@
     --palette-6: #919191;
     /* mana: no hues: blue is its gray blue slot; black is vantablack's own #000000 */
     --mana-white: #ffffff;
-    --mana-white-ink: var(--text-primary);
+    --mana-white-ink: var(--color-warning);
     --mana-blue: #8d8d8d;
     --mana-black: #000000;
     --mana-red: #a83232;
@@ -2339,7 +2355,7 @@
     --palette-6: #267f99;
     /* mana: green is its comment green; white is the background */
     --mana-white: #ffffff;
-    --mana-white-ink: var(--text-primary);
+    --mana-white-ink: var(--color-warning);
     --mana-blue: #0070c1;
     --mana-black: #1e1e1e;
     --mana-red: #cd3131;
@@ -2411,6 +2427,7 @@
     --mana-white: #e8e8e8;
     --mana-blue: #bebebe;
     --mana-black: #555555;
+    --mana-black-ink: var(--text-primary);
     --mana-red: #d35f5f;
     --mana-green: #7e8f5a;
     /* syntax: no editor syntax of its own: mapped from this block's palette */
@@ -2474,7 +2491,7 @@
     --palette-6: #b91c1c;
     /* mana: no blue: blue is its gray cyan slot, green its olive; white is the background */
     --mana-white: #efefef;
-    --mana-white-ink: var(--text-primary);
+    --mana-white-ink: var(--color-warning);
     --mana-blue: #868686;
     --mana-black: #161616;
     --mana-red: #b91c1c;
@@ -2542,6 +2559,7 @@
     --mana-white: #c2c2b0;
     --mana-blue: #78824b;
     --mana-black: #4a4a40;
+    --mana-black-ink: var(--text-primary);
     --mana-red: #c98a6a;
     --mana-green: #5f875f;
     /* syntax: no editor syntax of its own: mapped from this block's palette */
@@ -2605,7 +2623,7 @@
     --palette-6: #685742;
     /* mana: no blue: blue is miasma's olive blue slot, so blue and green sit close; white is the background */
     --mana-white: #e6e2d4;
-    --mana-white-ink: var(--text-primary);
+    --mana-white-ink: var(--color-warning);
     --mana-blue: #78824b;
     --mana-black: #33332a;
     --mana-red: #9a5a3a;
@@ -2736,7 +2754,7 @@
     --palette-6: #00957a;
     /* mana: blue is its jade aqua; white is the background */
     --mana-white: #e8efe8;
-    --mana-white-ink: var(--text-primary);
+    --mana-white-ink: var(--color-warning);
     --mana-blue: #00957a;
     --mana-black: #24332c;
     --mana-red: #a84545;
@@ -2809,6 +2827,7 @@
     --mana-white: #d6d1d1;
     --mana-blue: #81b2fd;
     --mana-black: #5c5454;
+    --mana-black-ink: var(--text-primary);
     --mana-red: #e8973a;
     --mana-green: #a58118;
     /* syntax: no editor syntax of its own: mapped from this block's palette */
@@ -2872,7 +2891,7 @@
     --palette-6: #497bc0;
     /* mana: no red or green: red is its orange warning, green its olive brown; white is the background */
     --mana-white: #f2f0ed;
-    --mana-white-ink: var(--text-primary);
+    --mana-white-ink: var(--palette-5);
     --mana-blue: #497bc0;
     --mana-black: #383232;
     --mana-red: #b06a10;
@@ -2941,6 +2960,7 @@
     --mana-white: #d1d4d8;
     --mana-blue: #74b6fa;
     --mana-black: #525760;
+    --mana-black-ink: var(--text-primary);
     --mana-red: #e07040;
     --mana-green: #9c851a;
     /* syntax: no editor syntax of its own: mapped from this block's palette */
@@ -3004,7 +3024,7 @@
     --palette-6: #907900;
     /* mana: no green: green is its olive gold; white is the background */
     --mana-white: #f0f0f4;
-    --mana-white-ink: var(--text-primary);
+    --mana-white-ink: var(--color-warning);
     --mana-blue: #195392;
     --mana-black: #313339;
     --mana-red: #b04820;
@@ -3073,6 +3093,7 @@
     --mana-white: #d8d3d2;
     --mana-blue: #75f8e4;
     --mana-black: #5f5551;
+    --mana-black-ink: var(--text-primary);
     --mana-red: #d45060;
     --mana-green: #009d8c;
     /* syntax: no editor syntax of its own: mapped from this block's palette */
@@ -3205,6 +3226,7 @@
     --mana-white: #f0f0f0;
     --mana-blue: #909090;
     --mana-black: #4a4a4a;
+    --mana-black-ink: var(--text-primary);
     --mana-red: #b0b0b0;
     --mana-green: #6a6a6a;
     /* syntax: no editor syntax of its own: mapped from this block's palette */
