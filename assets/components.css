@@ -1056,7 +1056,8 @@ a.nav-dropdown-item.active:visited {
     gap: var(--space-1);
     flex-shrink: 0;
     padding: var(--space-1) var(--space-1);
-    border-radius: var(--chip-radius);
+    /* A dot and its padding tall, so the strip rounds at 14/36 of that and never reads as a pill. */
+    border-radius: calc((0.7rem + 2 * var(--space-1)) * 14 / 36 * var(--corner-scale));
     background: var(--bg-primary);
 }
 
