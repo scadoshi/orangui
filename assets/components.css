@@ -67,7 +67,7 @@
    corner never reaches half its height and reads as a pill: about 10px on
    a 26px chip. --control-h is the height each control stands at; a host
    that resizes one sets its --control-h. */
-:is(.chip, .chip-unselected, .tag, .stat-chip, .status-tag, .btn-xs, .btn-action, .action-dock-reset, .banner-dismiss, .panel-action, .stepper-btn, .password-toggle-btn, .info-button, .hint-key) {
+:is(.chip, .chip-unselected, .tag, .stat-chip, .status-tag, .btn-xs, .btn-action, .action-dock-reset, .banner-dismiss, .panel-action, .stepper-btn, .password-toggle-btn, .info-button, .hint-key, .hint-close, .sheet-close) {
     --chip-radius: min(var(--panel-radius), calc(var(--control-h, 2.25rem) * 14 / 36));
 }
 
@@ -131,8 +131,12 @@
     --control-h: 2rem;
 }
 
-:where(.info-button) {
+:where(.info-button, .hint-close) {
     --control-h: 1.75rem;
+}
+
+:where(.sheet-close) {
+    --control-h: var(--button-h);
 }
 
 :where(.panel-action) {
@@ -3775,13 +3779,14 @@ html[data-wipe="left"]::view-transition-new(root) {
     }
 }
 
-/* A sheet's close is a filled square button, like every other clear x. */
+/* A sheet's close is a filled square button, like every other clear x, the
+   size of the nav's icon squares. */
 .sheet-close {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 1.75rem;
-    height: 1.75rem;
+    width: var(--control-h);
+    height: var(--control-h);
     padding: 0;
     border-radius: var(--chip-radius);
     background: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
@@ -3793,4 +3798,29 @@ html[data-wipe="left"]::view-transition-new(root) {
         background: color-mix(in srgb, var(--text-primary) var(--gray-hover), transparent);
         color: var(--text-primary);
     }
+}
+
+/* The × of a close or a clear is drawn, two strokes crossing at the button's
+   center, in place of the × character, which sits off the center line and
+   reads small at any size a button can hold. --x-size is how far each stroke
+   reaches: the nav icons' reach in a button-tall square, a step smaller in a
+   shorter one. A host sets its own on a close of another size. */
+:where(.sheet-close, .input-clear-btn) {
+    --x-size: 0.875rem;
+}
+
+:where(.hint-close) {
+    --x-size: 0.6875rem;
+}
+
+:is(.sheet-close, .hint-close, .input-clear-btn):is(button, [role="button"]):not(:empty) {
+    min-width: var(--x-size);
+    min-height: var(--x-size);
+    font-size: 0;
+    background-image:
+        linear-gradient(45deg, transparent calc(50% - 1px), currentColor calc(50% - 1px), currentColor calc(50% + 1px), transparent calc(50% + 1px)),
+        linear-gradient(-45deg, transparent calc(50% - 1px), currentColor calc(50% - 1px), currentColor calc(50% + 1px), transparent calc(50% + 1px));
+    background-size: var(--x-size) var(--x-size);
+    background-position: center;
+    background-repeat: no-repeat;
 }
