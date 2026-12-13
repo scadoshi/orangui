@@ -1063,7 +1063,7 @@ a.nav-dropdown-item.active:visited {
 .theme-dot {
     width: 0.7rem;
     height: 0.7rem;
-    border-radius: 0.22rem;
+    border-radius: calc(0.7rem * 14 / 36 * var(--corner-scale));
     flex-shrink: 0;
 }
 
@@ -3722,7 +3722,7 @@ html[data-wipe="left"]::view-transition-new(root) {
     color: color-mix(in srgb, var(--ink-accent-primary, var(--accent-primary)) 70%, var(--text-primary));
     outline: 2px solid var(--accent-primary);
     outline-offset: 2px;
-    border-radius: 0.2em;
+    border-radius: calc(0.2em * var(--corner-scale));
 }
 
 .action-dock-btn:not(:disabled, [aria-disabled="true"], .action-dock-on):focus-visible {
