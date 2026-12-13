@@ -128,7 +128,11 @@ fn rule(css: &str, selector: &str) -> String {
 fn every_corner_is_one_squircle() {
     let root = rule(COMPONENTS, ":root");
     let panel = value(&root, "--panel-radius");
-    assert_eq!(panel.as_deref(), Some("0.875rem"), "a 14px corner");
+    assert_eq!(
+        panel.as_deref(),
+        Some("calc(0.875rem * var(--corner-scale))"),
+        "a 14px corner"
+    );
     assert_eq!(
         value(&root, "--chip-radius"),
         panel,
@@ -252,7 +256,8 @@ fn a_menu_s_rows_run_edge_to_edge_and_its_corners_clip_their_hover() {
 const SCREEN: &str = include_str!("../assets/screen.css");
 
 /// The formula a short control's corner takes: 14/36 of its height, never over the panel's 14px.
-const SCALED: &str = "min(var(--panel-radius), calc(var(--control-h, 2.25rem) * 14 / 36))";
+const SCALED: &str =
+    "min(var(--panel-radius), calc(var(--control-h, 2.25rem) * 14 / 36 * var(--corner-scale)))";
 
 /// `length` in px at a 16px root, for the rem and px lengths these sheets use.
 fn px(length: &str) -> Option<f64> {

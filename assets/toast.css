@@ -163,7 +163,10 @@
 }
 
 /* The close: a plain × beside the message, no fill and no square, that
-   brightens on hover; on touch its hit area reaches 2.75rem around it. */
+   brightens on hover; on touch its hit area reaches 2.75rem around it. The ×
+   is drawn, two strokes crossing at the button's center and reaching
+   --x-size, in place of the × character, which sits off the center line and
+   reads small. */
 .toast-container [role="alertdialog"] button {
     position: relative;
     flex: none;
@@ -173,10 +176,20 @@
     color: var(--text-primary);
     cursor: pointer;
     font-family: inherit;
-    font-size: 1.125rem;
+    font-size: 0;
     line-height: 1;
     opacity: 0.7;
     transition: opacity 0.12s ease;
+    --x-size: 0.75rem;
+    box-sizing: content-box;
+    min-width: var(--x-size);
+    min-height: 1.125rem;
+    background-image:
+        linear-gradient(45deg, transparent calc(50% - 1px), currentColor calc(50% - 1px), currentColor calc(50% + 1px), transparent calc(50% + 1px)),
+        linear-gradient(-45deg, transparent calc(50% - 1px), currentColor calc(50% - 1px), currentColor calc(50% + 1px), transparent calc(50% + 1px));
+    background-size: var(--x-size) var(--x-size);
+    background-position: center;
+    background-repeat: no-repeat;
 }
 
 .toast-container [role="alertdialog"] button:is(:focus-visible, :active) {

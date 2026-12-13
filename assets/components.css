@@ -34,8 +34,11 @@
        and reads as a pill. A box in a container's corner, nearer than the
        padding, takes max(0.15rem, calc(outer - 1px - inset)) instead, the
        container's corner less the border and its inset, so the two curves
-       match. */
-    --panel-radius: 0.875rem;
+       match. Where the engine draws no squircle a corner is a circle's arc,
+       which cuts further into the box at the same radius, so every radius
+       there is multiplied by --corner-scale to cut about as deep. */
+    --corner-scale: 1;
+    --panel-radius: calc(0.875rem * var(--corner-scale));
     --panel-pad: var(--space-4);
     /* The three heights anything pressed or tagged stands at: a chip of any
        kind (26px), a button or a square icon button (36px), and a form's one
@@ -45,7 +48,7 @@
     --button-main-h: 2.875rem;
     /* The nav's row: its icon squares and text links stand a button tall. */
     --nav-square: var(--button-h);
-    --chip-radius: 0.875rem;
+    --chip-radius: calc(0.875rem * var(--corner-scale));
     --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
     --enter-duration: 280ms;
 }
@@ -68,7 +71,7 @@
    a 26px chip. --control-h is the height each control stands at; a host
    that resizes one sets its --control-h. */
 :is(.chip, .chip-unselected, .tag, .stat-chip, .status-tag, .btn-xs, .btn-action, .action-dock-reset, .banner-dismiss, .panel-action, .stepper-btn, .password-toggle-btn, .info-button, .hint-key, .hint-close, .sheet-close) {
-    --chip-radius: min(var(--panel-radius), calc(var(--control-h, 2.25rem) * 14 / 36));
+    --chip-radius: min(var(--panel-radius), calc(var(--control-h, 2.25rem) * 14 / 36 * var(--corner-scale)));
 }
 
 /* Soft: each control's height. */
@@ -155,6 +158,16 @@
    its own back to a circle. */
 :where(*) {
     corner-shape: squircle;
+}
+
+/* An engine with no corner-shape rounds every corner as a circle's arc. At
+   the squircle's radius an arc cuts almost twice as deep into the corner, so
+   a chip reads as a pill. At 0.6 of it the arc cuts about as deep as the
+   squircle does: 8.4px on a 36px control, 6px on a 26px chip. */
+@supports not (corner-shape: squircle) {
+    :root {
+        --corner-scale: 0.6;
+    }
 }
 
 /* ---- Chip (orangui::Chip) ---- */
