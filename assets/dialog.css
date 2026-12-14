@@ -225,7 +225,8 @@
     align-items: center;
     justify-content: center;
     gap: var(--space-2);
-    min-height: 2.75rem;
+    /* A dialog's buttons sit at the 36px control height, as a drawer's do. */
+    min-height: 2.25rem;
     padding: var(--space-2) var(--space-3);
     box-sizing: border-box;
     border: none;

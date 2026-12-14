@@ -89,7 +89,7 @@ fn every_action_is_a_filled_squircle_that_grows_with_a_wrapping_label() {
         ) && buttons.contains("border: none;"),
         "{buttons}"
     );
-    assert!(buttons.contains("min-height: 2.75rem;"), "{buttons}");
+    assert!(buttons.contains("min-height: 2.25rem;"), "{buttons}");
     assert!(
         !buttons.contains("\n    height:"),
         "a fixed height clips a second line"
