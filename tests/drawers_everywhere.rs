@@ -124,7 +124,7 @@ fn a_drawer_lifts_by_its_shadow_with_no_outline_12px_in() {
     );
     let task = body(
         COMPONENTS,
-        ".sheet-form-drawer > .sheet-backdrop:not(.sheet-dim-phone) + .bottom-sheet",
+        ".sheet-form-drawer > .sheet-backdrop:not(.sheet-dim-phone, .sheet-dim-never) + .bottom-sheet",
     );
     for want in [
         "--sheet-edge: var(--space-3);",

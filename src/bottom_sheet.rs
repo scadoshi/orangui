@@ -452,6 +452,7 @@ pub fn BottomSheet(
     let dim_class = match dim {
         SheetDim::Always => "",
         SheetDim::Phone => " sheet-dim-phone",
+        SheetDim::Never => " sheet-dim-never",
     };
     // A sheet that dims the page is modal; one that previews its change leaves the page in use.
     let modal = (dim == SheetDim::Always).then_some("true");
@@ -540,7 +541,7 @@ pub fn BottomSheet(
     }
 }
 
-/// Whether a [`BottomSheet`]'s backdrop dims what is under it. Either way the
+/// Whether a [`BottomSheet`]'s backdrop dims what is under it. Unless it never dims, the
 /// backdrop takes a click outside the sheet, which dismisses it.
 ///
 /// Exhaustive on purpose: hosts turn each choice into their own classes, so a new one should
@@ -554,6 +555,9 @@ pub enum SheetDim {
     /// its change live, such as the themes, leaves the page in full view on a
     /// wide window.
     Phone,
+    /// Never dims and lets every click through to the page: a browse drawer, showing details for
+    /// something on a page that stays in use beside it. On a wide window it sits under the bar.
+    Never,
 }
 
 /// Where a [`BottomSheet`] sits. Every form is a drawer floating along the right edge, pulled
