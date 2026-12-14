@@ -1,5 +1,5 @@
 //! House rules, One header and No bottom sheets: a drawer is one fill from its header to its foot,
-//! a side drawer's raised fill included, and its plain × shows no ring when a pointer or a touch
+//! a side drawer's page fill included, and its plain × shows no ring when a pointer or a touch
 //! opened it, while a keyboard's focus still rings it.
 
 const CSS: &str = orangui::COMPONENTS_CSS;
@@ -17,16 +17,19 @@ fn the_header_and_action_bar_take_the_drawer_s_own_fill() {
     let bars = rule(".bottom-sheet > .sheet-header,\n.bottom-sheet > .action-bar");
     assert!(
         bars.contains("background-color: inherit;"),
-        "the sheet's fill, raised on a side drawer: {bars}"
+        "the sheet's own fill, the page color on a side drawer: {bars}"
     );
     assert!(
-        !bars.contains("--bg-primary"),
-        "no band of the page fill: {bars}"
+        !bars.contains("--bg-"),
+        "no band of a fill of their own: {bars}"
     );
     let side = rule(".sheet-form-side > .bottom-sheet");
-    assert!(side.contains("background: var(--bg-raised);"), "{side}");
     assert!(
-        side.contains("--sheet-fill: var(--bg-raised);"),
+        side.contains("background: var(--bg-primary);"),
+        "every drawer sits on the page color: {side}"
+    );
+    assert!(
+        side.contains("--sheet-fill: var(--bg-primary);"),
         "a sticky bar inside covers the scroll in the same fill: {side}"
     );
     assert!(

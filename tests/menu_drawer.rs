@@ -1,4 +1,4 @@
-//! The menu drawer floats raised along the right edge at every width, over the page's dim and
+//! The menu drawer floats along the right edge at every width, over the page's dim and
 //! blur, with its rows separate and a small gap apart.
 
 const CSS: &str = orangui::COMPONENTS_CSS;
@@ -20,8 +20,9 @@ fn a_side_drawer_floats_inset_along_the_right_edge_at_every_width() {
         "max-height: none;",
         "border: 0;",
         "transform: translateX(calc(100% + var(--sheet-side-inset)));",
-        // Plain, as the bottom sheet's own fill and radius would beat soft ones.
-        "background: var(--bg-raised);",
+        // Plain, as the bottom sheet's own fill and radius would beat soft ones. Every drawer
+        // sits on the page color; its shadow and the dimmed page set it apart.
+        "background: var(--bg-primary);",
         "box-shadow: var(--shadow-md);",
         "border-radius: var(--panel-radius);",
     ] {
@@ -65,11 +66,22 @@ fn menu_rows_sit_separate_a_small_gap_apart() {
     let row = rule(":where(.menu-row, .menu-rows > ul > li > a, .menu-rows > ul > li > button)");
     assert!(row.contains("height: 48px;"), "{row}");
     assert!(row.contains("border-radius: var(--chip-radius);"), "{row}");
-    let lit = rule(
-        ".menu-row.on,\n.menu-square.on,\n.menu-rows > ul > li > a[aria-current=\"page\"],\n.menu-rows > ul > li > button[aria-current=\"page\"]",
+    // The current row reads as the bar marks its link: accent text over a faint accent fill.
+    let current = rule(
+        ".menu-row.on,\n.menu-rows > ul > li > a[aria-current=\"page\"],\n.menu-rows > ul > li > button[aria-current=\"page\"]",
     );
-    assert!(lit.contains("background: var(--accent-primary);"), "{lit}");
-    assert!(lit.contains("color: var(--on-accent-primary);"), "{lit}");
+    assert!(
+        current.contains("background: color-mix(in srgb, var(--accent-primary) 12%, transparent);"),
+        "{current}"
+    );
+    assert!(
+        current.contains("color: var(--ink-accent-primary, var(--accent-primary));"),
+        "{current}"
+    );
+    // The current icon square is lit in the accent.
+    let square = rule(".menu-square.on");
+    assert!(square.contains("background: var(--accent-primary);"), "{square}");
+    assert!(square.contains("color: var(--on-accent-primary);"), "{square}");
 }
 
 #[test]
