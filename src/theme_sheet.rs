@@ -347,7 +347,8 @@ mod tests {
             html.contains(r#"class="input-clear-btn""#) && !html.contains("has-text"),
             "the clear waits, hidden, for text: {html}"
         );
-        assert!(html.contains(r#"placeholder="Search themes""#), "{html}");
+        assert!(!html.contains("placeholder="), "no placeholder: {html}");
+        assert!(html.contains(r#"aria-label="Search themes""#), "{html}");
     }
 
     #[test]
