@@ -216,14 +216,10 @@
     grid-auto-columns: 1fr;
 }
 
-/* On a phone the buttons stay equal halves of the dialog, and a label too
-   long for its half wraps instead of widening its button. */
+/* On a phone the buttons stay side by side in equal columns, halves or
+   thirds, and a label too long for its column wraps instead of widening its
+   button. */
 @media (max-width: 30rem) {
-    .alert-dialog-actions:has(> :nth-child(3)) {
-        flex-direction: column;
-        grid-auto-flow: row;
-    }
-
     .alert-dialog-actions:not(:has(> .alert-dialog-icon)) {
         grid-auto-columns: minmax(0, 1fr);
     }
