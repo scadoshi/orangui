@@ -11,8 +11,9 @@ const APP: &str = include_str!("../assets/app.css");
 fn rule<'css>(css: &'css str, selector: &str) -> &'css str {
     let head = format!("\n{selector} {{\n");
     css.match_indices(head.as_str())
-        .find(|&(at, _)| !css[..at].ends_with(','))
-        .and_then(|(at, _)| css[at + head.len()..].split_once("\n}"))
+        .find(|&(at, _)| !css.get(..at).is_some_and(|before| before.ends_with(',')))
+        .and_then(|(at, _)| css.get(at.checked_add(head.len())?..))
+        .and_then(|rest| rest.split_once("\n}"))
         .map_or("", |(body, _)| body)
 }
 
