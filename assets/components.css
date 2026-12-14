@@ -1943,9 +1943,12 @@ html:has(.bottom-sheet) > body {
 }
 
 /* The header is the drag handle: the pointer moves it rather than
-   scrolling the page or selecting the title. */
+   scrolling the page or selecting the title. It stands over the body, so its
+   controls' shadows fade out over the body's top (a sticky search bar, a
+   raised row) instead of ending in a straight line where the body begins. */
 .bottom-sheet .sheet-header {
     position: relative;
+    z-index: 3;
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
