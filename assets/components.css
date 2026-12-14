@@ -227,7 +227,9 @@
     font-family: inherit;
     font-size: 0.75rem;
     cursor: pointer;
-    transition: all 0.2s ease;
+    /* The ink switches in one step once the fill is about halfway over, so
+       the label never passes through the fill's own tone. */
+    transition: all 0.2s ease, color 0s 0.06s;
     background-color: var(--fill);
     color: var(--on-fill);
 }
