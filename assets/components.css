@@ -749,6 +749,7 @@ a.stat-chip {
 }
 
 .nav-links > li > a.active,
+.nav-links > li > a[aria-current="page"],
 .nav-links > li > button.nav-link.active {
     color: var(--ink-accent-primary, var(--accent-primary));
     background-color: var(--nav-current);
