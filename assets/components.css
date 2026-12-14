@@ -83,6 +83,12 @@
     --control-h: var(--button-h);
 }
 
+/* The quantity stepper's minus and plus are 32px squares wherever one
+   stands. */
+:where(.stepper-btn) {
+    --control-h: 2rem;
+}
+
 :where(.btn) {
     --control-h: var(--button-main-h);
 }
@@ -2831,6 +2837,9 @@ html:has(.bottom-sheet) > body {
    Solid background gives native press feedback and suppresses WKWebView's
    focus ring. */
 .stepper-btn {
+    display: inline-flex;
+    justify-content: center;
+    min-width: var(--control-h);
     padding: 0 var(--space-2);
     border: 1px solid transparent;
     border-radius: var(--chip-radius);
