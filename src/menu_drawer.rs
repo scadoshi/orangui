@@ -6,8 +6,14 @@ use dioxus::prelude::*;
 
 use crate::{BottomSheet, SheetFrame, SheetWide};
 
+/// Installs, once a page, the open menu's keys: ↓ or j moves the focus to the next row or square,
+/// ↑ or k to the one before, from the first row when the focus is not in the menu yet, and the
+/// page under the menu hears none of them.
+const MENU_KEYS_JS: &str = r"if (!window.__oranguiMenuKeys) { window.__oranguiMenuKeys = true; document.addEventListener('keydown', (e) => { if (e.ctrlKey || e.altKey || e.metaKey) return; const a = document.activeElement; if (a && ['INPUT', 'TEXTAREA', 'SELECT'].includes(a.tagName)) return; const dir = { ArrowDown: 1, j: 1, ArrowUp: -1, k: -1 }[e.key]; if (!dir) return; const body = [...document.querySelectorAll('.bottom-sheet.show .menu-drawer-body')].pop(); if (!body) return; const stops = [...body.querySelectorAll('.menu-rows button, .menu-rows a[href], .menu-icons button')].filter((el) => el.offsetParent !== null && !el.disabled); if (!stops.length) return; e.preventDefault(); e.stopImmediatePropagation(); const at = stops.indexOf(a); const next = at < 0 ? stops[0] : stops[Math.min(stops.length - 1, Math.max(0, at + dir))]; next.focus(); }, true); }";
+
 /// The menu drawer, open while `open` is: `children` as its rows in `nav.menu-rows`, then `icons`
-/// in `div.menu-icons` at the foot. Its header carries `title` and a ×.
+/// in `div.menu-icons` at the foot. Its header carries `title` and a ×. While it is open, ↓ and j
+/// move the focus down its rows and squares, ↑ and k back up.
 #[component]
 pub fn MenuDrawer(
     /// Open state, host-owned: a row that navigates closes it.
@@ -21,6 +27,9 @@ pub fn MenuDrawer(
     #[props(default)]
     icons: Option<Element>,
 ) -> Element {
+    use_hook(|| {
+        document::eval(MENU_KEYS_JS);
+    });
     rsx! {
         SheetFrame { wide: SheetWide::Side,
             BottomSheet { open, title, closable: true,
