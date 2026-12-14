@@ -50,12 +50,18 @@
     margin-bottom: var(--space-2);
 }
 
+/* A line that wraps keeps its keys and chips apart: an icon key stands taller
+   than the text, so the lines are spaced for it. A soft default. */
+:where(.hint-line, .hint-bullets li) {
+    line-height: 1.9;
+}
+
 /* A round dot in the muted text color, centered on the first line (house rules, Lists). */
 .hint-bullets li::before {
     content: "";
     position: absolute;
     left: -0.78rem;
-    top: 0.55em;
+    top: calc(0.5lh - 0.18rem);
     width: 0.36rem;
     height: 0.36rem;
     border-radius: 50%;
