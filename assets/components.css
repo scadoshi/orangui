@@ -3876,9 +3876,12 @@ html[data-wipe="left"]::view-transition-new(root) {
     vertical-align: middle;
 }
 
-/* The tint is soft: a colored chip ghosts in its own fill. */
+/* The tint is soft: a colored chip ghosts in its own fill. A ghost whose
+   control sets no corner of its own (a caret, a row of pips) rounds as a
+   chip, so no ghost is a square-cornered block; any host corner wins. */
 :where(.ghost-box) {
     background-color: color-mix(in srgb, var(--text-primary) 10%, transparent);
+    border-radius: var(--chip-radius);
 }
 
 /* The text fill hides its letters too, since a host's color rule for the
