@@ -3,7 +3,7 @@
 //! section holds the text ([`filter_theme_groups`](crate::filter_theme_groups)); Enter applies the
 //! top match and closes the sheet, the down arrow moves into the themes, where the theme cursor
 //! takes over, and Escape puts the cursor on the top theme shown, a second Escape closing the
-//! sheet. The kit's clear
+//! sheet; with nothing typed, Escape closes the sheet at once. The kit's clear
 //! ([`ClearWrap`]) empties it and keeps it in focus. `t` opens a sheet with this field in focus; a tap or click opens it as
 //! before, the field waiting for a tap. Styled by `assets/components.css`.
 
@@ -13,9 +13,9 @@ use crate::ClearWrap;
 
 /// The field's Escape, installed once per page: with the search field in focus, Escape leaves it
 /// for the top theme shown (the filtered list's first), where the theme cursor's keys carry on, or
-/// simply leaves it when no theme matches; a second Escape closes the sheet.
-/// It listens first, on the window as the event starts out, so nothing else sees that Escape.
-const SEARCH_KEYS_JS: &str = "if (!window.__oranguiThemeSearchKeys) { window.__oranguiThemeSearchKeys = true; window.addEventListener('keydown', (e) => { if (e.key !== 'Escape' || e.isComposing) return; const field = document.activeElement && document.activeElement.closest && document.activeElement.closest('.theme-search'); if (!field) return; e.preventDefault(); e.stopImmediatePropagation(); if (window.__oranguiThemeFocus) window.__oranguiThemeFocus(0); if (!document.activeElement || document.activeElement === field) field.blur(); }, true); }";
+/// simply leaves it when no theme matches; a second Escape closes the sheet. With nothing typed it
+/// lets Escape through to the sheet, which closes. It listens first, on the window as the event starts out, so nothing else sees that Escape.
+const SEARCH_KEYS_JS: &str = "if (!window.__oranguiThemeSearchKeys) { window.__oranguiThemeSearchKeys = true; window.addEventListener('keydown', (e) => { if (e.key !== 'Escape' || e.isComposing) return; const field = document.activeElement && document.activeElement.closest && document.activeElement.closest('.theme-search'); if (!field) return; const typed = field.matches('input') ? field : field.querySelector('input'); if (typed && !typed.value.trim()) return; e.preventDefault(); e.stopImmediatePropagation(); if (window.__oranguiThemeFocus) window.__oranguiThemeFocus(0); if (!document.activeElement || document.activeElement === field) field.blur(); }, true); }";
 
 /// Focuses the open sheet's search field.
 const FOCUS_FIELD_JS: &str =
@@ -150,6 +150,7 @@ mod tests {
             "e.stopImmediatePropagation();",
             "window.__oranguiThemeFocus(0);",
             "}, true);",
+            "if (typed && !typed.value.trim()) return;",
         ] {
             assert!(SEARCH_KEYS_JS.contains(want), "{want} in {SEARCH_KEYS_JS}");
         }
