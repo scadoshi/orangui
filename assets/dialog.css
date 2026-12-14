@@ -207,9 +207,29 @@
     flex: 1 1 0;
 }
 
+/* A row of text buttons alone is a grid of equal columns, each as wide as
+   the widest one-line label, so the dialog widens to fit and every button
+   matches. */
+.alert-dialog-actions:not(:has(> .alert-dialog-icon)) {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+}
+
+/* On a phone the buttons stay equal halves of the dialog, and a label too
+   long for its half wraps instead of widening its button. */
 @media (max-width: 30rem) {
     .alert-dialog-actions:has(> :nth-child(3)) {
         flex-direction: column;
+        grid-auto-flow: row;
+    }
+
+    .alert-dialog-actions:not(:has(> .alert-dialog-icon)) {
+        grid-auto-columns: minmax(0, 1fr);
+    }
+
+    .alert-dialog-actions:not(:has(> .alert-dialog-icon)) > * {
+        white-space: normal;
     }
 }
 
