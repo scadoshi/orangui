@@ -500,10 +500,16 @@ a.stat-chip {
     }
 }
 
-/* Keyboard focus: a ring in the text color, which reads on every fill and
-   every page; an accent ring can sit too close to the page. */
+/* Keyboard focus: one ring in the accent on everything that takes focus,
+   so no control falls back to the browser's own ring. At no specificity
+   past the pseudo-class, so a control with its own focus look keeps it. */
+:where(button, a[href], [role="button"], [tabindex]:not([tabindex="-1"]), summary, select, input[type="checkbox"], input[type="radio"]):focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
+}
+
 :is(.btn, .btn-xs, .btn-action, .chip, .stepper-btn):focus-visible {
-    outline: 2px solid var(--text-primary);
+    outline: 2px solid var(--accent-primary);
     outline-offset: 2px;
 }
 
@@ -3819,6 +3825,12 @@ html[data-wipe="left"]::view-transition-new(root) {
 .bottom-sheet:has(.theme-search:focus) .pref-row.enter-target {
     background-color: var(--border-primary);
     color: var(--text-primary);
+}
+
+/* A theme row under keyboard focus takes its hover's faint fill: the ring
+   marks it, so the fill stays light. */
+.pref-row:has(.theme-swatches):not(:disabled, .selected):focus-visible {
+    background: color-mix(in srgb, var(--text-primary) 8%, transparent);
 }
 
 /* ---- Skeletons (orangui::Skeleton, SkeletonBar, GhostText, .ghost-box) ----
