@@ -15,8 +15,9 @@
 
 /* The dialog fades in growing from 96% while the dim rides along with it,
    240ms on the chip curve, and both leave in 180ms (house rules, Motion).
-   The growth is the scale property, apart from the transform that centers
-   the dialog. Reduced motion keeps the fade alone. */
+   The growth is the scale property and the centering the translate
+   property, which applies outside the scale, so the box grows about its own
+   center and that center holds still. Reduced motion keeps the fade alone. */
 .alert-dialog-overlay[data-state="open"] {
     animation: alert-dialog-in 240ms cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
 }
@@ -102,7 +103,7 @@
     z-index: 1001;
     top: 50%;
     left: 50%;
-    transform: translate(-50%, -50%);
+    translate: -50% -50%;
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
