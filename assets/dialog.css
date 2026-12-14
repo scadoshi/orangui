@@ -193,8 +193,8 @@
 
 /* The text buttons split the row in equal widths, in the host's order:
    Cancel, then the confirm, each at least as wide as its one-line label, so
-   a row that needs more widens the dialog. At phone width the buttons sit
-   two to a row. An icon action keeps its own square width. */
+   a row that needs more widens the dialog. At phone width they wrap as
+   whole buttons. An icon action keeps its own square width. */
 .alert-dialog-actions {
     display: flex;
     flex-wrap: wrap;
@@ -215,21 +215,18 @@
     grid-auto-columns: 1fr;
 }
 
-/* On a phone the buttons sit two to a row in equal halves, so three
-   labels never squeeze into thirds; a last button left alone takes the whole
-   row. A label too long even for its half wraps instead of widening its
-   button. */
+/* On a phone the buttons wrap as whole buttons: a row holds as many as fit
+   with every label on one line, equal widths across it, and a button that
+   wraps to the next row takes that row. Only a label longer than the whole
+   row wraps inside its button. */
 @media (max-width: 30rem) {
     .alert-dialog-actions:not(:has(> .alert-dialog-icon)) {
-        grid-auto-flow: row;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .alert-dialog-actions:not(:has(> .alert-dialog-icon)) > :last-child:nth-child(odd) {
-        grid-column: 1 / -1;
+        display: flex;
     }
 
     .alert-dialog-actions:not(:has(> .alert-dialog-icon)) > * {
+        flex: 1 1 0;
+        min-width: min(max-content, 100%);
         white-space: normal;
     }
 }
