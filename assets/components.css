@@ -2082,8 +2082,9 @@ html:has(.bottom-sheet) > body {
     color: var(--ink-text-muted, var(--text-muted));
 }
 
-/* The groups, each under a small heading, in one column in the ordinary drawer at every width, on one grid of keys and descriptions. */
+/* The groups, each under a small heading, in one column in the ordinary drawer at every width, on one grid of keys and descriptions. In the theme's own text color: the layer draws outside the themed page, so an inherited color can be the other mode's. */
 .shortcut-groups {
+    color: var(--text-primary);
     display: grid;
     grid-template-columns: minmax(0, max-content) 1fr;
     gap: var(--space-4) var(--space-3);
@@ -2095,12 +2096,14 @@ html:has(.bottom-sheet) > body {
     grid-template-columns: subgrid;
 }
 
-/* A group's heading is a plain h3: the type scale's 1rem, bold. */
+/* A group's heading is a plain h3: the type scale's 1rem, bold, in the
+   text color. */
 .shortcut-group-title {
     grid-column: 1 / -1;
     margin: 0 0 var(--space-2);
     font-size: 1rem;
     font-weight: 700;
+    color: var(--text-primary);
 }
 
 .shortcuts-layer .sheet-backdrop {
