@@ -4,12 +4,14 @@
 //! Toasts stack in a column in the bottom-left corner, the newest at the bottom, each one whole
 //! and none over another. A toast stamps as it lands, stays its life with its clock held while
 //! the pointer rests on it or the keyboard is in it, and one pushed under a key already showing ([`LiveToasts`]) changes in
-//! place.
+//! place. A toast pushed again while the same one shows, the same title, description and type,
+//! never stacks a twin: the one showing starts its life over with a small nudge.
 //!
 //! A host that tells the stack which screen is up (`ToastStack`'s `screen`) has each toast leave,
 //! by its usual exit, once the screen it landed on is left, unless its title carries
 //! [`CARRY_MARK`](orangui_core::toast::CARRY_MARK) ([`carry_title`](orangui_core::toast::carry_title)).
 
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::iter;
 use std::rc::Rc;
@@ -49,13 +51,16 @@ pub fn ToastStack(
     screen: Option<ReadSignal<String>>,
     children: Element,
 ) -> Element {
-    // A leaving toast fades from where it sat, and a width change eases.
+    // A leaving toast fades from where it sat, a width change eases, and the stack clears a
+    // dock under it.
     use_hook(|| {
         document::eval(crate::TOAST_LEAVE_JS);
         document::eval(crate::TOAST_WIDTH_JS);
+        document::eval(crate::TOAST_CLEAR_JS);
     });
     use_context_provider(|| LiveToasts(Signal::new(HashMap::new())));
     use_context_provider(|| ToastScreen(screen));
+    use_context_provider(ShownToasts::default);
 
     rsx! {
         ToastProvider {
@@ -84,7 +89,88 @@ fn StackToast(props: ToastProps) -> Element {
     if let Some(name) = live_key(&props.title).map(str::to_owned) {
         return rsx! { LiveToast { name, toast: props } };
     }
-    rsx! { StackItem { toast: props, updated: false } }
+    rsx! { PlainToast { toast: props } }
+}
+
+/// What a plain toast says: two toasts that say the same are one toast shown twice.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Says {
+    title: String,
+    description: Option<String>,
+    toast_type: ToastType,
+}
+
+impl Says {
+    fn of(toast: &ToastProps) -> Self {
+        Self {
+            title: toast.title.clone(),
+            description: toast.description.clone(),
+            toast_type: toast.toast_type,
+        }
+    }
+}
+
+/// A plain toast showing: the library's id for it, what it says, and how many times it has been
+/// pushed again since it landed.
+#[derive(Clone, Debug)]
+struct Shown {
+    id: usize,
+    says: Says,
+    repeats: Signal<u32>,
+}
+
+/// The plain toasts showing, so a toast pushed again finds the one already up.
+#[derive(Clone, Debug, Default)]
+struct ShownToasts(Rc<RefCell<Vec<Shown>>>);
+
+impl ShownToasts {
+    /// The repeat count of the toast showing that says the same as toast `id`, if one does;
+    /// otherwise notes toast `id` as showing, counting its repeats in `repeats`.
+    fn claim(&self, id: usize, says: Says, repeats: Signal<u32>) -> Option<Signal<u32>> {
+        let Ok(mut shown) = self.0.try_borrow_mut() else {
+            return None;
+        };
+        if let Some(original) = shown.iter().find(|s| s.id != id && s.says == says) {
+            return Some(original.repeats);
+        }
+        shown.push(Shown { id, says, repeats });
+        None
+    }
+
+    /// Forgets toast `id` as it leaves.
+    fn release(&self, id: usize) {
+        if let Ok(mut shown) = self.0.try_borrow_mut() {
+            shown.retain(|s| s.id != id);
+        }
+    }
+}
+
+/// A plain toast. One that says the same as a toast already showing counts as a repeat of it: it
+/// adds one to that toast's repeats and closes at once, drawing nothing, and the toast showing is
+/// drawn afresh, so its clock starts over and it nudges where it sits (toast.css).
+#[component]
+fn PlainToast(toast: ToastProps) -> Element {
+    let shown = use_context::<ShownToasts>();
+    let id = toast.id;
+    let on_close = toast.on_close;
+    let repeats = use_signal(|| 0_u32);
+    let repeat_of = use_hook(|| shown.claim(id, Says::of(&toast), repeats));
+    use_drop(move || shown.release(id));
+    use_effect(move || {
+        if let Some(mut original) = repeat_of {
+            original.with_mut(|count| *count = count.wrapping_add(1));
+            close(on_close);
+        }
+    });
+    if repeat_of.is_some() {
+        return rsx! {};
+    }
+    let count = repeats();
+    rsx! {
+        for repeat in iter::once(count) {
+            StackItem { key: "{repeat}", toast: toast.clone(), updated: false, repeated: repeat > 0 }
+        }
+    }
 }
 
 /// How often a toast's clock counts down, in milliseconds.
@@ -145,9 +231,9 @@ impl Hold {
 /// its life holds while the pointer rests on it, the keyboard is in it or the app is in the
 /// background (under a [`use_app_lifecycle_root`](crate::use_app_lifecycle_root)), with no
 /// stylesheet needed. `updated` marks a keyed toast's update, which holds its place rather than landing
-/// again (toast.css).
+/// again, and `repeated` a plain toast pushed again, which nudges where it sits (toast.css).
 #[component]
-fn StackItem(toast: ToastProps, updated: bool) -> Element {
+fn StackItem(toast: ToastProps, updated: bool, #[props(default)] repeated: bool) -> Element {
     let mut toast = toast;
     let life = toast.duration.take();
     let on_close = toast.on_close;
@@ -179,6 +265,7 @@ fn StackItem(toast: ToastProps, updated: bool) -> Element {
         div {
             class: "toast-item",
             "data-live-update": updated.then_some("true"),
+            "data-repeat": repeated.then_some("true"),
             onpointerenter: move |e| {
                 if e.pointer_type() == "mouse" {
                     hold.write().pointer = true;

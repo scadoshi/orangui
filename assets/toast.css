@@ -7,21 +7,17 @@
  * ToastProvider's documented stable contract. */
 
 /* Bottom left, stacking upwards: one gap, --corner-gap, from the screen's side
-   and bottom edges, the dock's and the banners' gap too. A screen's dock
-   lifts the stack clear of its buttons, so a wide toast never covers them on
-   a phone. Like the dock, the stack rides the keyboard.
-   The clearance is worked out on the stack itself, so a --dock-button-size
-   set on any element around the ToastStack counts, not only :root. */
-:root:has(.action-dock:not(.sheet-dock)) .toast-container {
-    --toast-dock-clear: calc(var(--dock-button-size, var(--button-h)) + var(--space-2));
-}
-
+   and bottom edges, the dock's and the banners' gap too. The stack rises
+   only when a shown dock sits under it at this width, clearing it by the
+   dock's height and one gap: toast-clear.js measures where the docks are and
+   sets --toast-dock-clear on the root. A dock elsewhere, such as the bottom
+   right corner or a side column, leaves it in the corner. Like the dock, the
+   stack rides the keyboard. */
 .toast-container {
-    --toast-dock-clear: 0px;
     position: fixed;
     z-index: 9999;
     left: var(--corner-gap);
-    bottom: calc(var(--corner-gap) + var(--toast-dock-clear) + var(--keyboard-inset, 0px));
+    bottom: calc(var(--corner-gap) + var(--toast-dock-clear, 0px) + var(--keyboard-inset, 0px));
     /* One line when the message fits, wrapping only past this. */
     max-width: min(28rem, calc(100vw - 2 * var(--corner-gap)));
 }
@@ -132,6 +128,37 @@
 /* It is simply there under reduced motion, and simply gone. */
 @media (prefers-reduced-motion: reduce) {
     .toast-container [role="alertdialog"] {
+        animation: none;
+    }
+}
+
+/* A toast pushed again while it shows: the one showing swells a touch and
+   settles where it sits, its life started over; the repeat itself draws
+   nothing, and its empty item takes no room in the column. */
+.toast-container li:empty {
+    display: none;
+}
+
+.toast-item[data-repeat] > [role="alertdialog"] {
+    animation: toast-repeat 260ms ease-out both;
+}
+
+@keyframes toast-repeat {
+    from {
+        scale: 1;
+    }
+
+    35% {
+        scale: 1.05;
+    }
+
+    to {
+        scale: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .toast-item[data-repeat] > [role="alertdialog"] {
         animation: none;
     }
 }

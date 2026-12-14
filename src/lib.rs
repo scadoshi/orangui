@@ -303,3 +303,8 @@ pub const TOAST_LEAVE_JS: &str = include_str!("../assets/toast-leave.js");
 /// once a page.
 #[cfg(feature = "toast")]
 pub const TOAST_WIDTH_JS: &str = include_str!("../assets/toast-width.js");
+/// Lifts the toast stack off its corner only while a shown dock sits under it, by the dock's
+/// height and one gap, measured from where each dock is at the page's width.
+/// [`ToastStack`] installs it once a page.
+#[cfg(feature = "toast")]
+pub const TOAST_CLEAR_JS: &str = include_str!("../assets/toast-clear.js");

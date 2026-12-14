@@ -1463,10 +1463,9 @@ a.nav-dropdown-item.active:visited {
 }
 
 /* Soft: a button's size and radius. */
-/* An app sizes its dock's buttons with --dock-button-size (default a button's height),
-   set on :root or an element around both the screens and the ToastStack, so
-   the toasts clear the dock by the same size. Set on the dock alone it sizes
-   the buttons but the toasts keep the default clearance. */
+/* An app sizes its dock's buttons with --dock-button-size (default a button's height).
+   The toasts clear a dock under them by its measured height (toast-clear.js),
+   whatever sets the size. */
 :where(.action-dock-btn) {
     width: var(--dock-button-size, var(--button-h));
     height: var(--dock-button-size, var(--button-h));

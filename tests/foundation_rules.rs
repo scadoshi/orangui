@@ -54,7 +54,7 @@ fn a_modal_s_backdrop_dims_toward_the_page_and_blurs_it() {
 }
 
 #[test]
-fn one_variable_sizes_the_dock_buttons_and_the_toasts_clear_them_by_it() {
+fn one_variable_sizes_the_dock_buttons() {
     let button = rule(COMPONENTS, ":where(.action-dock-btn)");
     for side in ["width", "height"] {
         assert!(
@@ -62,11 +62,6 @@ fn one_variable_sizes_the_dock_buttons_and_the_toasts_clear_them_by_it() {
             "{button}"
         );
     }
-    assert!(
-        include_str!("../assets/toast.css").contains(
-            "--toast-dock-clear: calc(var(--dock-button-size, var(--button-h)) + var(--space-2));"
-        )
-    );
 }
 
 #[test]

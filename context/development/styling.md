@@ -69,7 +69,7 @@ A theme is a `.theme-{name}-dark` block and a `.theme-{name}-light` block in `as
 
 A host tunes these from its own sheet, on `:root` or any element around the component:
 
-- `--dock-button-size`: the dock's buttons, and how far toasts clear them (2.4rem).
+- `--dock-button-size`: the dock's buttons (2.4rem). Toasts clear a dock under them by its measured height (`toast-clear.js`).
 - `--heat-color`: the color a heatmap's cells fill toward (`--accent-primary`). Point it at a theme variable so it follows the theme.
 - `--heat-pitch`: a unitless pixel count from one heatmap cell to the next (13). `.heat-scroll` turns it into `--heat-scale`, which the grid, the axis and the ghost multiply their pixel sizes by, so a cell stays 11/13 of the pitch. It is unitless because dividing one CSS length by another does not work on iOS WebKit.
 - `.theme-thumb`: the box a `ThemeSheet` row's `thumb` renders into, carrying the row's theme class so the preview draws in that theme. The kit only lines it up at the row's right edge; the host sizes what it draws.

@@ -2,7 +2,8 @@
 //! bottom-right one: as far from the screen's side edge as from its bottom edge, measured from
 //! the physical edges, on a phone with a home indicator and on the web alike. One gap,
 //! `--corner-gap`, places all three, so they sit on the same 45 degree line from their corners.
-//! A screen's dock lifts the toasts clear of its buttons. A toast rounds at the panel radius.
+//! A dock lifts the toasts only while it sits under them, by its measured height and a gap. A
+//! toast rounds at the panel radius.
 //!
 //! A toast rises in from below the bottom edge by translate only, and drifts up as it fades when
 //! it leaves. Toasts stack in a column, a gap apart, none over another.
@@ -62,7 +63,7 @@ fn px(expr: &str, bottom_inset: f64) -> f64 {
     let resolved = expr
         .replace("var(--corner-gap)", gap)
         .replace("var(--keyboard-inset, 0px)", "0px")
-        .replace("var(--toast-dock-clear)", "0px")
+        .replace("var(--toast-dock-clear, 0px)", "0px")
         .replace("var(--space-2)", "0.5rem")
         .replace(
             "env(safe-area-inset-bottom, 0px)",
@@ -108,7 +109,7 @@ fn one_corner_gap_from_the_home_indicator_places_the_dock_the_toasts_and_the_ban
         (
             TOAST,
             ".toast-container",
-            "calc(var(--corner-gap) + var(--toast-dock-clear) + var(--keyboard-inset, 0px))",
+            "calc(var(--corner-gap) + var(--toast-dock-clear, 0px) + var(--keyboard-inset, 0px))",
         ),
         (
             COMPONENTS,
@@ -136,40 +137,28 @@ fn one_corner_gap_from_the_home_indicator_places_the_dock_the_toasts_and_the_ban
 }
 
 #[test]
-fn a_screen_s_dock_lifts_the_toasts_clear_of_its_buttons() {
-    assert_eq!(
-        value(rule(TOAST, ".toast-container"), "--toast-dock-clear"),
-        Some("0px")
-    );
-    let lifted = rule(
-        TOAST,
-        ":root:has(.action-dock:not(.sheet-dock)) .toast-container",
-    );
-    let clear = value(lifted, "--toast-dock-clear").unwrap_or_default();
-    let button = value(rule(COMPONENTS, ":where(.action-dock-btn)"), "height").unwrap_or_default();
+fn a_dock_lifts_the_toasts_only_where_it_sits_under_them() {
     assert!(
-        clear.contains(button),
-        "the dock button's height and a gap: {clear}"
+        !TOAST.contains(":has(.action-dock"),
+        "a dock merely being on the page lifts nothing"
     );
-}
-
-/// A host sets the dock's size on its theme element as often as on `:root`, so the stack works
-/// its clearance out from the size it inherits, never from `:root`'s.
-#[test]
-fn the_dock_clearance_reads_the_size_where_the_stack_inherits_it() {
-    let top_level = TOAST
-        .lines()
-        .filter(|l| l.trim_end().ends_with('{') && !l.starts_with([' ', '@']));
-    for line in top_level {
-        let selector = line.trim_end().trim_end_matches('{').trim();
-        let body = rule(TOAST, selector);
-        if body.contains("--toast-dock-clear:") {
-            assert!(
-                selector.ends_with(".toast-container"),
-                "{selector} sets the clearance off the stack"
-            );
-        }
-    }
+    let js = orangui::TOAST_CLEAR_JS;
+    assert!(
+        js.contains("root.style.setProperty('--toast-dock-clear'"),
+        "the measured lift lands on the root: {js}"
+    );
+    assert!(
+        js.contains("dock.left < box.right && dock.right > box.left"),
+        "only a dock the stack's column crosses counts: {js}"
+    );
+    assert!(
+        js.contains("corner - dock.top + gap"),
+        "the stack clears the dock's height and one gap: {js}"
+    );
+    assert!(
+        TOAST_STACK.contains("document::eval(crate::TOAST_CLEAR_JS)"),
+        "ToastStack installs it"
+    );
 }
 
 #[test]
