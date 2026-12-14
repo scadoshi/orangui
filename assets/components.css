@@ -1762,6 +1762,14 @@ html:has(.bottom-sheet.show) body,
     overscroll-behavior-y: contain;
 }
 
+/* A shut sheet waits off the right edge, which on a phone would widen the page
+   to reach it: a page with a sheet clips its sideways overflow, root and body
+   both, so the page stays as wide as the window. */
+html:has(.bottom-sheet),
+html:has(.bottom-sheet) > body {
+    overflow-x: clip;
+}
+
 /* ---- Sheet handle (orangui::SheetHandle) ----
    Where a sheet is dragged from: an unmarked strip on its inner edge, with a little
    room around it to grab. A pointer that hovers sees grab over it and the
