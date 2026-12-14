@@ -1398,7 +1398,7 @@
     --syntax-member: #e45649;
     /* ink: each chip tone as text that reads 4.6:1 on its tint, a margin over 4.5 */
     --ink-accent-primary: #a1259f;
-    --ink-accent-secondary: #315dbf;
+    --ink-accent-secondary: #315cbd;
     --ink-accent-tertiary: #875b00;
     --ink-palette-1: #315dbf;
     --ink-palette-2: #905301;
@@ -2139,7 +2139,7 @@
     --bg-primary: #f2ecbc;
     --text-primary: #545464;
     --text-muted: #686760;
-    --text-subtle: #66666f;
+    --text-subtle: #63636c;
     --border-primary: #c9c093;
     --border-secondary: #e7e0ad;
     --border-muted: #d9d1a0;
@@ -2297,7 +2297,7 @@
     --bg-primary: #f2ecbc;
     --text-primary: #545464;
     --text-muted: #686760;
-    --text-subtle: #66666f;
+    --text-subtle: #63636c;
     --border-primary: #c9c093;
     --border-secondary: #e7e0ad;
     --border-muted: #d9d1a0;
