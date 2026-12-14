@@ -80,8 +80,14 @@ fn menu_rows_sit_separate_a_small_gap_apart() {
     );
     // The current icon square is lit in the accent.
     let square = rule(".menu-square.on");
-    assert!(square.contains("background: var(--accent-primary);"), "{square}");
-    assert!(square.contains("color: var(--on-accent-primary);"), "{square}");
+    assert!(
+        square.contains("background: var(--accent-primary);"),
+        "{square}"
+    );
+    assert!(
+        square.contains("color: var(--on-accent-primary);"),
+        "{square}"
+    );
 }
 
 #[test]
