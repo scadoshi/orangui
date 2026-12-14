@@ -7,10 +7,12 @@ const COMPONENTS: &str = include_str!("../assets/components.css");
 const APP: &str = include_str!("../assets/app.css");
 
 /// The body of the first rule in `css` whose selector list is exactly `selector`.
+/// A match whose line before ends in a comma is the tail of a longer list, so it is skipped.
 fn rule<'css>(css: &'css str, selector: &str) -> &'css str {
     let head = format!("\n{selector} {{\n");
-    css.split_once(head.as_str())
-        .and_then(|(_, rest)| rest.split_once("\n}"))
+    css.match_indices(head.as_str())
+        .find(|&(at, _)| !css[..at].ends_with(','))
+        .and_then(|(at, _)| css[at + head.len()..].split_once("\n}"))
         .map_or("", |(body, _)| body)
 }
 
@@ -137,12 +139,13 @@ fn grouping_boxes_lose_their_frames() {
 }
 
 #[test]
-fn a_release_s_notes_take_the_small_square_muted_bullet() {
+fn a_release_s_notes_take_the_small_round_muted_bullet() {
     let bullet = rule(COMPONENTS, ".release-card-notes li::before");
     for want in [
         "content: \"\";",
-        "width: 0.3rem;",
-        "height: 0.3rem;",
+        "width: 0.36rem;",
+        "height: 0.36rem;",
+        "border-radius: 50%;",
         "background-color: var(--ink-text-muted, var(--text-muted));",
     ] {
         assert!(holds(bullet, want), "{want} in {bullet}");
@@ -152,12 +155,13 @@ fn a_release_s_notes_take_the_small_square_muted_bullet() {
 const DIALOG: &str = include_str!("../assets/dialog.css");
 
 #[test]
-fn a_hint_s_list_takes_the_small_square_muted_bullet() {
+fn a_hint_s_list_takes_the_small_round_muted_bullet() {
     assert!(holds(rule(APP, ".hint-bullets"), "list-style: none;"));
     let bullet = rule(APP, ".hint-bullets li::before");
     for want in [
-        "width: 0.3rem;",
-        "height: 0.3rem;",
+        "width: 0.36rem;",
+        "height: 0.36rem;",
+        "border-radius: 50%;",
         "background-color: var(--ink-text-muted, var(--text-muted));",
     ] {
         assert!(holds(bullet, want), "{want} in {bullet}");
