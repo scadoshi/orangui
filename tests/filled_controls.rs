@@ -320,10 +320,18 @@ fn a_sheet_s_close_is_a_plain_x_that_reads_and_reaches_44px() {
     assert_eq!(value(close, "border"), "none");
     let inset = value(rule(COMPONENTS, ".sheet-close::before", "inset"), "inset");
     let reach = px(inset.trim_start_matches('-')) * 2.0;
-    let width = px(value(
-        rule(COMPONENTS, ":where(.sheet-close)", "width"),
-        "width",
-    ));
+    // The width is the close's control height, read through its token to the root's length.
+    let soft = rule(COMPONENTS, ":where(.sheet-close)", "width");
+    assert_eq!(value(soft, "width"), "var(--control-h)");
+    let height = value(
+        rule(COMPONENTS, ":where(.sheet-close)", "--control-h"),
+        "--control-h",
+    );
+    let token = height
+        .strip_prefix("var(")
+        .and_then(|rest| rest.strip_suffix(')'))
+        .unwrap();
+    let width = px(value(rule(COMPONENTS, ":root", token), token));
     assert!(width + reach >= 44.0, "{width}px + {reach}px");
     let ink = first_var(value(close, "color"));
     let failures: Vec<String> = blocks_with_root()

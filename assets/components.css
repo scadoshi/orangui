@@ -1992,8 +1992,8 @@ html:has(.bottom-sheet) > body {
 /* The close: a plain × at the header's right end, no fill and no square,
    as a hint's. Soft: its size. */
 :where(.sheet-close) {
-    width: 2rem;
-    height: 2rem;
+    width: var(--control-h);
+    height: var(--control-h);
     font-size: 1.25rem;
 }
 
@@ -3928,8 +3928,6 @@ html[data-wipe="left"]::view-transition-new(root) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: var(--control-h);
-    height: var(--control-h);
     padding: 0;
     border-radius: var(--chip-radius);
     background: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
