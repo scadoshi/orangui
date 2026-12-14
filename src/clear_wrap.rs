@@ -10,6 +10,11 @@ use dioxus::prelude::*;
 /// through `on_clear` and never reaches the child, so a tappable box does
 /// not open on it. `label` is the button's accessible name, `Clear` by
 /// default.
+///
+/// Empty, the button is out of the Tab order, since it is out of sight. A
+/// clear from the keyboard puts focus back in the field, so it never rests
+/// on the button as it fades out; a tap or click leaves focus where it is,
+/// so a phone's keyboard does not come up.
 #[component]
 pub fn ClearWrap(
     filled: bool,
@@ -28,12 +33,19 @@ pub fn ClearWrap(
                 onclick: move |evt| {
                     evt.stop_propagation();
                     on_clear.call(());
+                    document::eval(REFOCUS_JS);
                 },
                 "\u{00d7}"
             }
         }
     }
 }
+
+/// Moves keyboard focus from a clear button back into its field. Only a
+/// button that holds keyboard focus (`:focus-visible`) hands it on, and only
+/// while it still holds it, so a host's `on_clear` that lets the field go
+/// keeps its way.
+const REFOCUS_JS: &str = "const held = document.activeElement; if (held && held.matches('.input-clear-btn:focus-visible')) { const field = held.closest('.input-clear-wrap')?.querySelector('input, textarea'); if (field) field.focus(); }";
 
 #[cfg(test)]
 mod tests {
