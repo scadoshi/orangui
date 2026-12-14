@@ -205,16 +205,18 @@ fn the_theme_in_use_is_filled() {
 }
 
 #[test]
-fn a_group_s_name_is_a_small_muted_heading_on_the_left() {
+fn a_group_s_name_is_a_bold_heading_in_the_text_color_on_the_left() {
     let label = rule(".theme-group-label");
     assert!(label.contains("justify-content: flex-start;"), "{label}");
-    let name = COMPONENTS
-        .split_once(".theme-search-label,\n.theme-group-name {")
-        .and_then(|(_, rest)| rest.split_once('}'))
-        .map_or("", |(body, _)| body);
+    let name = rule(".theme-group-name");
+    assert!(name.contains("color: var(--text-primary);"), "{name}");
+    assert!(name.contains("font-size: 1rem;"), "{name}");
+    assert!(name.contains("font-weight: 700;"), "{name}");
+    // The search's label stays a small muted label, not a heading.
+    let search = rule(".theme-search-label");
     assert!(
-        name.contains("color: var(--ink-text-muted, var(--text-muted));"),
-        "{name}"
+        search.contains("color: var(--ink-text-muted, var(--text-muted));"),
+        "{search}"
     );
-    assert!(name.contains("font-size: 0.75rem;"), "{name}");
+    assert!(search.contains("font-size: 0.75rem;"), "{search}");
 }
