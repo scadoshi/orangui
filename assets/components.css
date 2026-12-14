@@ -1956,7 +1956,7 @@ html:has(.bottom-sheet) > body {
 }
 
 /* The header's "?" is filled like every other "?", at full strength, and
-   lit in the accent while its hint is open (.hint-lit). It sits in the
+   lit in the attention color while its hint is open (.hint-lit). It sits in the
    header's row, not in a page header's corner, so the corner's offsets
    go. Relative, not static: a
    host's tap area drawn around a button is placed against the button, and
@@ -3686,7 +3686,7 @@ html[data-wipe="left"]::view-transition-new(root) {
 /* ---- InfoButton (orangui::InfoButton) ----
    The "?" right after a title or label: a small filled squircle, the
    neutral fill of every secondary button. While its hint is open it stays
-   lit in the accent (.hint-lit, set by the hint). Shared by the apps' hints
+   lit in the attention color (.hint-lit, set by the hint). Shared by the apps' hints
    and the sites. */
 
 .info-button {
