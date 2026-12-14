@@ -226,7 +226,7 @@
 
     .alert-dialog-actions:not(:has(> .alert-dialog-icon)) > * {
         flex: 1 1 0;
-        min-width: min(max-content, 100%);
+        min-width: fit-content;
         white-space: normal;
     }
 }
