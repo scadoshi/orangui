@@ -83,10 +83,10 @@
     --control-h: var(--button-h);
 }
 
-/* The quantity stepper's minus and plus are 32px squares wherever one
-   stands. */
+/* The quantity stepper's minus and plus are action buttons: squares of the
+   standard button height wherever one stands. */
 :where(.stepper-btn) {
-    --control-h: 2rem;
+    --control-h: var(--button-h);
 }
 
 :where(.btn) {
@@ -140,8 +140,9 @@
     --control-h: 2rem;
 }
 
+/* A ? and a hint's x are action buttons: the standard button height. */
 :where(.info-button, .hint-close) {
-    --control-h: 1.75rem;
+    --control-h: var(--button-h);
 }
 
 :where(.sheet-close) {
@@ -149,7 +150,7 @@
 }
 
 :where(.panel-action) {
-    --control-h: 1.6875rem;
+    --control-h: var(--button-h);
 }
 
 :where(.action-dock-reset) {
@@ -1982,10 +1983,10 @@ html:has(.bottom-sheet) > body {
 
 /* Soft: its size and radius. */
 :where(.bottom-sheet .sheet-header > .page-header-corner) {
-    min-width: 1.75rem;
-    height: 1.75rem;
+    min-width: var(--button-h);
+    height: var(--button-h);
     border-radius: var(--chip-radius);
-    --control-h: 1.75rem;
+    --control-h: var(--button-h);
 }
 
 /* The close: a plain × at the header's right end, no fill and no square,
@@ -2827,6 +2828,8 @@ html:has(.bottom-sheet) > body {
 .panel-action {
     display: inline-flex;
     align-items: center;
+    box-sizing: border-box;
+    min-height: var(--control-h);
     padding: var(--space-1) var(--space-4);
     border: 1px solid transparent;
     border-radius: var(--chip-radius);
@@ -3689,8 +3692,8 @@ html[data-wipe="left"]::view-transition-new(root) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 1.75rem;
-    min-height: 1.75rem;
+    min-width: var(--control-h);
+    min-height: var(--control-h);
     margin-left: var(--space-2);
     padding: 0;
     border: none;
