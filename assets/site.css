@@ -58,16 +58,18 @@ body .reveal-pending.reveal-in {
     width: 100%;
 }
 
-/* The round prev/next buttons, centered on the media's edges. */
+/* The prev/next buttons, centered on the media's edges: raised squares of
+   the standard button height with the controls' corner and shadow (the
+   pressed controls' rules in components.css). */
 .gallery-nav {
     position: absolute;
     top: 50%;
     transform: translateY(-50%);
     color: var(--text-primary);
     border: none;
-    border-radius: 50%;
-    width: 2.5rem;
-    height: 2.5rem;
+    border-radius: var(--chip-radius);
+    width: var(--button-h, 2.25rem);
+    height: var(--button-h, 2.25rem);
     padding: 0;
     font-size: 1rem;
     line-height: 1;
@@ -82,14 +84,6 @@ body .reveal-pending.reveal-in {
    into the page color, solid over the media, a touch faded, full on hover. */
 :where(.gallery-nav) {
     background-color: color-mix(in srgb, var(--text-primary) 12%, var(--bg-primary));
-    opacity: 0.9;
-    transition: opacity 0.15s;
-}
-
-@media (hover: hover) {
-    .gallery-nav:hover {
-        opacity: 1;
-    }
 }
 
 .gallery-prev {

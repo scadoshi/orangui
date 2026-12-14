@@ -233,7 +233,7 @@ fn a_dock_inside_a_sheet_casts_a_control_s_shadow_since_the_sheet_floats() {
 
 /// The one rule that lifts the kit's pressed controls: the classes, then the elements that can
 /// be pressed, then the one state that casts nothing.
-const PRESSED: &str = ":is(.chip, .tag, .btn, .btn-xs, .btn-action, .link-btn, .stepper-btn, .password-toggle-btn, .panel-action, .info-button, .input-clear-btn, .sheet-close, .hint-close, .nav-toggle, .nav-cta-icon, .menu-square, .page-header-corner, .alert-dialog-cancel, .alert-dialog-action, .alert-dialog-action-neutral, .alert-dialog-action-danger, .hint-foot > *):where(button, a, [role=\"button\"]):where(:not(:active))";
+const PRESSED: &str = ":is(.chip, .tag, .btn, .btn-xs, .btn-action, .gallery-nav, .link-btn, .stepper-btn, .password-toggle-btn, .panel-action, .info-button, .input-clear-btn, .sheet-close, .hint-close, .nav-toggle, .nav-cta-icon, .menu-square, .page-header-corner, .alert-dialog-cancel, .alert-dialog-action, .alert-dialog-action-neutral, .alert-dialog-action-danger, .hint-foot > *):where(button, a, [role=\"button\"]):where(:not(:active))";
 
 #[test]
 fn a_control_s_shadow_is_one_token_fainter_on_a_light_theme() {

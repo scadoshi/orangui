@@ -53,7 +53,7 @@ fn scaled_to_height(radius: &str) -> bool {
 }
 
 /// Rules whose shape is no container, chip or button, each with its own radius.
-const OUT_OF_SCOPE: [&str; 7] = [
+const OUT_OF_SCOPE: [&str; 6] = [
     // The hamburger's bars.
     ".nav-toggle-bar",
     // A theme's color dot.
@@ -65,8 +65,6 @@ const OUT_OF_SCOPE: [&str; 7] = [
     ".sheet-handle",
     // A bare link's focus ring, which follows its text.
     ":where(a):not([class]):focus-visible",
-    // The gallery's round arrows.
-    ".gallery-nav",
 ];
 
 /// `css` without its comments, the same length so offsets still line up.

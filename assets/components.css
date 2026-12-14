@@ -70,7 +70,7 @@
    corner never reaches half its height and reads as a pill: about 10px on
    a 26px chip. --control-h is the height each control stands at; a host
    that resizes one sets its --control-h. */
-:is(.chip, .chip-unselected, .tag, .stat-chip, .status-tag, .btn-xs, .btn-action, .action-dock-reset, .banner-dismiss, .panel-action, .stepper-btn, .password-toggle-btn, .info-button, .hint-key, .hint-close, .sheet-close) {
+:is(.chip, .chip-unselected, .tag, .stat-chip, .status-tag, .btn-xs, .btn-action, .gallery-nav, .action-dock-reset, .banner-dismiss, .panel-action, .stepper-btn, .password-toggle-btn, .info-button, .hint-key, .hint-close, .sheet-close) {
     --chip-radius: min(var(--panel-radius), calc(var(--control-h, 2.25rem) * 14 / 36 * var(--corner-scale)));
 }
 
@@ -80,6 +80,11 @@
 }
 
 :where(.btn-xs, .btn-action) {
+    --control-h: var(--button-h);
+}
+
+/* A gallery's prev and next stand at the button height too. */
+:where(.gallery-nav) {
     --control-h: var(--button-h);
 }
 
@@ -117,7 +122,7 @@
    since it is still a button. One class of specificity, so a later rule of
    a host's or of the kit's own takes the shadow off or swaps it. A host
    lists its own pressed classes in a rule of the same shape. */
-:is(.chip, .tag, .btn, .btn-xs, .btn-action, .link-btn, .stepper-btn, .password-toggle-btn, .panel-action, .info-button, .input-clear-btn, .sheet-close, .hint-close, .nav-toggle, .nav-cta-icon, .menu-square, .page-header-corner, .alert-dialog-cancel, .alert-dialog-action, .alert-dialog-action-neutral, .alert-dialog-action-danger, .hint-foot > *):where(button, a, [role="button"]):where(:not(:active)) {
+:is(.chip, .tag, .btn, .btn-xs, .btn-action, .gallery-nav, .link-btn, .stepper-btn, .password-toggle-btn, .panel-action, .info-button, .input-clear-btn, .sheet-close, .hint-close, .nav-toggle, .nav-cta-icon, .menu-square, .page-header-corner, .alert-dialog-cancel, .alert-dialog-action, .alert-dialog-action-neutral, .alert-dialog-action-danger, .hint-foot > *):where(button, a, [role="button"]):where(:not(:active)) {
     box-shadow: var(--shadow-control);
     transition: box-shadow 150ms ease, filter 150ms ease, background-color 150ms ease;
 }
@@ -126,13 +131,13 @@
    lifted; pressed, it darkens with no shadow, as if pushed in. Nothing
    moves or grows. A disabled one answers neither. */
 @media (hover: hover) {
-    :is(.chip, .tag, .btn, .btn-xs, .btn-action, .link-btn, .stepper-btn, .password-toggle-btn, .panel-action, .info-button, .input-clear-btn, .sheet-close, .hint-close, .nav-toggle, .nav-cta-icon, .menu-square, .page-header-corner, .alert-dialog-cancel, .alert-dialog-action, .alert-dialog-action-neutral, .alert-dialog-action-danger, .hint-foot > *):where(button, a, [role="button"]):where(:not(:active, :disabled, [aria-disabled="true"])):hover {
+    :is(.chip, .tag, .btn, .btn-xs, .btn-action, .gallery-nav, .link-btn, .stepper-btn, .password-toggle-btn, .panel-action, .info-button, .input-clear-btn, .sheet-close, .hint-close, .nav-toggle, .nav-cta-icon, .menu-square, .page-header-corner, .alert-dialog-cancel, .alert-dialog-action, .alert-dialog-action-neutral, .alert-dialog-action-danger, .hint-foot > *):where(button, a, [role="button"]):where(:not(:active, :disabled, [aria-disabled="true"])):hover {
         box-shadow: var(--shadow-control-hover);
         filter: brightness(var(--control-hover-brightness));
     }
 }
 
-:is(.chip, .tag, .btn, .btn-xs, .btn-action, .link-btn, .stepper-btn, .password-toggle-btn, .panel-action, .info-button, .input-clear-btn, .sheet-close, .hint-close, .nav-toggle, .nav-cta-icon, .menu-square, .page-header-corner, .alert-dialog-cancel, .alert-dialog-action, .alert-dialog-action-neutral, .alert-dialog-action-danger, .hint-foot > *):where(button, a, [role="button"]):where(:not(:disabled, [aria-disabled="true"])):active {
+:is(.chip, .tag, .btn, .btn-xs, .btn-action, .gallery-nav, .link-btn, .stepper-btn, .password-toggle-btn, .panel-action, .info-button, .input-clear-btn, .sheet-close, .hint-close, .nav-toggle, .nav-cta-icon, .menu-square, .page-header-corner, .alert-dialog-cancel, .alert-dialog-action, .alert-dialog-action-neutral, .alert-dialog-action-danger, .hint-foot > *):where(button, a, [role="button"]):where(:not(:disabled, [aria-disabled="true"])):active {
     filter: brightness(var(--control-press-brightness));
 }
 
