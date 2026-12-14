@@ -14,7 +14,8 @@ use dioxus::prelude::*;
 /// Empty, the button is out of the Tab order, since it is out of sight. A
 /// clear from the keyboard puts focus back in the field, so it never rests
 /// on the button as it fades out; a tap or click leaves focus where it is,
-/// so a phone's keyboard does not come up.
+/// never taking it onto the button, so a phone's keyboard does not come up
+/// and a mouse's clear leaves no focus on the fading button.
 #[component]
 pub fn ClearWrap(
     filled: bool,
@@ -30,6 +31,8 @@ pub fn ClearWrap(
                 class: "input-clear-btn",
                 tabindex: if filled { "0" } else { "-1" },
                 aria_label: label.unwrap_or_else(|| "Clear".to_string()),
+                // A press doesn't move focus, so a click never parks it on the button.
+                onmousedown: move |evt| evt.prevent_default(),
                 onclick: move |evt| {
                     evt.stop_propagation();
                     on_clear.call(());
