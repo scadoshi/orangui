@@ -3970,3 +3970,9 @@ html[data-wipe="left"]::view-transition-new(root) {
     background-position: center;
     background-repeat: no-repeat;
 }
+
+/* A field's hidden clear takes no room, so an empty field reaches its
+   column's edge. */
+.input-clear-wrap:not(.has-text) > .input-clear-btn {
+    min-width: 0;
+}
