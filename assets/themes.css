@@ -497,6 +497,8 @@
     --on-color-error: #000000;
     --on-color-success: #000000;
     --on-color-warning: #000000;
+    /* the maybe job's fill takes this ink, where the page color does not read on it */
+    --on-color-maybe: #000000;
 }
 
 .theme-catppuccin-dark {
@@ -646,6 +648,8 @@
     --on-color-error: #eff1f5;
     --on-color-success: #000000;
     --on-color-warning: #000000;
+    /* the maybe job's fill takes this ink, where the page color does not read on it */
+    --on-color-maybe: #ffffff;
 }
 .theme-tokyo-night-dark {
     --bg-primary: #1a1b26;
@@ -796,6 +800,8 @@
     --on-color-error: #000000;
     --on-color-success: #ffffff;
     --on-color-warning: #ffffff;
+    /* the maybe job's fill takes this ink, where the page color does not read on it */
+    --on-color-maybe: #000000;
 }
 
 .theme-nord-dark {
@@ -952,6 +958,8 @@
     --on-color-error: #191724;
     --on-color-success: #191724;
     --on-color-warning: #191724;
+    /* the maybe job's fill takes this ink, where the page color does not read on it */
+    --on-color-maybe: #ffffff;
 }
 .theme-rose-pine-light {
     /* neutrals: Rose Pine dawn; page base, text text, subtle subtle, muted muted, borders highlight_high, highlight_med and overlay */
@@ -1416,6 +1424,8 @@
     --on-color-error: #000000;
     --on-color-success: #000000;
     --on-color-warning: #000000;
+    /* the maybe job's fill takes this ink, where the page color does not read on it */
+    --on-color-maybe: #000000;
 }
 
 .theme-solarized-dark {
@@ -1498,6 +1508,8 @@
     --on-color-error: #ffffff;
     --on-color-success: #002b36;
     --on-color-warning: #002b36;
+    /* the maybe job's fill takes this ink, where the page color does not read on it */
+    --on-color-maybe: #000000;
 }
 .theme-solarized-light {
     /* neutrals: solarized light; page base3, text base00, subtle and muted both base1, its one secondary tone; borders base1 and base2, and the middle border is the kit's own, since solarized has no step between them */
@@ -1573,6 +1585,8 @@
     --on-color-error: #ffffff;
     --on-color-success: #000000;
     --on-color-warning: #000000;
+    /* the maybe job's fill takes this ink, where the page color does not read on it */
+    --on-color-maybe: #000000;
 }
 
 /* ==================
@@ -1726,6 +1740,8 @@
     --on-color-error: #000000;
     --on-color-success: #000000;
     --on-color-warning: #000000;
+    /* the maybe job's fill takes this ink, where the page color does not read on it */
+    --on-color-maybe: #000000;
 }
 .theme-github-dark {
     --bg-primary: #0d1117;
@@ -2730,6 +2746,8 @@
     --on-color-error: #222222;
     --on-color-success: #000000;
     --on-color-warning: #222222;
+    /* the maybe job's fill takes this ink, where the page color does not read on it */
+    --on-color-maybe: #000000;
 }
 .theme-osaka-jade-dark {
     --bg-primary: #111c18;
@@ -2883,6 +2901,8 @@
     --on-color-error: #e8efe8;
     --on-color-success: #ffffff;
     --on-color-warning: #ffffff;
+    /* the maybe job's fill takes this ink, where the page color does not read on it */
+    --on-color-maybe: #000000;
 }
 
 /* ==================
