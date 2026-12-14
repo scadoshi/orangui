@@ -110,6 +110,16 @@ pub fn use_sheet_entry(open: ReadSignal<bool>, title: &str, focus: OpenFocus) {
     });
 }
 
+/// Installs the sheet keys on the page as the caller mounts, for a host that draws its own
+/// `.bottom-sheet` without [`use_sheet_entry`] or [`use_sheet_focus`]: while focus is in the
+/// topmost open sheet, Tab and Shift+Tab go round its visible controls and Esc closes it. The keys
+/// go in once a page, whoever installs them first.
+pub fn use_sheet_keys() {
+    use_hook(|| {
+        document::eval(&format!("{QUIET_FOCUS_JS} {TRAP_JS}"));
+    });
+}
+
 /// Installs, once a page, `window.__oranguiFocus(el)`, which focuses `el` without scrolling and,
 /// when the last input was a pointer or a touch rather than a key, marks it `data-orangui-quiet`
 /// (whose ring the stylesheet hides) until it loses focus or a key is pressed. Browsers differ on
