@@ -26,6 +26,13 @@
     margin-bottom: 0;
 }
 
+/* A hint names what to type, so the font's ligatures stay off: "<>" reads as
+   the two symbols, never one glyph. */
+.hint-line,
+.hint-bullets {
+    font-variant-ligatures: none;
+}
+
 .hint-line {
     margin: 0 0 var(--space-2) 0;
     text-align: left;
