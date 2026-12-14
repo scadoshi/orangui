@@ -4,7 +4,8 @@
 //! takes the container's radius less the border and its inset instead, so the two curves match.
 //! Clickable and read-only chips share the corner and differ by border, hover, press and fill. No
 //! rule sets a radius of its own, except the shapes that are no container, chip or button: dots,
-//! bars, handles, focus rings and round buttons.
+//! bars, handles, focus rings and round buttons, and a short strip that rounds at 14/36 of its
+//! own height.
 
 #![expect(
     clippy::string_slice,
@@ -45,12 +46,21 @@ fn nested(radius: &str) -> bool {
         .is_some_and(|(outer, inset)| outer == "panel-radius" && inset.ends_with(")))"))
 }
 
+/// Whether `radius` is 14/36 of a height the rule spells out, scaled like every corner, as a short
+/// shape that is no control takes it.
+fn scaled_to_height(radius: &str) -> bool {
+    radius.starts_with("calc(") && radius.ends_with(" * 14 / 36 * var(--corner-scale))")
+}
+
 /// Rules whose shape is no container, chip or button, each with its own radius.
-const OUT_OF_SCOPE: [&str; 5] = [
+const OUT_OF_SCOPE: [&str; 7] = [
     // The hamburger's bars.
     ".nav-toggle-bar",
     // A theme's color dot.
     ".theme-dot",
+    // A hint's and a release's list bullets, round dots.
+    ".hint-bullets li::before",
+    ".release-card-notes li::before",
     // A bottom sheet's drag handle, a pill.
     ".sheet-handle",
     // A bare link's focus ring, which follows its text.
@@ -159,6 +169,7 @@ fn no_rule_sets_a_radius_of_its_own() {
             };
             if !ALLOWED.contains(&radius.as_str())
                 && !nested(&radius)
+                && !scaled_to_height(&radius)
                 && !OUT_OF_SCOPE.contains(&selector.as_str())
             {
                 own.push(format!("{file}: {selector} {{ border-radius: {radius} }}"));
