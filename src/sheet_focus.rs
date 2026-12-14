@@ -156,9 +156,11 @@ fn focus_js(id: u64, target: &str, on_focus: &str) -> String {
 
 /// Gives focus back to what had it under `id` when that is still in the page, else takes it out
 /// of the sheet it went into (remembered as it opened, since the sheet may still be sliding away).
+/// An opener that can't take focus yet, such as a dock still hidden while the sheet closes, is
+/// tried again for a moment, until focus lands or goes somewhere else.
 fn restore_js(id: u64) -> String {
     format!(
-        "{{ const store = window.__oranguiSheetFocus || {{}}; const was = store['{id}']; const sheet = store['{id}s']; delete store['{id}']; delete store['{id}s']; const a = document.activeElement; const inClosed = !!a && !!sheet && sheet.contains(a); if (was && was !== document.body && was.isConnected && !was.closest('[inert]')) {{ if (!a || a === document.body || inClosed) window.__oranguiFocus(was); }} else if (inClosed) {{ a.blur(); }} }}"
+        "{{ const store = window.__oranguiSheetFocus || {{}}; const was = store['{id}']; const sheet = store['{id}s']; delete store['{id}']; delete store['{id}s']; const a = document.activeElement; const inClosed = !!a && !!sheet && sheet.contains(a); if (was && was !== document.body && was.isConnected && !was.closest('[inert]')) {{ if (!a || a === document.body || inClosed) {{ const until = Date.now() + {FOCUS_TRY_MS}; const give = () => {{ window.__oranguiFocus(was); const now = document.activeElement; if (now === was || Date.now() >= until || !was.isConnected) return; if (now && now !== document.body && !(sheet && sheet.contains(now))) return; setTimeout(give, {FOCUS_RETRY_MS}); }}; give(); }} }} else if (inClosed) {{ a.blur(); }} }}"
     )
 }
 
@@ -235,6 +237,10 @@ mod tests {
         let js = restore_js(0);
         assert!(js.contains("was.isConnected"), "{js}");
         assert!(js.contains("window.__oranguiFocus(was);"), "{js}");
+        assert!(
+            js.contains("setTimeout(give,"),
+            "tries again while the opener is still hidden behind the closing sheet: {js}"
+        );
         assert!(js.contains("else if (inClosed) { a.blur(); }"), "{js}");
         assert!(
             js.contains("const inClosed = !!a && !!sheet && sheet.contains(a);"),
