@@ -14,8 +14,12 @@ fn the_dialog_has_a_sheet_of_its_own() {
     ] {
         assert!(orangui::DIALOG_CSS.contains(rule), "{rule}");
     }
+    // The app sheet may name a dialog as one of the places its small field shows, but no rule
+    // of the dialog's own starts there.
     assert!(
-        !APP_SHEET.contains(".alert-dialog"),
+        !APP_SHEET
+            .lines()
+            .any(|line| line.trim_start().starts_with(".alert-dialog")),
         "the dialog's rules have one home"
     );
 }
@@ -108,7 +112,10 @@ fn the_confirm_is_gray_because_the_accent_fill_means_selected() {
         .lines()
         .find(|l| l.contains(":hover") && l.contains(".alert-dialog-action,"))
         .unwrap_or("");
-    assert!(hover.contains(".alert-dialog-cancel"), "steps with the gray: {hover}");
+    assert!(
+        hover.contains(".alert-dialog-cancel"),
+        "steps with the gray: {hover}"
+    );
 }
 
 #[test]
