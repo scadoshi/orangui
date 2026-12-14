@@ -45,10 +45,10 @@ impl ButtonVariant {
 
 /// A push button.
 ///
-/// `variant` picks the size, `primary` the accent fill for the one action a
-/// screen or form exists for (Save, Log in), `danger` the red for a
-/// destructive one, and `disabled` grays it out. Without either it is the
-/// neutral gray, as Cancel, Back and Close are. `class` appends extra classes (e.g. an animation
+/// `variant` picks the size, `primary` marks the one action a screen or form
+/// exists for (Save, Log in) with `.btn-primary`, `danger` the red for a
+/// destructive one, and `disabled` grays it out. Every other button is the
+/// neutral gray, the primary one included: the accent fill means selected. `class` appends extra classes (e.g. an animation
 /// or a one-off layout modifier) and `style` covers the rare inline-styled
 /// site. Both keep the handful of special call sites migratable without a new
 /// prop each.

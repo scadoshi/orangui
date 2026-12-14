@@ -231,9 +231,9 @@
     }
 }
 
-/* Every button is a filled squircle. Cancel and a neutral choice are gray,
-   the one affirmative confirm takes the accent and a destructive one the
-   error color, each with its theme's ink on it. A link takes the same
+/* Every button is a filled squircle. Cancel, a neutral choice and the
+   affirmative confirm are gray (the accent fill means selected), the
+   confirm in bold, and a destructive one takes the error color. A link takes the same
    classes, so the text rules are set here too. A label stays on one line. */
 .alert-dialog-cancel,
 .alert-dialog-action,
@@ -267,13 +267,6 @@
     font-weight: 700;
 }
 
-.alert-dialog-action {
-    --fill: var(--accent-primary);
-    --on-fill: var(--on-accent-primary, var(--bg-primary));
-    background-color: var(--fill);
-    color: var(--on-fill);
-}
-
 /* A destructive confirm is the error ink on a faint error tint, the look of
    the destructive item that opened its dialog, never a solid red. */
 .alert-dialog-action-danger {
@@ -285,12 +278,12 @@
    dialog's raised surface ease it toward the surface (components.css).
    Scoped to the confirm's row, so a hint's footer keeps its own hover. */
 @media (hover: hover) {
-    .alert-dialog-actions > :is(.alert-dialog-cancel, .alert-dialog-action-neutral):not(:disabled, [aria-disabled="true"]):hover {
+    .alert-dialog-actions > :is(.alert-dialog-cancel, .alert-dialog-action, .alert-dialog-action-neutral):not(:disabled, [aria-disabled="true"]):hover {
         background-color: color-mix(in srgb, var(--text-primary) var(--gray-hover), transparent);
     }
 }
 
-.alert-dialog-actions > :is(.alert-dialog-cancel, .alert-dialog-action-neutral):not(:disabled, [aria-disabled="true"]):active {
+.alert-dialog-actions > :is(.alert-dialog-cancel, .alert-dialog-action, .alert-dialog-action-neutral):not(:disabled, [aria-disabled="true"]):active {
     background-color: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
 }
 
@@ -303,26 +296,6 @@
 
 .alert-dialog-actions > .alert-dialog-action-danger:not(:disabled):active {
     background-color: color-mix(in srgb, var(--color-error) 30%, var(--bg-primary));
-}
-
-/* Hover and press move the confirm's colored fill away from its ink, toward
-   the ink turned inside out, so the label only gains contrast. A browser
-   without relative colors, or one that rejects math on a channel, keeps the
-   fill as it is. */
-@supports (color: rgb(from red calc(255 - r) g b)) {
-    .alert-dialog-action {
-        --away: rgb(from var(--on-fill) calc(255 - r) calc(255 - g) calc(255 - b));
-    }
-
-    @media (hover: hover) {
-        .alert-dialog-actions > .alert-dialog-action:not(:disabled):hover {
-            background-color: color-mix(in srgb, var(--fill) 88%, var(--away));
-        }
-    }
-
-    .alert-dialog-actions > .alert-dialog-action:not(:disabled):active {
-        background-color: color-mix(in srgb, var(--fill) 80%, var(--away));
-    }
 }
 
 /* An icon action is a square as tall as the text actions beside it, its

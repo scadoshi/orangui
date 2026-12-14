@@ -234,7 +234,7 @@ fn each_colored_fill_s_ink_reads_at_rest_on_hover_and_pressed_in_every_theme() {
     let fills = [
         rule(
             COMPONENTS,
-            ".btn-primary,\n.chip.selected,\n.nav-icon.active",
+            ".chip.selected,\n.nav-icon.active",
             "--fill",
         ),
         rule(

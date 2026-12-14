@@ -97,21 +97,18 @@ fn every_action_is_a_filled_squircle_that_grows_with_a_wrapping_label() {
 }
 
 #[test]
-fn the_confirm_fills_with_the_accent_and_its_ink() {
-    let confirm = rule(".alert-dialog-action");
+fn the_confirm_is_gray_because_the_accent_fill_means_selected() {
+    let confirm = rule(".alert-dialog-action,\n.alert-dialog-action-danger");
+    assert!(confirm.contains("font-weight: 700;"), "{confirm}");
     assert!(
-        confirm.contains("--fill: var(--accent-primary);"),
-        "{confirm}"
+        !orangui::DIALOG_CSS.contains("--accent-primary);\n    --on-fill"),
+        "no accent fill on a dialog button"
     );
-    assert!(
-        confirm.contains("--on-fill: var(--on-accent-primary"),
-        "{confirm}"
-    );
-    assert!(
-        confirm.contains("background-color: var(--fill);")
-            && confirm.contains("color: var(--on-fill);"),
-        "{confirm}"
-    );
+    let hover = orangui::DIALOG_CSS
+        .lines()
+        .find(|l| l.contains(":hover") && l.contains(".alert-dialog-action,"))
+        .unwrap_or("");
+    assert!(hover.contains(".alert-dialog-cancel"), "steps with the gray: {hover}");
 }
 
 #[test]
@@ -162,7 +159,7 @@ fn a_disabled_action_never_answers_hover_or_press_and_an_enabled_one_does_both()
     for state in [":hover", ":active"] {
         for class in [
             ".alert-dialog-cancel",
-            ".alert-dialog-action:",
+            ".alert-dialog-action,",
             ".alert-dialog-action-danger:",
         ] {
             assert!(
@@ -171,22 +168,6 @@ fn a_disabled_action_never_answers_hover_or_press_and_an_enabled_one_does_both()
             );
         }
     }
-}
-
-#[test]
-fn a_colored_fill_moves_away_from_its_ink_only_where_the_browser_can_say_so() {
-    let css = orangui::DIALOG_CSS;
-    let (_, gated) = css
-        .split_once("@supports (color: rgb(from red calc(255 - r) g b)) {")
-        .unwrap();
-    assert!(
-        gated.contains(
-            "--away: rgb(from var(--on-fill) calc(255 - r) calc(255 - g) calc(255 - b));"
-        )
-    );
-    assert_eq!(css.matches("var(--away)").count(), 2, "hover and press");
-    let before = css.split_once("@supports (color: rgb(from").unwrap().0;
-    assert!(!before.contains("var(--away)"));
 }
 
 #[test]

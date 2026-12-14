@@ -435,9 +435,9 @@ a.stat-chip {
 }
 
 /* Every button and chip is filled, its label in the ink made for that fill.
-   At rest it is the gray of the text over what is under it; the one primary
-   action (.btn-primary) and a selected chip take the accent, a destructive
-   button the red. The gray's steps: --gray-rest at rest, --gray-hover under
+   At rest it is the gray of the text over what is under it, the primary
+   action (.btn-primary) included: the accent fill means selected, so only a
+   selected chip or nav icon takes it, and a destructive button the red. The gray's steps: --gray-rest at rest, --gray-hover under
    a mouse, --gray-press while pressed. Toward the text they hold 4.5:1 on
    the page; on a raised surface they cannot, so there hover and press ease
    the gray toward the surface instead, and the label only gains contrast. */
@@ -462,7 +462,6 @@ a.stat-chip {
     --on-fill: var(--text-primary);
 }
 
-.btn-primary,
 .chip.selected,
 .nav-icon.active {
     --fill: var(--accent-primary);
@@ -478,12 +477,12 @@ a.stat-chip {
 
 /* The gray's hover and press. */
 @media (hover: hover) {
-    :is(.btn, .btn-xs, .btn-action, .chip, .stepper-btn):not(:disabled, [aria-disabled="true"], .disabled, .selected, .active, .btn-primary, .btn-danger, .btn-action-danger):hover {
+    :is(.btn, .btn-xs, .btn-action, .chip, .stepper-btn):not(:disabled, [aria-disabled="true"], .disabled, .selected, .active, .btn-danger, .btn-action-danger):hover {
         background-color: color-mix(in srgb, var(--text-primary) var(--gray-hover), transparent);
     }
 }
 
-:is(.btn, .btn-xs, .btn-action, .chip, .stepper-btn):not(:disabled, [aria-disabled="true"], .disabled, .selected, .active, .btn-primary, .btn-danger, .btn-action-danger):active {
+:is(.btn, .btn-xs, .btn-action, .chip, .stepper-btn):not(:disabled, [aria-disabled="true"], .disabled, .selected, .active, .btn-danger, .btn-action-danger):active {
     background-color: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
 }
 
@@ -491,17 +490,17 @@ a.stat-chip {
    turned inside out, as a dialog's confirm does. A browser without relative
    colors keeps the fill. */
 @supports (color: rgb(from red calc(255 - r) g b)) {
-    :is(.btn-primary, .chip.selected, .nav-icon.active, .btn-danger, .btn-action-danger):not(:disabled) {
+    :is(.chip.selected, .nav-icon.active, .btn-danger, .btn-action-danger):not(:disabled) {
         --away: rgb(from var(--on-fill) calc(255 - r) calc(255 - g) calc(255 - b));
     }
 
     @media (hover: hover) {
-        :is(.btn-primary, .chip.selected, .nav-icon.active, .btn-danger, .btn-action-danger):not(:disabled):hover {
+        :is(.chip.selected, .nav-icon.active, .btn-danger, .btn-action-danger):not(:disabled):hover {
             background-color: color-mix(in srgb, var(--fill) 88%, var(--away));
         }
     }
 
-    :is(.btn-primary, .chip.selected, .nav-icon.active, .btn-danger, .btn-action-danger):not(:disabled):active {
+    :is(.chip.selected, .nav-icon.active, .btn-danger, .btn-action-danger):not(:disabled):active {
         background-color: color-mix(in srgb, var(--fill) 80%, var(--away));
     }
 }
