@@ -2912,10 +2912,11 @@ html:has(.bottom-sheet) > body {
     cursor: pointer;
 }
 
-/* Soft: the caret's size and color. */
+/* Soft: the caret's size and color. It is an action, so its box stands the
+   standard button height; the chevron keeps its size inside it. */
 :where(.collapse-caret) {
-    width: 1.75rem;
-    height: 1.75rem;
+    width: var(--button-h);
+    height: var(--button-h);
     color: var(--text-primary);
 }
 
