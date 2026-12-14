@@ -1,7 +1,7 @@
 //! Status colors mean an outcome. Decoration draws from the palette slots. Every
 //! status reference in the crate's own stylesheets must be one of these.
 
-const ALLOWED: [&str; 16] = [
+const ALLOWED: [&str; 17] = [
     ".alert-dialog-action-danger",
     // A destructive confirm's hover and press: the same red, as a deeper tint.
     ".alert-dialog-actions > .alert-dialog-action-danger:not(:disabled):hover",
@@ -17,6 +17,8 @@ const ALLOWED: [&str; 16] = [
     ".tag-warning, .stat-chip-warning",
     ".status-doing",
     ".status-done",
+    // A "?" lit while its hint is open asks for attention, the warning slot's one job.
+    ".hint-lit",
     ".toast-container [data-type=\"error\"]",
     ".toast-container [data-type=\"success\"]",
     ".toast-container [data-type=\"warning\"]",
