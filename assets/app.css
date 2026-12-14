@@ -82,6 +82,9 @@
     /* A field on a page is 46px tall; a small one is 36px (below). */
     height: var(--field-h, 2.875rem);
     text-align: left;
+    /* A value too long for the box ends in an ellipsis while the field is
+       not being edited. */
+    text-overflow: ellipsis;
     padding: var(--space-3) var(--space-4);
     background-color: var(--bg-primary);
     /* The field's only edge on a panel of the same fill, so it takes the
