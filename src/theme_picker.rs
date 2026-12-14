@@ -253,6 +253,7 @@ pub fn ThemePicker(
                 ThemeSheet {
                     open,
                     theme,
+                    shown: ReadSignal::from(shown),
                     hint,
                     on_save: move |picked| {
                         if let Some(on_change) = on_change {

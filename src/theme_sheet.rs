@@ -44,7 +44,7 @@ if (!window.__oranguiThemeKeys) {
 /// Places the theme sheet's marker, the one fill that stands for the theme in use, over its row,
 /// installed once per page and run after every render that can move the row: a pick, a search, a
 /// mode press, an open. The marker glides when the pick changes and jumps when the list moves
-/// under it. Each name keeps its `--name-y`, so the band of the on-accent ink rides with the
+/// under it or a theme wipe is sweeping the change in. Each name keeps its `--name-y`, so the band of the on-accent ink rides with the
 /// marker's `--marker-y` frame by frame and every name reads at every frame. A list with no row
 /// lit drops `data-marker`, and the lit row, if any, falls back to its own fill.
 const THEME_MARKER_JS: &str = r"
@@ -81,15 +81,13 @@ if (!window.__oranguiThemeMarker) {
                 const now = list.__oranguiMarker === token && lit(list);
                 if (now) measure(list, now);
             };
-            // Under a theme wipe the glide waits for the sweep to end, so it plays on the live page
-            // rather than under a snapshot or behind the sweep's edge; with no wipe, it starts a
-            // frame on.
-            requestAnimationFrame(() => {
-                const wipe = 'wiping' in document.documentElement.dataset && window.__oranguiWipe;
-                if (wipe) wipe.finished.then(go, go);
-                else requestAnimationFrame(go);
-            });
-            return;
+            // Under a theme wipe the marker jumps to its row at once, so the sweep's new
+            // snapshot holds it there and it changes with the rest of the sheet; with no wipe,
+            // it glides from a frame on.
+            if (!('wiping' in document.documentElement.dataset)) {
+                requestAnimationFrame(() => requestAnimationFrame(go));
+                return;
+            }
         }
         list.style.transition = 'none';
         measure(list, row);
@@ -121,11 +119,14 @@ fn ThemeRow(
     enter_target: bool,
     theme: String,
     mut live: Signal<ThemeConfig>,
+    /// The theme the page shows, which a wipe moves inside its sweep: the row lights and draws
+    /// its dots by it, so the sheet changes with the page.
+    shown: ReadSignal<ThemeConfig>,
     dark: Memo<bool>,
     on_pick: EventHandler<ThemeConfig>,
     thumb: Option<Callback<ThemeConfig, Element>>,
 ) -> Element {
-    let is_selected = live.read().name == theme;
+    let is_selected = shown.read().name == theme;
     // A theme with no light mode shows, and is picked in, its dark one.
     let tile = ThemeConfig {
         name: theme.clone(),
@@ -150,7 +151,7 @@ fn ThemeRow(
                 }
                 let picked = ThemeConfig {
                     name: click_theme.clone(),
-                    is_dark: dark(),
+                    is_dark: live.peek().is_dark,
                 }
                 .in_supported_mode();
                 live.set(picked.clone());
@@ -217,14 +218,20 @@ pub fn ThemeSheet(
     /// After the rows, such as a Save dock.
     #[props(default)]
     children: Element,
+    /// The theme the page shows, where a wipe moves it inside its sweep after `theme` changes:
+    /// the lit row, the marker and the dots' mode follow it, so the sheet switches with the
+    /// page. `theme` itself when left out.
+    #[props(default)]
+    shown: Option<ReadSignal<ThemeConfig>>,
 ) -> Element {
+    let shown: ReadSignal<ThemeConfig> = shown.unwrap_or_else(|| theme.into());
     use_effect(|| {
         document::eval(THEME_KEYS_JS);
     });
     crate::theme_cursor::use_theme_cursor(open);
-    // The mode follows the live theme, so a mode flipped while the sheet is up shows in its dots
-    // and stays through a pick.
-    let dark = use_memo(move || theme.read().is_dark);
+    // The dots' mode follows the shown theme, so a mode flipped while the sheet is up turns them
+    // with the sweep, and stays through a pick.
+    let dark = use_memo(move || shown.read().is_dark);
     let mut query = use_signal(String::new);
 
     // Each open starts with an empty search. The lit row is always the one `theme` names.
@@ -236,7 +243,7 @@ pub fn ThemeSheet(
 
     // The marker follows the lit row wherever a render moves it.
     use_effect(move || {
-        let _pick = theme.read();
+        let _pick = shown.read();
         let _search = query.read();
         let _mode = dark();
         let _open = open();
@@ -253,7 +260,7 @@ pub fn ThemeSheet(
             if theme.peek().name != name {
                 let picked = ThemeConfig {
                     name: name.to_string(),
-                    is_dark: *dark.peek(),
+                    is_dark: theme.peek().is_dark,
                 }
                 .in_supported_mode();
                 theme.set(picked.clone());
@@ -292,6 +299,7 @@ pub fn ThemeSheet(
                             enter_target: target == Some(t),
                             theme: t.to_string(),
                             live: theme,
+                            shown,
                             dark,
                             on_pick: on_save,
                             thumb,

@@ -56,8 +56,6 @@ if (target && document.startViewTransition && !still) {
     // Tells the nav glide to stand down while the snapshots are in charge.
     root.dataset.wiping = "";
     wipe = document.startViewTransition(swap);
-    // The theme sheet's marker waits on it to glide once the sweep is over.
-    window.__oranguiWipe = wipe;
     wipe.finished.finally(() => delete root.dataset.wiping);
     try {
         await wipe.updateCallbackDone;
