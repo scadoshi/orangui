@@ -15,12 +15,24 @@
     let lift = 0;
     let frame = 0;
     const stacks = () => [...document.querySelectorAll('.toast-container:not(.toast-ghost)')];
+    // Whether `el` is on top at its middle, looking through the toasts, which sit over everything.
+    const onTop = (el) => {
+        const box = el.getBoundingClientRect();
+        if (box.width <= 0 || box.height <= 0) return false;
+        const top = document
+            .elementsFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+            .find((hit) => !hit.closest('.toast-container'));
+        return !top || el.contains(top);
+    };
+    // A dock's box while it can be seen: laid out, not hidden, and one of its buttons on top, so
+    // a dock under an open sheet or dialog counts for nothing.
     const shown = (el) => {
         const box = el.getBoundingClientRect();
         if (box.width <= 0 || box.height <= 0) return null;
         const style = getComputedStyle(el);
         if (style.visibility === 'hidden' || style.opacity === '0') return null;
-        return box;
+        const parts = el.children.length ? [...el.children] : [el];
+        return parts.some(onTop) ? box : null;
     };
     // How far the stack must rise from its corner so no shown dock sits under it.
     const clearance = (stack) => {
