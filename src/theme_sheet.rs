@@ -41,6 +41,78 @@ if (!window.__oranguiThemeKeys) {
 }
 "#;
 
+/// Places the theme sheet's marker, the one fill that stands for the theme in use, over its row,
+/// installed once per page and run after every render that can move the row: a pick, a search, a
+/// mode press, an open. The marker glides when the pick changes and jumps when the list moves
+/// under it. Each name keeps its `--name-y`, so the band of the on-accent ink rides with the
+/// marker's `--marker-y` frame by frame and every name reads at every frame. A list with no row
+/// lit drops `data-marker`, and the lit row, if any, falls back to its own fill.
+const THEME_MARKER_JS: &str = r"
+if (!window.__oranguiThemeMarker) {
+    const topIn = (el, list) => {
+        let y = 0;
+        while (el && el !== list) { y += el.offsetTop; el = el.offsetParent; }
+        return y;
+    };
+    const measure = (list, row) => {
+        list.style.setProperty('--marker-y', topIn(row, list) + 'px');
+        list.style.setProperty('--marker-h', row.offsetHeight + 'px');
+        for (const n of list.querySelectorAll('.pref-row-name')) {
+            n.style.setProperty('--name-y', topIn(n, list) + 'px');
+        }
+        list.dataset.marker = row.dataset.theme;
+    };
+    const lit = (list) => {
+        const row = list.querySelector('.pref-row.selected[data-theme]');
+        return row && row.offsetHeight > 0 ? row : null;
+    };
+    const place = (list, glide) => {
+        const token = (list.__oranguiMarker || 0) + 1;
+        list.__oranguiMarker = token;
+        const row = lit(list);
+        if (!row) {
+            delete list.dataset.marker;
+            return;
+        }
+        const was = list.dataset.marker;
+        if (glide && was && was !== row.dataset.theme
+            && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            const go = () => {
+                const now = list.__oranguiMarker === token && lit(list);
+                if (now) measure(list, now);
+            };
+            // Under a theme wipe the glide waits for the sweep to end, so it plays on the live page
+            // rather than under a snapshot or behind the sweep's edge; with no wipe, it starts a
+            // frame on.
+            requestAnimationFrame(() => {
+                const wipe = 'wiping' in document.documentElement.dataset && window.__oranguiWipe;
+                if (wipe) wipe.finished.then(go, go);
+                else requestAnimationFrame(go);
+            });
+            return;
+        }
+        list.style.transition = 'none';
+        measure(list, row);
+        void list.offsetHeight;
+        list.style.transition = '';
+    };
+    const watched = new WeakSet();
+    const sizes = new ResizeObserver((entries) => {
+        for (const e of entries) place(e.target, false);
+    });
+    window.__oranguiThemeMarker = () => {
+        for (const list of document.querySelectorAll('.theme-rows')) {
+            if (!watched.has(list)) {
+                watched.add(list);
+                sizes.observe(list);
+            }
+            place(list, true);
+        }
+    };
+}
+window.__oranguiThemeMarker();
+";
+
 /// One selectable theme row: name on the left, the host's thumbnail or the swatch dots on the
 /// right, inside the theme's own class, so colors stay defined only in themes.css.
 #[component]
@@ -65,6 +137,7 @@ fn ThemeRow(
     rsx! {
         button {
             r#type: "button",
+            "data-theme": "{theme}",
             class: match (is_selected, enter_target) {
                 (true, true) => "pref-row selected enter-target",
                 (true, false) => "pref-row selected",
@@ -84,7 +157,7 @@ fn ThemeRow(
                 on_pick.call(picked);
             },
             div { class: "pref-row-inner",
-                span { "{display_theme_name(&theme)}" }
+                span { class: "pref-row-name", "{display_theme_name(&theme)}" }
                 if let Some(thumb) = thumb {
                     div { class: "theme-thumb {palette}", {thumb.call(tile)} }
                 } else {
@@ -161,6 +234,15 @@ pub fn ThemeSheet(
         }
     });
 
+    // The marker follows the lit row wherever a render moves it.
+    use_effect(move || {
+        let _pick = theme.read();
+        let _search = query.read();
+        let _mode = dark();
+        let _open = open();
+        document::eval(THEME_MARKER_JS);
+    });
+
     let found = filter_theme_groups(&query());
     let top = top_theme(&found);
     let target = crate::theme_search::enter_target(&query(), top);
@@ -198,19 +280,22 @@ pub fn ThemeSheet(
             if found.is_empty() {
                 NoThemeMatch {}
             }
-            {leading}
-            for group in found {
-                div { class: "theme-group-label",
-                    span { class: "theme-group-name", "{group.label}" }
-                }
-                for t in group.themes {
-                    ThemeRow {
-                        enter_target: target == Some(t),
-                        theme: t.to_string(),
-                        live: theme,
-                        dark,
-                        on_pick: on_save,
-                        thumb,
+            div { class: "theme-rows",
+                div { class: "theme-marker", "aria-hidden": "true" }
+                {leading}
+                for group in found {
+                    div { class: "theme-group-label",
+                        span { class: "theme-group-name", "{group.label}" }
+                    }
+                    for t in group.themes {
+                        ThemeRow {
+                            enter_target: target == Some(t),
+                            theme: t.to_string(),
+                            live: theme,
+                            dark,
+                            on_pick: on_save,
+                            thumb,
+                        }
                     }
                 }
             }

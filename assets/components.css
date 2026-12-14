@@ -1241,6 +1241,83 @@ a.nav-dropdown-item.active:visited {
     }
 }
 
+/* ThemeSheet's rows, spaced as the sheet's column spaces its children. The theme in use is lit
+   by one marker under the rows, which the sheet's script sets at the lit row's --marker-y and
+   glides to a new pick; a row's own fill stands in only while no marker is placed. */
+@property --marker-y {
+    syntax: "<length>";
+    inherits: true;
+    initial-value: 0px;
+}
+
+.theme-rows {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    gap: inherit;
+    transition: --marker-y 180ms var(--ease-enter);
+}
+
+.theme-marker {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: -1;
+    height: var(--marker-h, 0px);
+    transform: translateY(var(--marker-y));
+    border-radius: var(--chip-radius);
+    background-color: var(--accent-primary);
+    pointer-events: none;
+}
+
+.theme-rows:not([data-marker]) > .theme-marker {
+    display: none;
+}
+
+/* Under a placed marker the lit row draws no fill, edge or ink of its own, and no row eases its
+   colors, so a theme change lands on every row in the frame it lands on the page. */
+.theme-rows .pref-row {
+    transition: none;
+}
+
+.theme-rows[data-marker] .pref-row.selected[data-theme] {
+    background: none;
+    border-color: transparent;
+    color: var(--text-primary);
+}
+
+/* A name's ink is the on-accent ink inside the marker's band and its own color outside it, cut
+   at the marker's edges in every frame of the glide. */
+.theme-rows[data-marker] .pref-row-name {
+    --band-top: calc(var(--marker-y) - var(--name-y, 0px));
+    --band-end: calc(var(--band-top) + var(--marker-h, 0px));
+    background-image: linear-gradient(
+        to bottom,
+        currentColor var(--band-top),
+        var(--on-accent-primary, var(--bg-primary)) var(--band-top),
+        var(--on-accent-primary, var(--bg-primary)) var(--band-end),
+        currentColor var(--band-end)
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+/* A lit row that is search's Enter target takes that row fill over the marker, and its own ink. */
+.bottom-sheet:has(.theme-search:focus) .theme-rows[data-marker] .pref-row.enter-target .pref-row-name {
+    background-image: none;
+    -webkit-text-fill-color: currentColor;
+}
+
+/* Reduced motion moves the marker to a new pick at once. */
+@media (prefers-reduced-motion: reduce) {
+    .theme-rows {
+        transition: none;
+    }
+}
+
 .theme-search:focus {
     outline: none;
     border-color: var(--accent-primary);
@@ -1256,8 +1333,8 @@ a.nav-dropdown-item.active:visited {
     color: var(--ink-text-muted, var(--text-muted));
 }
 
-.theme-search-bar + .theme-group-label,
-.theme-search-bar + .theme-search-empty + .theme-group-label {
+/* The first group sits right under the search bar, or at the top of a sheet with no search. */
+.theme-marker + .theme-group-label {
     margin-top: 0;
 }
 
