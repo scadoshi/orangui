@@ -1,8 +1,9 @@
 //! The ink gate for `assets/themes.css`, per `context/development/styling.md`.
 //!
 //! Every theme block carries an `--ink-<tone>` for each chip tone. The ink reads at 4.5:1 or better
-//! on everything a chip of that tone sits on: its 12% tint over `--bg-primary` and over `--bg-sink`,
-//! and either background bare. Inks are made for 4.6:1, a margin for the grounds a page paints
+//! on everything a chip of that tone sits on: its 12% tint over `--bg-primary`, over `--bg-sink` and
+//! over `--bg-raised` (a panel or a row), and each background bare. A hue that does not read as text
+//! on those grounds carries an `--ink-hue-<hue>` that does. Inks are made for 4.6:1, a margin for the grounds a page paints
 //! between these, so where the tone already reads at 4.6 the ink is the tone itself.
 
 #![expect(clippy::string_slice, reason = "a test: a bad slice fails it")]
@@ -38,15 +39,54 @@ const TARGET: f64 = 4.5;
 const MADE_FOR: f64 = 4.6;
 
 /// What a chip of `tone` sits on in this block: its tint over each background, and each bare.
-/// `--bg-sink` is mixed as the sheet's derived rule mixes it.
-fn grounds(block: &Block, tone: [f64; 3]) -> [[f64; 3]; 4] {
+/// `--bg-sink` and `--bg-raised` are mixed as the sheet's derived rule mixes them.
+fn grounds(block: &Block, tone: [f64; 3]) -> [[f64; 3]; 6] {
     let bg = block.color("bg-primary");
     let sink = if block.name.ends_with("-dark") {
         mix(bg, [0.0; 3], 0.85)
     } else {
         mix(bg, [1.0; 3], 0.65)
     };
-    [mix(tone, bg, 0.12), mix(tone, sink, 0.12), bg, sink]
+    let raised = mix(block.color("text-primary"), bg, 0.06);
+    [
+        mix(tone, bg, 0.12),
+        mix(tone, sink, 0.12),
+        mix(tone, raised, 0.12),
+        bg,
+        sink,
+        raised,
+    ]
+}
+
+/// The hues a theme may name, each of which a job can draw as text.
+const HUES: [&str; 7] = ["red", "orange", "yellow", "green", "aqua", "blue", "purple"];
+
+#[test]
+fn every_hue_reads_as_text_or_has_an_ink_that_does() {
+    let mut failures = Vec::new();
+    for block in &blocks() {
+        if keeps_official_colors(&block.name) {
+            continue;
+        }
+        for hue in HUES {
+            let name = format!("hue-{hue}");
+            if !block.has(&name) {
+                continue;
+            }
+            let tone = block.color(&name);
+            let ink_name = format!("ink-hue-{hue}");
+            let ink = if block.has(&ink_name) {
+                block.color(&ink_name)
+            } else {
+                tone
+            };
+            let reads = worst(block, ink, tone);
+            if reads < TARGET {
+                failures.push(format!("{} --{ink_name} reads {reads:.2}", block.name));
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
 fn worst(block: &Block, text: [f64; 3], tone: [f64; 3]) -> f64 {

@@ -77,6 +77,11 @@ pub(crate) fn blocks() -> Vec<Block> {
 }
 
 impl Block {
+    /// Whether the block sets `--{key}`.
+    pub(crate) fn has(&self, key: &str) -> bool {
+        self.vars.iter().any(|(k, _)| k == key)
+    }
+
     /// The value of `--{key}` as written.
     pub(crate) fn raw(&self, key: &str) -> &str {
         match self.vars.iter().find(|(k, _)| k == key) {
