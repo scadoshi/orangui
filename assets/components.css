@@ -3177,8 +3177,47 @@ html:has(.bottom-sheet) > body {
     initial-value: 0px;
 }
 
-/* A row that scrolls sideways has no edge fade: its content meets the edge
-   and clips, and a cut-off item is the sign there is more. */
+.diagram-scroll,
+.scroll-fade-x {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade-left), #000 calc(100% - var(--fade-right)), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 var(--fade-left), #000 calc(100% - var(--fade-right)), transparent);
+}
+
+@supports (animation-timeline: scroll()) {
+    .diagram-scroll,
+    .scroll-fade-x {
+        animation: scroll-fade-x linear both;
+        animation-timeline: scroll(self inline);
+    }
+}
+
+@keyframes scroll-fade-x {
+    from {
+        --fade-left: 0px;
+        --fade-right: 1.5rem;
+    }
+
+    8% {
+        --fade-left: 1.5rem;
+    }
+
+    92% {
+        --fade-right: 1.5rem;
+    }
+
+    to {
+        --fade-left: 1.5rem;
+        --fade-right: 0px;
+    }
+}
+
+/* The same for a box that scrolls up and down: the rows dissolve into the
+   edge they are leaving instead of being cut. */
+@property --fade-top {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+}
 
 @property --fade-bottom {
     syntax: "<length>";
@@ -3186,7 +3225,49 @@ html:has(.bottom-sheet) > body {
     initial-value: 0px;
 }
 
-/* A box that scrolls up and down has no edge fade either. */
+.scroll-fade-y {
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent);
+    mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent);
+}
+
+@supports (animation-timeline: scroll()) {
+    .scroll-fade-y {
+        animation: scroll-fade-y linear both;
+        animation-timeline: scroll(self block);
+    }
+}
+
+@keyframes scroll-fade-y {
+    from {
+        --fade-top: 0px;
+        --fade-bottom: 1.5rem;
+    }
+
+    8% {
+        --fade-top: 1.5rem;
+    }
+
+    92% {
+        --fade-bottom: 1.5rem;
+    }
+
+    to {
+        --fade-top: 1.5rem;
+        --fade-bottom: 0px;
+    }
+}
+
+/* ==============================
+   heat grid: a year of days, a column per week (HeatGrid)
+   ============================== */
+
+/* Wraps a chart wider than a phone so it scrolls sideways. Stops at either
+   end rather than rubber-banding the chart's edge into empty space. */
+.chart-scroll {
+    overflow-x: auto;
+    overscroll-behavior-x: none;
+    scrollbar-width: thin;
+}
 
 .heat-grid {
     display: block;
