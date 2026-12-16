@@ -3039,11 +3039,17 @@ html:has(.bottom-sheet) > body {
         opacity 0.2s ease;
 }
 
-/* Its hit area reaches 44px each way past the box, whatever the box's size. */
+/* Its hit area reaches 44px each way past the box, whatever the box's size.
+   A field's hidden clear has none, so it never reaches past the field and
+   widens what scrolls around it. */
 .input-clear-btn::before {
     content: "";
     position: absolute;
     inset: calc((100% - 2.75rem) / 2);
+}
+
+.input-clear-wrap:not(.has-text) > .input-clear-btn::before {
+    content: none;
 }
 
 /* Under reduced motion the field gives up the button's width at once and
