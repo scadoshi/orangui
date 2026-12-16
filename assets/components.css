@@ -365,6 +365,13 @@ a.stat-chip {
     --tone-ink: var(--ink-color-money, var(--color-money));
 }
 
+/* Information worth a glance, such as a date a page was last updated: the
+   theme's blue, or its accent where it has no blue. */
+.stat-chip-info {
+    --tone: var(--hue-blue, var(--accent-primary));
+    --tone-ink: var(--ink-hue-blue, var(--hue-blue, var(--ink-accent-primary, var(--accent-primary))));
+}
+
 /* A heading as a chip, in the theme's heading accent: a section's title
    inside a panel, such as a chart's or a shortcuts group's, in sentence case. */
 .stat-chip-heading {
