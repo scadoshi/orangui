@@ -501,6 +501,25 @@ a.stat-chip {
     background-color: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
 }
 
+/* A chip that carries the info role (a card's roles and tags) is the
+   theme's blue tint under its blue ink, as .stat-chip-info is, until it is
+   selected. Hover and press keep the tint and answer with the brightness
+   and shadow every control takes. */
+.chip.chip-info:not(.selected) {
+    --fill: color-mix(in srgb, var(--hue-blue, var(--accent-primary)) 12%, transparent);
+    --on-fill: var(--ink-hue-blue, var(--hue-blue, var(--ink-accent-primary, var(--accent-primary))));
+}
+
+@media (hover: hover) {
+    .chip.chip-info:not(.selected, :disabled, [aria-disabled="true"], .disabled):hover {
+        background-color: var(--fill);
+    }
+}
+
+.chip.chip-info:not(.selected, :disabled, [aria-disabled="true"], .disabled):active {
+    background-color: var(--fill);
+}
+
 /* Hover and press move a colored fill away from its ink, toward the ink
    turned inside out, as a dialog's confirm does. A browser without relative
    colors keeps the fill. */
