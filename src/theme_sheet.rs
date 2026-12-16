@@ -173,6 +173,23 @@ fn ThemeRow(
     }
 }
 
+/// Puts an opening theme sheet's list at its top, or, where the top would leave the lit row out
+/// of view, centers that row, so a reopened sheet never shows wherever the last one was left.
+/// Waits a frame for the sheet to be shown.
+const OPEN_SCROLL_JS: &str = r"
+requestAnimationFrame(() => {
+    for (const box of document.querySelectorAll('.bottom-sheet.show > .sheet-content')) {
+        if (!box.querySelector('.theme-rows')) continue;
+        box.scrollTop = 0;
+        const row = box.querySelector('.theme-rows .pref-row.selected');
+        if (!row) continue;
+        const r = row.getBoundingClientRect();
+        const b = box.getBoundingClientRect();
+        if (r.bottom > b.bottom) box.scrollTop += r.top - b.top - (b.height - r.height) / 2;
+    }
+});
+";
+
 /// Bottom sheet for picking a theme. A tap draws the app in the pick by
 /// setting `theme`, the app's live theme, and hands it to `on_save` at
 /// once; the sheet stays open to keep browsing, and the ×, a drag down and
@@ -234,10 +251,13 @@ pub fn ThemeSheet(
     let dark = use_memo(move || shown.read().is_dark);
     let mut query = use_signal(String::new);
 
-    // Each open starts with an empty search. The lit row is always the one `theme` names.
+    // Each open starts with an empty search, at the top of the list, or with the lit row
+    // centered when the top would leave it out of view. The lit row is always the one `theme`
+    // names.
     use_effect(move || {
         if open() {
             query.set(String::new());
+            document::eval(OPEN_SCROLL_JS);
         }
     });
 
