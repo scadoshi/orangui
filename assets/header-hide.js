@@ -1,7 +1,8 @@
 // The app header follows the scroll: scrolling a screen's content down
 // slides its header up, point for point, its contents fading into the bar's
 // background as it goes until it is gone, and any scroll up brings it back
-// the same way. At the top of the content it is always fully shown. The
+// the same way. At the top of the content it is always fully shown, and it
+// stays shown on content too short to scroll it all the way away. The
 // header is a `.header-hides` child of a `.screen`, over the screen's
 // `.screen-content`; the part of it that pads the status bar's inset stays
 // over the strip. While a drawer or a dialog is open the header holds where it
@@ -37,7 +38,10 @@
 
             const height = header.offsetHeight - (parseFloat(getComputedStyle(header).paddingTop) || 0);
             let pushed = (offset.get(header) || 0) + (top - previous);
-            pushed = top <= 0 ? 0 : Math.min(height, Math.max(0, pushed));
+            // Content too short to scroll the whole header away keeps it
+            // shown, so its end never parks the header half under the
+            // status bar.
+            pushed = top <= 0 || bottom < height ? 0 : Math.min(height, Math.max(0, pushed));
             offset.set(header, pushed);
             header.style.transform = pushed ? `translateY(${-pushed}px)` : "";
             header.style.setProperty("--header-fade", String(1 - pushed / height));

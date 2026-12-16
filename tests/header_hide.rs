@@ -32,7 +32,7 @@ fn the_status_bar_inset_stays_over_the_strip_and_the_top_shows_it_all() {
             "header.offsetHeight - (parseFloat(getComputedStyle(header).paddingTop) || 0)"
         )
     );
-    assert!(HEADER_HIDE_JS.contains("pushed = top <= 0 ? 0 :"));
+    assert!(HEADER_HIDE_JS.contains("pushed = top <= 0 || bottom < height ? 0 :"));
 }
 
 #[test]

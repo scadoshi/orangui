@@ -260,7 +260,8 @@ pub const NAV_GLIDE_JS: &str = include_str!("../assets/nav-glide.js");
 pub const SCROLL_FADE_JS: &str = include_str!("../assets/scroll-fade.js");
 /// The apps' header that hides as the content scrolls: a `.header-hides` child of a `.screen`
 /// slides up point for point as its `.screen-content` scrolls down, its children fading into its
-/// background, and comes back the same way on any scroll up; at the top it is fully shown. It
+/// background, and comes back the same way on any scroll up; at the top, and on content too short
+/// to scroll it all the way away, it is fully shown. It
 /// holds still while a drawer or a dialog is open. The header pads the status bar's inset itself
 /// and keeps that part over the strip. [`APP_CSS`] holds its fade. Inline it once with
 /// `document::Script`.
