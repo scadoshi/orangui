@@ -1538,6 +1538,13 @@ a.nav-dropdown-item.active:visited {
     cursor: default;
 }
 
+/* Pressed, a dock button takes every control's pressed look: darker, with
+   no shadow, as if pushed in. A lit toggle keeps its look. */
+.action-dock-btn:not(:disabled, [aria-disabled="true"], .action-dock-on):active {
+    filter: brightness(var(--control-press-brightness));
+    box-shadow: none;
+}
+
 /* The arrow after a link that leaves (icons::ExternalArrow): a box the
    text's size, so the drawing sits at its x-height, with a heavy round
    stroke. */
