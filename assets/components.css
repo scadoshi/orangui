@@ -3029,14 +3029,8 @@ html:has(.bottom-sheet) > body {
 
 /* The button is a plain × in a filled square, in the neutral button fill
    and the field's own corner: no outline, not red. */
-/* Soft: a clear outside a wrap is as tall as a field. */
-:where(.input-clear-btn) {
-    --clear-size: var(--field-h, 2.875rem);
-}
-
 .input-clear-btn {
     flex: 0 0 auto;
-    align-self: stretch;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -3091,7 +3085,6 @@ html:has(.bottom-sheet) > body {
 }
 
 .input-clear-wrap.has-text > .input-clear-btn {
-    width: var(--clear-size);
     opacity: 1;
     scale: 1;
     pointer-events: auto;

@@ -2,8 +2,8 @@
 //! label reads at 4.5:1 on its fill in every theme, at rest, under a mouse and pressed, on the page
 //! and on a raised surface. The fills and their steps are read from the stylesheet and the colors
 //! from each theme, so a change to either that loses contrast fails here. A sheet's header leads
-//! with its title and ends on a plain ×; a field's clear is a plain × in a filled squircle as tall
-//! as the field; a label sits left.
+//! with its title and ends on a plain ×; a field's clear is a plain × in a filled squircle inside
+//! the field's right end; a label sits left.
 
 #![expect(
     clippy::string_slice,
@@ -351,11 +351,13 @@ fn a_sheet_s_close_is_a_plain_x_that_reads_and_reaches_44px() {
 }
 
 /// A field's clear is a plain × in the neutral button fill, a step deeper under a mouse, with no
-/// outline and not red, in the field's own squircle corner; it stands as tall as the field and as
-/// wide, and reaches 44px each way. Its ink is the text color on the gray, which
-/// [`the_gray_reads_at_every_step_on_every_surface_in_every_theme`] holds at 4.5:1.
+/// outline and not red, in the field's own squircle corner. It sits inside the field's right end,
+/// inset from its edges, in a square the field's height less that inset; the field keeps the wrap's
+/// full width and only stops its text short of the ×. It reaches 44px each way. Its ink is the
+/// text color on the gray, which [`the_gray_reads_at_every_step_on_every_surface_in_every_theme`]
+/// holds at 4.5:1.
 #[test]
-fn a_field_s_clear_is_a_plain_x_in_a_filled_squircle_as_tall_as_the_field() {
+fn a_field_s_clear_is_a_plain_x_in_a_filled_squircle_inside_the_field() {
     let clear = rule(COMPONENTS, ".input-clear-btn", "font-size");
     assert_eq!(
         value(clear, "background-color"),
@@ -364,38 +366,68 @@ fn a_field_s_clear_is_a_plain_x_in_a_filled_squircle_as_tall_as_the_field() {
     assert_eq!(value(clear, "color"), "var(--text-primary)");
     assert_eq!(value(clear, "border"), "none");
     assert_eq!(value(clear, "border-radius"), "var(--chip-radius)");
-    assert_eq!(value(clear, "align-self"), "stretch", "the field's height");
     let hover = rule(COMPONENTS, "    .input-clear-btn:hover", "background-color");
     assert_eq!(
         value(hover, "background-color"),
         "color-mix(in srgb, var(--text-primary) var(--gray-hover), transparent)"
     );
+
+    let sizes = rule(COMPONENTS, ":where(.input-clear-wrap)", "--clear-size");
+    assert_eq!(
+        value(sizes, "--clear-size"),
+        "calc(var(--field-h, 2.875rem) - 2 * var(--clear-inset))",
+        "the field's height less the inset each side"
+    );
+    let wrap = rule(COMPONENTS, ".input-clear-wrap", "grid-template-columns");
+    assert_eq!(value(wrap, "display"), "grid");
+    assert_eq!(
+        value(wrap, "grid-template-columns"),
+        "minmax(0, 1fr)",
+        "one cell"
+    );
+    assert_eq!(value(wrap, "width"), "100%");
+    assert_eq!(
+        value(
+            rule(COMPONENTS, ".input-clear-wrap > *", "grid-area"),
+            "grid-area"
+        ),
+        "1 / 1",
+        "the field and its × share the one cell, so the field runs the full width"
+    );
     assert_eq!(
         value(
             rule(
                 COMPONENTS,
-                ".input-clear-wrap.has-text > .input-clear-btn",
-                "width"
+                ".input-clear-wrap.has-text > :first-child",
+                "padding-right"
             ),
-            "width"
+            "padding-right"
         ),
-        "var(--clear-size)"
+        "calc(var(--clear-size) + 2 * var(--clear-inset))",
+        "the field's text stops short of the ×"
+    );
+    let inside = rule(
+        COMPONENTS,
+        ".input-clear-wrap > .input-clear-btn",
+        "justify-self",
     );
     assert_eq!(
-        value(
-            rule(COMPONENTS, ":where(.input-clear-btn)", "--clear-size"),
-            "--clear-size"
-        ),
-        "var(--field-h, 2.875rem)",
-        "the field's height"
+        value(inside, "justify-self"),
+        "end",
+        "the field's right end"
     );
+    assert_eq!(value(inside, "align-self"), "center");
+    assert_eq!(value(inside, "width"), "var(--clear-size)");
+    assert_eq!(value(inside, "height"), "var(--clear-size)");
+    assert_eq!(value(inside, "margin"), "0 var(--clear-inset) 0 0");
+
     assert!(
         APP.contains("height: var(--field-h, 2.875rem);"),
         "a field on a page is 46px tall"
     );
     assert!(
         APP.contains(".input-clear-wrap:has(> .input-compact) {\n    --field-h: 2.25rem;"),
-        "a small field, and the clear beside it, is 36px"
+        "a small field, and the clear inside it, is 36px"
     );
     assert!(
         APP.contains("@media (pointer: coarse) {\n    .input-compact,"),
