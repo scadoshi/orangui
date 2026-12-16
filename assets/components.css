@@ -1209,6 +1209,8 @@ a.nav-dropdown-item.active:visited {
    cursor brings into view, and the group heading above it, land below the bar. */
 .sheet-content:has(.theme-search-bar) {
     scroll-padding-top: calc(var(--panel-pad) + 2.25rem + var(--space-3));
+    /* The bar's height, stuck at the top of the scroll. */
+    --fade-inset-top: calc(var(--panel-pad) + 2.25rem + var(--space-3));
 }
 
 .theme-search-bar {
@@ -3282,8 +3284,14 @@ html:has(.bottom-sheet) > body {
     }
 }
 
-/* The same for a box that scrolls up and down: the rows dissolve into the
-   edge they are leaving instead of being cut. */
+/* The same for a box that scrolls up and down, and for every drawer's body
+   (a sheet's content, or a panel's body inside a sheet or popout): the rows dissolve
+   into the edge they are leaving instead of being cut. Each fade hugs its
+   edge, 1.5rem tall, and shows only while content is past that edge: the top
+   one grows over the first 1.5rem of the scroll, the bottom one goes over the
+   last 1.5rem. A box that fits has no scroll and so no fade. A box with a
+   pinned bar at its top (the theme sheets' search) sets --fade-inset-top to
+   the bar's height, so the fade hangs under the bar, which stays whole. */
 @property --fade-top {
     syntax: "<length>";
     inherits: false;
@@ -3296,34 +3304,43 @@ html:has(.bottom-sheet) > body {
     initial-value: 0px;
 }
 
-.scroll-fade-y {
-    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent);
-    mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent);
+.scroll-fade-y,
+.bottom-sheet > .sheet-content,
+:is(.bottom-sheet, .popout) .panel-body {
+    -webkit-mask-image: linear-gradient(to bottom, #000 var(--fade-inset-top, 0px), transparent var(--fade-inset-top, 0px), #000 calc(var(--fade-inset-top, 0px) + var(--fade-top)), #000 calc(100% - var(--fade-bottom)), transparent);
+    mask-image: linear-gradient(to bottom, #000 var(--fade-inset-top, 0px), transparent var(--fade-inset-top, 0px), #000 calc(var(--fade-inset-top, 0px) + var(--fade-top)), #000 calc(100% - var(--fade-bottom)), transparent);
 }
 
 @supports (animation-timeline: scroll()) {
-    .scroll-fade-y {
-        animation: scroll-fade-y linear both;
-        animation-timeline: scroll(self block);
+    .scroll-fade-y,
+    .bottom-sheet > .sheet-content,
+    :is(.bottom-sheet, .popout) .panel-body {
+        animation:
+            scroll-fade-top linear both,
+            scroll-fade-bottom linear both;
+        animation-timeline: scroll(self block), scroll(self block);
+        animation-range:
+            0px 1.5rem,
+            calc(100% - 1.5rem) 100%;
     }
 }
 
-@keyframes scroll-fade-y {
+@keyframes scroll-fade-top {
     from {
         --fade-top: 0px;
-        --fade-bottom: 1.5rem;
-    }
-
-    8% {
-        --fade-top: 1.5rem;
-    }
-
-    92% {
-        --fade-bottom: 1.5rem;
     }
 
     to {
         --fade-top: 1.5rem;
+    }
+}
+
+@keyframes scroll-fade-bottom {
+    from {
+        --fade-bottom: 1.5rem;
+    }
+
+    to {
         --fade-bottom: 0px;
     }
 }

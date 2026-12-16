@@ -1,10 +1,11 @@
 // Scroll fade for browsers without scroll timelines (Firefox, older Safari):
 // sets the --fade-left/--fade-right widths that components.css otherwise
 // animates on every .scroll-fade-x and .diagram-scroll, and --fade-top/
-// --fade-bottom on every .scroll-fade-y, following the same keyframes. No
-// fade at the start edge at the start, none at the end edge at the end, the
-// full 1.5rem once the box is 8% in from either end, and none on a box that
-// does not overflow. Browsers with scroll timelines return at once.
+// --fade-bottom on every .scroll-fade-y and drawer or popout body, following the same
+// keyframes. No fade at the start edge at the start, none at the end edge at
+// the end, and none on a box that does not overflow. Sideways, the full
+// 1.5rem once the box is 8% in from either end; up and down, once it is
+// 1.5rem in. Browsers with scroll timelines return at once.
 //
 // The MutationObserver picks up boxes the SPA router mounts after load.
 //
@@ -15,18 +16,23 @@
     if (CSS.supports("animation-timeline: scroll()") || window.__oranguiScrollFade) return;
     window.__oranguiScrollFade = true;
 
-    const BOXES = ".scroll-fade-x, .diagram-scroll, .scroll-fade-y";
+    const SIDEWAYS = ".scroll-fade-x, .diagram-scroll";
+    const BOXES = `${SIDEWAYS}, .scroll-fade-y, .bottom-sheet > .sheet-content, :is(.bottom-sheet, .popout) .panel-body`;
     const RAMP = 0.08;
 
     const update = (el) => {
-        const vertical = el.classList.contains("scroll-fade-y");
+        const vertical = !el.matches(SIDEWAYS);
         const range = vertical
             ? el.scrollHeight - el.clientHeight
             : el.scrollWidth - el.clientWidth;
         let start = 0;
         let end = 0;
-        if (range > 0) {
-            const progress = (vertical ? el.scrollTop : el.scrollLeft) / range;
+        if (range > 0 && vertical) {
+            const edge = 1.5 * parseFloat(getComputedStyle(document.documentElement).fontSize);
+            start = Math.min(el.scrollTop / edge, 1);
+            end = Math.min((range - el.scrollTop) / edge, 1);
+        } else if (range > 0) {
+            const progress = el.scrollLeft / range;
             start = Math.min(progress / RAMP, 1);
             end = Math.min((1 - progress) / RAMP, 1);
         }
