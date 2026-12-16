@@ -1213,15 +1213,12 @@ a.nav-dropdown-item.active:visited {
 /* Focus draws a 2px ring in the accent, which clears 3:1 on every panel,
    in place of the browser's; a hover lifts the edge where the device
    hovers. */
+/* Its clear sits inside the 36px search. */
 .theme-search-bar .input-clear-wrap {
+    --clear-size: calc(2.25rem - 2 * var(--clear-inset));
     flex: 1 1 0%;
     min-width: 0;
     margin-bottom: 0;
-}
-
-/* Its clear is as wide as the search is tall. */
-.theme-search-bar .input-clear-btn {
-    --clear-size: 2.25rem;
 }
 
 /* The field's Search label chip sits on its left, on its center line. */
@@ -2995,27 +2992,44 @@ html:has(.bottom-sheet) > body {
 }
 
 /* ---- ClearWrap (orangui::ClearWrap) ----
-   The × beside a field's right end while it holds something: the field
-   gives up the button's width as it slides in and takes it back when the
-   field empties. The wrap carries the field's bottom margin so the row
-   centers on the box, not the box and its margin. */
+   The × inside a field's right end while it holds something: the field
+   keeps its full width at all times and only keeps its text clear of the
+   ×. The wrap carries the field's bottom margin so the row centers on the
+   box, not the box and its margin. */
+/* Soft: --clear-inset is the room between the × and the field's edges,
+   and --clear-size the ×'s square, the field's height less that room. */
+:where(.input-clear-wrap) {
+    --clear-inset: 0.3125rem;
+    --clear-size: calc(var(--field-h, 2.875rem) - 2 * var(--clear-inset));
+}
+
+/* The field and its × share the wrap's one cell, the × laid over the
+   field's right end, so the field runs the wrap's full width. */
 .input-clear-wrap {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     align-items: center;
     width: 100%;
     margin-bottom: var(--space-4);
 }
 
+.input-clear-wrap > * {
+    grid-area: 1 / 1;
+}
+
 .input-clear-wrap > :first-child {
-    flex: 1 1 auto;
     min-width: 0;
     margin: 0;
 }
 
-/* The button is a plain × in a filled square as tall as the field, in the
-   neutral button fill and the field's own corner: no outline, not red. It
-   slides in from no width as the field fills. */
-/* Soft: its width, the field's height. */
+/* While the × shows, the field's text stops short of it. */
+.input-clear-wrap.has-text > :first-child {
+    padding-right: calc(var(--clear-size) + 2 * var(--clear-inset));
+}
+
+/* The button is a plain × in a filled square, in the neutral button fill
+   and the field's own corner: no outline, not red. */
+/* Soft: a clear outside a wrap is as tall as a field. */
 :where(.input-clear-btn) {
     --clear-size: var(--field-h, 2.875rem);
 }
@@ -3061,19 +3075,35 @@ html:has(.bottom-sheet) > body {
     content: none;
 }
 
-/* Under reduced motion the field gives up the button's width at once and
-   only the button's fade runs. */
-@media (prefers-reduced-motion: reduce) {
-    .input-clear-btn {
-        transition: opacity 0.2s ease;
-    }
+/* In a wrap it sits inside the field's right end, inset from its edges,
+   and grows in as the field fills. */
+.input-clear-wrap > .input-clear-btn {
+    --clear-size: inherit;
+    justify-self: end;
+    align-self: center;
+    width: var(--clear-size);
+    height: var(--clear-size);
+    margin: 0 var(--clear-inset) 0 0;
+    scale: 0.6;
+    transition:
+        opacity 0.2s ease,
+        scale 0.2s ease;
 }
 
 .input-clear-wrap.has-text > .input-clear-btn {
     width: var(--clear-size);
-    margin-left: var(--space-2);
     opacity: 1;
+    scale: 1;
     pointer-events: auto;
+}
+
+/* Under reduced motion only the button's fade runs. */
+@media (prefers-reduced-motion: reduce) {
+    .input-clear-btn,
+    .input-clear-wrap > .input-clear-btn {
+        scale: none;
+        transition: opacity 0.2s ease;
+    }
 }
 
 @media (hover: hover) {
