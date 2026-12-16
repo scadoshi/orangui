@@ -1432,6 +1432,15 @@ a.nav-dropdown-item.active:visited {
     --gray-press: 14%;
 }
 
+/* A disabled icon square dims its icon as a dock's disabled button does,
+   since its faint gray alone reads as enabled (the sun for a dark-only
+   theme). */
+.nav-icon:disabled {
+    --on-fill: color-mix(in srgb, var(--text-primary) 35%, var(--bg-primary));
+    color: var(--on-fill);
+    cursor: default;
+}
+
 /* Plain, so it beats .mode-icon's own text-line size and baseline shift. */
 .nav-icon .action-dock-icon,
 .nav-icon .mode-icon,
