@@ -190,9 +190,12 @@ pub fn NavBar(
 
 /// Whether the hamburger shows, read from the page: `None` until it answers, and always for a
 /// [`NavFold::Panel`], which never asks. A bar keeps the fold it mounted with. The second value
-/// marks the toggle the page reads.
-fn use_folded(fold: NavFold) -> (Signal<Option<bool>>, Option<u64>) {
+/// marks the toggle the page reads. It is set once the bar has mounted in the browser, never in a
+/// server render: a prerendered page keeps the server's attributes through hydration, and the
+/// server's count of bars is not the browser's.
+fn use_folded(fold: NavFold) -> (Signal<Option<bool>>, Signal<Option<u64>>) {
     let mut folded = use_signal(|| None);
+    let mut mark = use_signal(|| None);
     let id = use_hook(|| {
         (fold == NavFold::Drawer).then(|| crate::page_keys::NEXT_ID.fetch_add(1, Ordering::Relaxed))
     });
@@ -207,12 +210,17 @@ fn use_folded(fold: NavFold) -> (Signal<Option<bool>>, Option<u64>) {
             });
         }
     });
+    use_effect(move || {
+        if id.is_some() && mark.peek().is_none() {
+            mark.set(id);
+        }
+    });
     use_drop(move || {
         if let Some(id) = id {
             document::eval(&FOLD_DROP_JS.replace("__ID__", &id.to_string()));
         }
     });
-    (folded, id)
+    (folded, mark)
 }
 
 /// What [`NavBar`] draws from, with whether the hamburger shows read once.
@@ -225,8 +233,8 @@ struct NavParts {
     fold: NavFold,
     /// Whether the hamburger shows, `None` until the page answers.
     folded: Signal<Option<bool>>,
-    /// The `data-nav-fold` mark on the toggle, for a [`NavFold::Drawer`].
-    toggle: Option<u64>,
+    /// The `data-nav-fold` mark on the toggle, for a [`NavFold::Drawer`], once mounted.
+    toggle: Signal<Option<u64>>,
 }
 
 /// The bar itself, with every hook [`NavBar`] runs past the fold reader.
@@ -303,7 +311,7 @@ fn nav_bar(parts: NavParts) -> Element {
                     class: "{toggle_class}",
                     aria_label: "Toggle navigation menu",
                     aria_expanded: "{open()}",
-                    "data-nav-fold": toggle.map(|id| id.to_string()),
+                    "data-nav-fold": toggle().map(|id| id.to_string()),
                     onclick: move |_| {
                         let next = !open();
                         open.set(next);
@@ -415,6 +423,7 @@ mod tests {
     fn DrawerBar(case: Case) -> Element {
         let open = use_signal(|| true);
         let folded = use_signal(|| case.folded);
+        let toggle = use_signal(|| Some(7));
         HELD.with(|held| held.set(Some(*open.peek())));
         nav_bar(NavParts {
             open,
@@ -424,7 +433,7 @@ mod tests {
             trailing: case.trailing.then(|| rsx! { FoldsTheNav {} }),
             fold: NavFold::Drawer,
             folded,
-            toggle: Some(7),
+            toggle,
         })
     }
 
