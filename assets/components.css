@@ -3901,9 +3901,10 @@ html[data-wipe="left"]::view-transition-new(root) {
 
    A link in running text, which has no class: the accent, with no
    underline at rest, under a mouse or on focus; the color is what marks it
-   as a link. A soft default, so a host's own link rule wins. */
-:where(a:not([class])),
-:where(a:not([class]):visited) {
+   as a link. A soft default, so a host's own link rule wins. A menu
+   drawer's rows are not running text and keep their own color. */
+:where(a:not([class], .menu-rows a)),
+:where(a:not([class], .menu-rows a):visited) {
     color: var(--ink-accent-primary, var(--accent-primary));
     text-decoration: none;
     transition: color 0.15s ease;
