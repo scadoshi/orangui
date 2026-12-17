@@ -2208,8 +2208,13 @@ html:has(.bottom-sheet) > body {
     z-index: var(--overlay-z, 240);
 }
 
+/* The sheet keeps the drawer's top-right corner and is as tall as its rows.
+   A list longer than the window runs it to the window's foot, and the
+   content scrolls there with the drawer's edge fades. */
 .shortcuts-layer .bottom-sheet {
     z-index: calc(var(--overlay-z, 240) + 1);
+    bottom: auto;
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 2 * var(--space-3));
 }
 
 /* ---- Sheet forms (orangui::SheetFrame) ----
