@@ -65,8 +65,8 @@
     --chip-h: var(--control-sm);
     --button-h: var(--control-md);
     --button-main-h: var(--control-lg);
-    /* A field's clear ×: md beside the 46px field, sm beside a 36px one
-       (app.css). */
+    /* A clear's square outside a field; a field's clear in its wrap
+       stands at sm beside the field. */
     --clear-size: var(--control-md);
     /* The nav's row: its icon squares and text links stand a button tall. */
     --nav-square: var(--button-h);
@@ -1274,9 +1274,8 @@ a.nav-dropdown-item.active:visited {
 /* Focus draws a 2px ring in the accent, which clears 3:1 on every panel,
    in place of the browser's; a hover lifts the edge where the device
    hovers. */
-/* Its clear sits inside the 36px search. */
+/* The search and its clear fill the bar's row. */
 .theme-search-bar .input-clear-wrap {
-    --clear-size: var(--control-sm);
     flex: 1 1 0%;
     min-width: 0;
     margin-bottom: 0;
@@ -3069,28 +3068,22 @@ html:has(.bottom-sheet) > body {
 }
 
 /* ---- ClearWrap (orangui::ClearWrap) ----
-   The × inside a field's right end while it holds something: the field
-   keeps its full width at all times and only keeps its text clear of the
-   ×. The wrap carries the field's bottom margin so the row centers on the
-   box, not the box and its margin. */
-/* Soft: --clear-inset is the room between the × and the field's edges.
-   --clear-size, the ×'s square, is the field's height less that room, a
-   step of the button scale: md under a 46px field (set at the root) and
-   sm wherever a 36px field is set. */
-:where(.input-clear-wrap) {
-    --clear-inset: 0.3125rem;
-}
-
-/* The field and its × share the wrap's one cell, the × laid over the
-   field's right end, so the field runs the wrap's full width. */
+   A field and its clear ×, the × outside the box at its right, never inside
+   it. The pair fills the wrap's width: empty, the field runs the whole
+   width and the × takes no room; as the field fills, the field eases
+   shorter on its right and the × eases in beside it, the regular gap away,
+   and the reverse when it empties. The wrap carries the field's bottom
+   margin so the row centers on the box, not the box and its margin. */
 .input-clear-wrap {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     width: 100%;
     margin-bottom: var(--space-4);
 }
 
+/* Whatever else the wrap holds (a match pane, a ghost) shares the field's
+   cell; only the × takes the second column. */
 .input-clear-wrap > * {
     grid-area: 1 / 1;
 }
@@ -3098,11 +3091,6 @@ html:has(.bottom-sheet) > body {
 .input-clear-wrap > :first-child {
     min-width: 0;
     margin: 0;
-}
-
-/* While the × shows, the field's text stops short of it. */
-.input-clear-wrap.has-text > :first-child {
-    padding-right: calc(var(--clear-size) + 2 * var(--clear-inset));
 }
 
 /* The button is a plain × in a filled square, in the neutral button fill
@@ -3147,22 +3135,28 @@ html:has(.bottom-sheet) > body {
     content: none;
 }
 
-/* In a wrap it sits inside the field's right end, inset from its edges,
-   and grows in as the field fills. */
+/* In a wrap it stands in the second column, the sm square, centered on the
+   field. Empty, it is zero wide with no gap, so the field reaches the edge;
+   its width and gap ease in as the field fills, which eases the field
+   shorter, and ease out as it empties. */
 .input-clear-wrap > .input-clear-btn {
-    --clear-size: inherit;
-    justify-self: end;
+    --clear-size: var(--control-sm);
+    grid-area: 1 / 2;
     align-self: center;
-    width: var(--clear-size);
+    width: 0;
     height: var(--clear-size);
-    margin: 0 var(--clear-inset) 0 0;
+    margin: 0;
     scale: 0.6;
     transition:
+        width 0.2s var(--ease-enter),
+        margin-left 0.2s var(--ease-enter),
         opacity 0.2s ease,
-        scale 0.2s ease;
+        scale 0.2s var(--ease-enter);
 }
 
 .input-clear-wrap.has-text > .input-clear-btn {
+    width: var(--clear-size);
+    margin-left: var(--space-2);
     opacity: 1;
     scale: 1;
     pointer-events: auto;
@@ -4207,8 +4201,9 @@ html[data-wipe="left"]::view-transition-new(root) {
     background-repeat: no-repeat;
 }
 
-/* A field's hidden clear takes no room, so an empty field reaches its
-   column's edge. */
-.input-clear-wrap:not(.has-text) > .input-clear-btn {
+/* A field's clear has no floor under its width, so it takes no room while
+   hidden and its width eases from nothing as the field fills: the field
+   never jumps. */
+.input-clear-wrap > .input-clear-btn:not(:empty) {
     min-width: 0;
 }

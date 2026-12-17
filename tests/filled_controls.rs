@@ -351,13 +351,14 @@ fn a_sheet_s_close_is_a_plain_x_that_reads_and_reaches_44px() {
 }
 
 /// A field's clear is a plain × in the neutral button fill, a step deeper under a mouse, with no
-/// outline and not red, in the field's own squircle corner. It sits inside the field's right end,
-/// inset from its edges, in a square the field's height less that inset; the field keeps the wrap's
-/// full width and only stops its text short of the ×. It reaches 44px each way. Its ink is the
-/// text color on the gray, which [`the_gray_reads_at_every_step_on_every_surface_in_every_theme`]
-/// holds at 4.5:1.
+/// outline and not red, in the field's own squircle corner. It stands beside the field, outside
+/// the box at its right, in the wrap's second column: the sm square, centered on the field, the
+/// regular gap away while there is text, and no room at all while there is none, so field and ×
+/// together fill what the field filled alone. It reaches 44px each way. Its ink is the text color
+/// on the gray, which [`the_gray_reads_at_every_step_on_every_surface_in_every_theme`] holds at
+/// 4.5:1.
 #[test]
-fn a_field_s_clear_is_a_plain_x_in_a_filled_squircle_inside_the_field() {
+fn a_field_s_clear_is_a_plain_x_in_a_filled_squircle_beside_the_field() {
     let clear = rule(COMPONENTS, ".input-clear-btn", "font-size");
     assert_eq!(
         value(clear, "background-color"),
@@ -372,13 +373,6 @@ fn a_field_s_clear_is_a_plain_x_in_a_filled_squircle_inside_the_field() {
         "color-mix(in srgb, var(--text-primary) var(--gray-hover), transparent)"
     );
 
-    // The field's height less the inset each side, a step of the button scale: md under the
-    // 46px field, sm wherever the 36px field is set.
-    let inset = value(
-        rule(COMPONENTS, ":where(.input-clear-wrap)", "--clear-inset"),
-        "--clear-inset",
-    );
-    assert_eq!(inset, "0.3125rem");
     let root = rule(COMPONENTS, ":root", "--clear-size");
     assert_eq!(
         value(root, "--clear-size"),
@@ -396,44 +390,39 @@ fn a_field_s_clear_is_a_plain_x_in_a_filled_squircle_inside_the_field() {
     assert_eq!(value(wrap, "display"), "grid");
     assert_eq!(
         value(wrap, "grid-template-columns"),
-        "minmax(0, 1fr)",
-        "one cell"
+        "minmax(0, 1fr) auto",
+        "the field's column, then the ×'s"
     );
     assert_eq!(value(wrap, "width"), "100%");
-    assert_eq!(
-        value(
-            rule(COMPONENTS, ".input-clear-wrap > *", "grid-area"),
-            "grid-area"
-        ),
-        "1 / 1",
-        "the field and its × share the one cell, so the field runs the full width"
-    );
-    assert_eq!(
-        value(
-            rule(
-                COMPONENTS,
-                ".input-clear-wrap.has-text > :first-child",
-                "padding-right"
-            ),
-            "padding-right"
-        ),
-        "calc(var(--clear-size) + 2 * var(--clear-inset))",
-        "the field's text stops short of the ×"
-    );
-    let inside = rule(
+    let beside = rule(
         COMPONENTS,
         ".input-clear-wrap > .input-clear-btn",
-        "justify-self",
+        "grid-area",
     );
     assert_eq!(
-        value(inside, "justify-self"),
-        "end",
-        "the field's right end"
+        value(beside, "grid-area"),
+        "1 / 2",
+        "the column beside the field"
     );
-    assert_eq!(value(inside, "align-self"), "center");
-    assert_eq!(value(inside, "width"), "var(--clear-size)");
-    assert_eq!(value(inside, "height"), "var(--clear-size)");
-    assert_eq!(value(inside, "margin"), "0 var(--clear-inset) 0 0");
+    assert_eq!(value(beside, "--clear-size"), "var(--control-sm)");
+    assert_eq!(value(beside, "align-self"), "center");
+    assert_eq!(
+        value(beside, "width"),
+        "0",
+        "no room while the field is empty"
+    );
+    assert_eq!(value(beside, "height"), "var(--clear-size)");
+    let shown = rule(
+        COMPONENTS,
+        ".input-clear-wrap.has-text > .input-clear-btn",
+        "width",
+    );
+    assert_eq!(value(shown, "width"), "var(--clear-size)");
+    assert_eq!(
+        value(shown, "margin-left"),
+        "var(--space-2)",
+        "the regular gap from the box"
+    );
 
     assert!(
         APP.contains("height: var(--field-h, 2.875rem);"),
@@ -441,7 +430,7 @@ fn a_field_s_clear_is_a_plain_x_in_a_filled_squircle_inside_the_field() {
     );
     assert!(
         APP.contains(".input-clear-wrap:has(> .input-compact) {\n    --field-h: 2.25rem;"),
-        "a small field, and the clear inside it, is 36px"
+        "a small field is 36px"
     );
     assert!(
         APP.contains("@media (pointer: coarse) {\n    .input-compact,"),

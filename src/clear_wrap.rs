@@ -1,12 +1,13 @@
-//! A clear button inside an input's box, at its right end, for any field
-//! that can be emptied: a text input, a tappable picker box, a box of
+//! A clear button beside an input's box, just past its right end, for any
+//! field that can be emptied: a text input, a tappable picker box, a box of
 //! chips. Styled by `assets/components.css`.
 
 use dioxus::prelude::*;
 
-/// Wraps one input-like child and draws a `×` inside its right end while
-/// `filled`. The child keeps its full width throughout and only keeps its
-/// text clear of the `×`. The tap clears
+/// Wraps one input-like child and draws a `×` outside it, at its right,
+/// while `filled`. Empty, the child runs the wrap's full width; filled, it
+/// eases shorter and the `×` eases in beside it, the two together filling
+/// what the child filled alone. The tap clears
 /// through `on_clear` and never reaches the child, so a tappable box does
 /// not open on it. `label` is the button's accessible name, `Clear` by
 /// default.
