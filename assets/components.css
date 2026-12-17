@@ -40,12 +40,31 @@
     --corner-scale: 1;
     --panel-radius: calc(0.875rem * var(--corner-scale));
     --panel-pad: var(--space-4);
-    /* The three heights anything pressed or tagged stands at: a chip of any
-       kind (26px), a button or a square icon button (36px), and a form's one
-       main button (46px), as tall as the text field over it. */
-    --chip-h: 1.625rem;
-    --button-h: 2.25rem;
-    --button-main-h: 2.875rem;
+    /* The button scale: every button and chip stands at one of three sizes,
+       and a size brings its own corner, icon, type and side padding, so no
+       button sets those by hand. The corner is 14/36 of the height, 14px at
+       most (--chip-radius below), so all three keep one shape.
+         sm 26px, corner 10px, icon 16px, type 12px: chips, and a ? or clear
+            beside a section or sub-heading.
+         md 36px, corner 14px, icon 20px, type 13px: buttons, icon squares,
+            docks, a page title's or drawer header's ? and close.
+         lg 46px, corner 14px, icon 20px, type 14px: a full page's one main
+            button, as tall as the text field over it. */
+    --control-sm: 1.625rem;
+    --control-md: 2.25rem;
+    --control-lg: 2.875rem;
+    --control-icon-sm: 1rem;
+    --control-icon-md: 1.25rem;
+    --control-icon-lg: 1.25rem;
+    --control-font-sm: 0.75rem;
+    --control-font-md: 0.8125rem;
+    --control-font-lg: 0.875rem;
+    --control-pad-x-sm: var(--space-2);
+    --control-pad-x-md: var(--space-3);
+    --control-pad-x-lg: var(--space-4);
+    --chip-h: var(--control-sm);
+    --button-h: var(--control-md);
+    --button-main-h: var(--control-lg);
     /* The nav's row: its icon squares and text links stand a button tall. */
     --nav-square: var(--button-h);
     --chip-radius: calc(0.875rem * var(--corner-scale));
