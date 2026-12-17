@@ -167,9 +167,15 @@
     --control-h: var(--control-md);
 }
 
-/* A ? and a hint's x are action buttons: the standard button height. */
-:where(.info-button, .hint-close) {
+/* A hint's x is an action button: the standard button height. */
+:where(.hint-close) {
     --control-h: var(--button-h);
+}
+
+/* Every ? is a chip-sized square, a page title's and a drawer header's
+   included, so it never outweighs the words it explains. */
+:where(.info-button, .page-header-corner) {
+    --control-h: var(--control-sm);
 }
 
 :where(.sheet-close) {
@@ -2059,12 +2065,13 @@ html:has(.bottom-sheet) > body {
     }
 }
 
-/* Soft: its size and radius. */
+/* Soft: its size and radius, a ?'s small square. */
 :where(.bottom-sheet .sheet-header > .page-header-corner) {
-    min-width: var(--button-h);
-    height: var(--button-h);
+    min-width: var(--control-sm);
+    height: var(--control-sm);
     border-radius: var(--chip-radius);
-    --control-h: var(--button-h);
+    font-size: var(--control-font-sm);
+    --control-h: var(--control-sm);
 }
 
 /* The close: a plain × at the header's right end, no fill and no square,
@@ -3923,7 +3930,7 @@ html[data-wipe="left"]::view-transition-new(root) {
     background: color-mix(in srgb, var(--text-primary) 12%, transparent);
     color: var(--text-primary);
     font-family: inherit;
-    font-size: 0.8125rem;
+    font-size: var(--control-font-sm);
     font-weight: 500;
     line-height: 1;
     flex-shrink: 0;
@@ -3933,6 +3940,18 @@ html[data-wipe="left"]::view-transition-new(root) {
     .info-button:not(.hint-lit):hover {
         background: color-mix(in srgb, var(--text-primary) 18%, transparent);
     }
+}
+
+/* A ? reaches 44px tall past its small square, and half a gap to each
+   side so it never takes a tap meant for the words beside it. */
+.info-button {
+    position: relative;
+}
+
+:is(.info-button, .page-header-corner)::before {
+    content: "";
+    position: absolute;
+    inset: calc((var(--control-h, 1.625rem) - 2.75rem) / 2) calc(-1 * var(--space-1));
 }
 
 .hint-lit {

@@ -12,7 +12,7 @@
 #[path = "support/button_scale.rs"]
 mod button_scale;
 
-use button_scale::{Allowed, buttons, misses, rules};
+use button_scale::{Allowed, buttons, help_misses, misses, rules};
 
 /// Every sheet orangui ships.
 const SHEETS: [(&str, &str); 8] = [
@@ -80,6 +80,30 @@ fn the_scale_is_three_steps_and_its_names_point_at_them() {
     ] {
         assert!(root.contains(want), "the root sets {want}");
     }
+}
+
+#[test]
+fn every_help_button_is_sm() {
+    let mapping = rules(COMPONENTS)
+        .into_iter()
+        .find(|(selector, _)| selector == ":where(.info-button, .page-header-corner)")
+        .map(|(_, body)| body)
+        .expect("the ? takes its step in one rule");
+    assert!(
+        mapping.contains("--control-h: var(--control-sm);"),
+        "a ? stands at the sm step: {mapping}"
+    );
+    let off: Vec<String> = help_misses(&SHEETS)
+        .iter()
+        .map(|(sheet, selector, property, value)| {
+            format!("{sheet}: {selector} {{ {property}: {value} }}")
+        })
+        .collect();
+    assert!(
+        off.is_empty(),
+        "every ? help button is sm (26px), a page title's and a drawer header's included:\n{}",
+        off.join("\n")
+    );
 }
 
 #[test]
