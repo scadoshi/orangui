@@ -59,7 +59,7 @@
     --control-font-sm: 0.75rem;
     --control-font-md: 0.8125rem;
     --control-font-lg: 0.875rem;
-    --control-pad-x-sm: var(--space-2);
+    --control-pad-x-sm: 0.375rem;
     --control-pad-x-md: var(--space-3);
     --control-pad-x-lg: var(--space-4);
     --chip-h: var(--control-sm);
@@ -92,7 +92,7 @@
    corner never reaches half its height and reads as a pill: about 10px on
    a 26px chip. --control-h is the height each control stands at; a host
    that resizes one sets its --control-h. */
-:is(.chip, .chip-unselected, .tag, .stat-chip, .status-tag, .btn-xs, .btn-action, .gallery-nav, .action-dock-reset, .banner-dismiss, .panel-action, .stepper-btn, .password-toggle-btn, .info-button, .hint-key, .hint-close, .sheet-close) {
+:is(.chip, .chip-unselected, .tag, .stat-chip, .status-tag, .btn-xs, .btn-action, .gallery-nav, .action-dock-reset, .banner-dismiss, .panel-action, .stepper-btn, .password-toggle-btn, .info-button, .hint-key, .hint-close, .sheet-close, .input-clear-btn) {
     --chip-radius: min(var(--panel-radius), calc(var(--control-h, 2.25rem) * 14 / 36 * var(--corner-scale)));
 }
 
@@ -174,6 +174,11 @@
 
 :where(.sheet-close) {
     --control-h: var(--button-h);
+}
+
+/* A field's clear stands at its --clear-size, a step of the scale. */
+:where(.input-clear-btn) {
+    --control-h: var(--clear-size);
 }
 
 :where(.panel-action) {
