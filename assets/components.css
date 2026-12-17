@@ -4053,7 +4053,8 @@ html[data-wipe="left"]::view-transition-new(root) {
 /* ---- Hover and keyboard focus ----
 
    Under a mouse, everything clickable answers. Buttons, chips and steppers
-   step their fill (above, with the fills); a dock button deepens its gray.
+   step their fill (above, with the fills); a dock button deepens its gray,
+   a lit toggle's under its accent.
    An inline text link moves a little from the accent toward the text
    color.
    A row (a theme in either picker, a fold's header) fills with the
@@ -4063,6 +4064,12 @@ html[data-wipe="left"]::view-transition-new(root) {
 @media (hover: hover) {
     .action-dock-btn:not(:disabled, [aria-disabled="true"], .action-dock-on):hover {
         background: color-mix(in srgb, var(--text-primary) 18%, var(--bg-primary));
+    }
+
+    /* A lit toggle keeps its accent and deepens the gray under it, as an
+       unlit one does. */
+    .action-dock-btn.action-dock-on:not(:disabled, [aria-disabled="true"]):hover {
+        background: color-mix(in srgb, var(--accent-primary) 28%, color-mix(in srgb, var(--text-primary) 18%, var(--bg-primary)));
     }
 
     .pref-row:not(:disabled, .selected):hover,
