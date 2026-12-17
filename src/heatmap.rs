@@ -99,7 +99,7 @@ pub fn Heatmap(
     let mut chip: Signal<Option<Chip>> = use_signal(|| None);
     // The cell last picked, marked while its pick holds.
     let mut picked_at: Signal<Option<usize>> = use_signal(|| None);
-    let picked = pick.tags().and(picked_at());
+    let picked = pick.tags().and_then(|_| picked_at());
     let width = plot_width(columns);
     let height = plot_height();
     let chips: Rc<[String]> = chips.into();
