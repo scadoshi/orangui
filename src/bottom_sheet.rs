@@ -555,8 +555,10 @@ pub enum SheetDim {
     /// its change live, such as the themes, leaves the page in full view on a
     /// wide window.
     Phone,
-    /// Never dims and lets every click through to the page: a browse drawer, showing details for
-    /// something on a page that stays in use beside it. On a wide window it sits under the bar.
+    /// A browse drawer, showing details for something on a page that stays in use beside it.
+    /// Below the kit's wide window (60rem) it covers most of the screen, so it dims and blurs the
+    /// page as [`SheetDim::Phone`] does; from there up it never dims, lets every click through to
+    /// the page and sits under the bar.
     Never,
 }
 

@@ -1746,14 +1746,18 @@ a.nav-dropdown-item.active:visited {
     }
 }
 
-/* A browse drawer (SheetDim::Never) leaves the page undimmed at every width,
-   and its backdrop lets clicks through, so the page stays in use. */
-.sheet-backdrop.sheet-dim-never,
-.sheet-backdrop.sheet-dim-never.show {
-    background: transparent;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    pointer-events: none;
+/* A browse drawer (SheetDim::Never) covers most of a phone, so there it dims
+   and blurs the page as the other drawers do and a tap outside closes it.
+   From the kit's modal width it leaves the page undimmed, and its backdrop
+   lets clicks through, so the page stays in use beside it. */
+@media (min-width: 60rem) {
+    .sheet-backdrop.sheet-dim-never,
+    .sheet-backdrop.sheet-dim-never.show {
+        background: transparent;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+        pointer-events: none;
+    }
 }
 
 .bottom-sheet {
