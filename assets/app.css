@@ -119,6 +119,7 @@ textarea.input {
 .input-compact,
 .input-clear-wrap:has(> .input-compact) {
     --field-h: 2.25rem;
+    --clear-size: var(--control-sm);
 }
 
 .input-compact,

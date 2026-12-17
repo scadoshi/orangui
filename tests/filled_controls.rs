@@ -232,11 +232,7 @@ fn each_colored_fill_s_ink_reads_at_rest_on_hover_and_pressed_in_every_theme() {
     let steps = away_steps();
     assert_eq!(steps.len(), 3, "rest, hover and press: {steps:?}");
     let fills = [
-        rule(
-            COMPONENTS,
-            ".chip.selected,\n.nav-icon.active",
-            "--fill",
-        ),
+        rule(COMPONENTS, ".chip.selected,\n.nav-icon.active", "--fill"),
         rule(
             COMPONENTS,
             ".btn-danger,\n.btn-action-danger,\n.hint-key-danger",
@@ -327,11 +323,15 @@ fn a_sheet_s_close_is_a_plain_x_that_reads_and_reaches_44px() {
         rule(COMPONENTS, ":where(.sheet-close)", "--control-h"),
         "--control-h",
     );
-    let token = height
+    // Follows the token through the scale's names down to the root's length.
+    let mut length = height;
+    while let Some(token) = length
         .strip_prefix("var(")
         .and_then(|rest| rest.strip_suffix(')'))
-        .unwrap();
-    let width = px(value(rule(COMPONENTS, ":root", token), token));
+    {
+        length = value(rule(COMPONENTS, ":root", token), token);
+    }
+    let width = px(length);
     assert!(width + reach >= 44.0, "{width}px + {reach}px");
     let ink = first_var(value(close, "color"));
     let failures: Vec<String> = blocks_with_root()
@@ -372,11 +372,25 @@ fn a_field_s_clear_is_a_plain_x_in_a_filled_squircle_inside_the_field() {
         "color-mix(in srgb, var(--text-primary) var(--gray-hover), transparent)"
     );
 
-    let sizes = rule(COMPONENTS, ":where(.input-clear-wrap)", "--clear-size");
+    // The field's height less the inset each side, a step of the button scale: md under the
+    // 46px field, sm wherever the 36px field is set.
+    let inset = value(
+        rule(COMPONENTS, ":where(.input-clear-wrap)", "--clear-inset"),
+        "--clear-inset",
+    );
+    assert_eq!(inset, "0.3125rem");
+    let root = rule(COMPONENTS, ":root", "--clear-size");
     assert_eq!(
-        value(sizes, "--clear-size"),
-        "calc(var(--field-h, 2.875rem) - 2 * var(--clear-inset))",
-        "the field's height less the inset each side"
+        value(root, "--clear-size"),
+        "var(--control-md)",
+        "46px less 2 * 5px"
+    );
+    let small = rule(APP, ".input-clear-wrap:has(> .input-compact)", "--field-h");
+    assert_eq!(value(small, "--field-h"), "2.25rem");
+    assert_eq!(
+        value(small, "--clear-size"),
+        "var(--control-sm)",
+        "36px less 2 * 5px"
     );
     let wrap = rule(COMPONENTS, ".input-clear-wrap", "grid-template-columns");
     assert_eq!(value(wrap, "display"), "grid");

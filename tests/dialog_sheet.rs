@@ -93,7 +93,11 @@ fn every_action_is_a_filled_squircle_that_grows_with_a_wrapping_label() {
         ) && buttons.contains("border: none;"),
         "{buttons}"
     );
-    assert!(buttons.contains("min-height: 2.25rem;"), "{buttons}");
+    // The md step of the button scale, 36px (tests/button_scale.rs pins its length).
+    assert!(
+        buttons.contains("min-height: var(--control-md);"),
+        "{buttons}"
+    );
     assert!(
         !buttons.contains("\n    height:"),
         "a fixed height clips a second line"

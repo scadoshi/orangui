@@ -65,6 +65,9 @@
     --chip-h: var(--control-sm);
     --button-h: var(--control-md);
     --button-main-h: var(--control-lg);
+    /* A field's clear ×: md beside the 46px field, sm beside a 36px one
+       (app.css). */
+    --clear-size: var(--control-md);
     /* The nav's row: its icon squares and text links stand a button tall. */
     --nav-square: var(--button-h);
     --chip-radius: calc(0.875rem * var(--corner-scale));
@@ -161,7 +164,7 @@
 }
 
 :where(.banner-dismiss) {
-    --control-h: 2rem;
+    --control-h: var(--control-md);
 }
 
 /* A ? and a hint's x are action buttons: the standard button height. */
@@ -226,7 +229,7 @@
    not. */
 .chip-unselected {
     display: inline-block;
-    padding: 0 var(--space-2);
+    padding: 0 var(--control-pad-x-sm);
     background-color: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
     border: 1px solid transparent;
     border-radius: var(--chip-radius);
@@ -238,7 +241,7 @@
 
 .chip {
     display: inline-block;
-    padding: 0 var(--space-2);
+    padding: 0 var(--control-pad-x-sm);
     /* Clear, so a chip is as tall filled as an outlined field beside it. */
     border: 1px solid transparent;
     border-radius: var(--chip-radius);
@@ -296,7 +299,7 @@
    defaults, so a host rule of any specificity resizes a tag. */
 :where(.tag) {
     border-radius: var(--chip-radius);
-    padding: 0 var(--space-3);
+    padding: 0 var(--control-pad-x-md);
     font-size: 0.75rem;
     letter-spacing: 0.02em;
 }
@@ -313,7 +316,7 @@
    label wraps onto a second line, centered, instead of overflowing the
    border. The size and shape are soft defaults, as on .tag. */
 :where(.stat-chip) {
-    padding: 0 var(--space-2);
+    padding: 0 var(--control-pad-x-sm);
     border-radius: var(--chip-radius);
     font-size: 0.75rem;
 }
@@ -422,7 +425,7 @@ a.stat-chip {
 /* Full width: a form's or dialog's button. */
 .btn {
     width: 100%;
-    padding: 0 var(--space-4);
+    padding: 0 var(--control-pad-x-lg);
     background-color: var(--fill);
     border: 1px solid transparent;
     border-radius: var(--chip-radius);
@@ -437,7 +440,7 @@ a.stat-chip {
 
 /* Small: compact inline button. */
 .btn-xs {
-    padding: 0 var(--space-3);
+    padding: 0 var(--control-pad-x-md);
     font-size: 0.75rem;
     border-radius: var(--chip-radius);
     margin-bottom: var(--space-2);
@@ -453,7 +456,7 @@ a.stat-chip {
 
 /* Action: compact ActionBar button. */
 .btn-action {
-    padding: 0 var(--space-3);
+    padding: 0 var(--control-pad-x-md);
     font-size: 0.8rem;
     border-radius: var(--chip-radius);
     width: auto;
@@ -1262,7 +1265,7 @@ a.nav-dropdown-item.active:visited {
    hovers. */
 /* Its clear sits inside the 36px search. */
 .theme-search-bar .input-clear-wrap {
-    --clear-size: calc(2.25rem - 2 * var(--clear-inset));
+    --clear-size: var(--control-sm);
     flex: 1 1 0%;
     min-width: 0;
     margin-bottom: 0;
@@ -2636,8 +2639,8 @@ html:has(.bottom-sheet) > body {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 2rem;
-    height: 2rem;
+    width: var(--control-h);
+    height: var(--control-h);
     background: transparent;
     border: none;
     border-radius: var(--chip-radius);
@@ -2691,7 +2694,7 @@ html:has(.bottom-sheet) > body {
     display: inline-block;
     font-size: 0.75rem;
     letter-spacing: 0.05em;
-    padding: 0 var(--space-2);
+    padding: 0 var(--control-pad-x-sm);
     border: 1px solid transparent;
     border-radius: var(--chip-radius);
     vertical-align: middle;
@@ -2900,7 +2903,7 @@ html:has(.bottom-sheet) > body {
     align-items: center;
     box-sizing: border-box;
     min-height: var(--control-h);
-    padding: var(--space-1) var(--space-4);
+    padding: 0 var(--control-pad-x-lg);
     border: 1px solid transparent;
     border-radius: var(--chip-radius);
     background-color: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
@@ -2927,7 +2930,7 @@ html:has(.bottom-sheet) > body {
     display: inline-flex;
     justify-content: center;
     min-width: var(--control-h);
-    padding: 0 var(--space-2);
+    padding: 0 var(--control-pad-x-sm);
     border: 1px solid transparent;
     border-radius: var(--chip-radius);
     background-color: var(--fill);
@@ -2962,7 +2965,7 @@ html:has(.bottom-sheet) > body {
     color: var(--text-primary);
     font-family: var(--font-ui, "JetBrains Mono", monospace);
     font-size: 0.75rem;
-    padding: 0 var(--space-2);
+    padding: 0 var(--control-pad-x-sm);
     cursor: pointer;
     border-radius: var(--chip-radius);
 }
@@ -3053,11 +3056,12 @@ html:has(.bottom-sheet) > body {
    keeps its full width at all times and only keeps its text clear of the
    ×. The wrap carries the field's bottom margin so the row centers on the
    box, not the box and its margin. */
-/* Soft: --clear-inset is the room between the × and the field's edges,
-   and --clear-size the ×'s square, the field's height less that room. */
+/* Soft: --clear-inset is the room between the × and the field's edges.
+   --clear-size, the ×'s square, is the field's height less that room, a
+   step of the button scale: md under a 46px field (set at the root) and
+   sm wherever a 36px field is set. */
 :where(.input-clear-wrap) {
     --clear-inset: 0.3125rem;
-    --clear-size: calc(var(--field-h, 2.875rem) - 2 * var(--clear-inset));
 }
 
 /* The field and its × share the wrap's one cell, the × laid over the

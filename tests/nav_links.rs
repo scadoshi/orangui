@@ -87,7 +87,10 @@ fn a_nav_link_is_plain_text_with_a_faint_fill_on_hover_and_when_current() {
         ),
         "the current page's fill is half that, so its accent reads"
     );
-    assert!(holds(root, "--button-h: 2.25rem;"), "a button is 36px");
+    assert!(
+        holds(root, "--control-md: 2.25rem;") && holds(root, "--button-h: var(--control-md);"),
+        "a button is 36px"
+    );
     assert!(
         holds(root, "--nav-square: var(--button-h);"),
         "a nav row a button tall"

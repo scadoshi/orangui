@@ -133,7 +133,7 @@
     height: var(--button-h);
     --control-h: var(--button-h);
     opacity: var(--fade-corner);
-    padding: var(--space-1) var(--space-2);
+    padding: 0 var(--control-pad-x-sm);
 }
 
 .page-header-support {

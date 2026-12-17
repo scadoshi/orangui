@@ -58,7 +58,9 @@ fn one_variable_sizes_the_dock_buttons() {
     let button = rule(COMPONENTS, ":where(.action-dock-btn)");
     for side in ["width", "height"] {
         assert!(
-            button.contains(&format!("{side}: var(--dock-button-size, var(--button-h));")),
+            button.contains(&format!(
+                "{side}: var(--dock-button-size, var(--button-h));"
+            )),
             "{button}"
         );
     }
@@ -104,9 +106,12 @@ fn a_ghost_box_hides_its_letters_whatever_color_a_host_gives_it() {
 fn chips_buttons_and_a_form_s_main_button_stand_at_three_heights() {
     let root = rule(COMPONENTS, ":root");
     for token in [
-        "--chip-h: 1.625rem;",
-        "--button-h: 2.25rem;",
-        "--button-main-h: 2.875rem;",
+        "--control-sm: 1.625rem;",
+        "--control-md: 2.25rem;",
+        "--control-lg: 2.875rem;",
+        "--chip-h: var(--control-sm);",
+        "--button-h: var(--control-md);",
+        "--button-main-h: var(--control-lg);",
     ] {
         assert!(root.contains(token), "{token} in {root}");
     }
@@ -149,7 +154,10 @@ fn chips_buttons_and_a_form_s_main_button_stand_at_three_heights() {
         ".btn-action",
     ] {
         let own = rule(COMPONENTS, selector);
-        assert!(own.contains("    padding: 0 var(--space-"), "{selector}: {own}");
+        assert!(
+            own.contains("    padding: 0 var(--control-pad-x-"),
+            "{selector}: {own}"
+        );
         assert!(!own.contains("height"), "{selector}: {own}");
     }
     let icon = rule(COMPONENTS, ".btn-icon");

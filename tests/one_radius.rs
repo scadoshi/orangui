@@ -283,7 +283,7 @@ fn resolved(all: &[(String, String)], length: &str) -> String {
         .strip_prefix("var(")
         .and_then(|rest| rest.strip_suffix(')'))
         .and_then(|token| all.iter().find_map(|(_, body)| value(body, token)))
-        .unwrap_or_else(|| length.to_owned())
+        .map_or_else(|| length.to_owned(), |next| resolved(all, &next))
 }
 
 /// The classes `selector` names, such as `chip` and `tag` in `:is(.chip, .tag)`.
