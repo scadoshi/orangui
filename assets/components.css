@@ -1735,15 +1735,14 @@ a.nav-dropdown-item.active:visited {
         -webkit-backdrop-filter 240ms cubic-bezier(0.2, 0.8, 0.3, 1);
 }
 
-/* A sheet that previews its change live (SheetDim::Phone) leaves the page
-   undimmed from the kit's modal width; its backdrop still takes the click
-   outside that closes it. */
-@media (min-width: 60rem) {
-    .sheet-backdrop.sheet-dim-phone.show {
-        background: transparent;
-        -webkit-backdrop-filter: none;
-        backdrop-filter: none;
-    }
+/* A sheet that previews its change live (SheetDim::Phone, the Themes
+   drawer) never dims or blurs the page at any width, so the change shows
+   behind it and a theme's sweep has no blur to drop; its backdrop still
+   takes the click outside that closes it. */
+.sheet-backdrop.sheet-dim-phone.show {
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
 }
 
 /* A browse drawer (SheetDim::Never) covers most of a phone, so there it dims
