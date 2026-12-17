@@ -29,9 +29,16 @@ use crate::{Replay, ThemeConfig};
 /// app to commit the theme and waits for the answer that the app has rendered
 /// it, so the new snapshot already holds the new picker label and the nav
 /// laid out around it. Tells the app once more when the wipe has finished.
-/// Without a wipe, the same exchange runs with no transition around it.
+/// Without a wipe, the same exchange runs with no transition around it. A wipe asked for while
+/// another sweeps waits for that one to finish, so a change put straight back (a save that
+/// fails) sweeps there and back, never cutting the first sweep short with a flash of the page.
 const WIPE_JS: &str = r#"
 const [selector, next] = await dioxus.recv();
+const before = window.__oranguiWipeDone || Promise.resolve();
+let done = () => {};
+window.__oranguiWipeDone = before.then(() => new Promise((r) => { done = r; }));
+// A sweep runs 0.4s; one that never reports its end holds the next no longer than this.
+await Promise.race([before, new Promise((r) => setTimeout(r, 1500))]);
 const target = document.querySelector(selector);
 const root = document.documentElement;
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -56,6 +63,7 @@ if (target && document.startViewTransition && !still) {
     // Tells the nav glide to stand down while the snapshots are in charge.
     root.dataset.wiping = "";
     wipe = document.startViewTransition(swap);
+    wipe.ready.catch(() => {});
     wipe.finished.finally(() => delete root.dataset.wiping);
     try {
         await wipe.updateCallbackDone;
@@ -68,6 +76,7 @@ if (wipe) {
         await wipe.finished;
     } catch (e) {}
 }
+done();
 dioxus.send(true);
 "#;
 
