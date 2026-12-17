@@ -3357,11 +3357,12 @@ html[data-wiping] :is(.bottom-sheet > .sheet-content, :is(.bottom-sheet, .popout
    heat grid: a year of days, a column per week (HeatGrid)
    ============================== */
 
-/* Wraps a chart wider than a phone so it scrolls sideways. Stops at either
-   end rather than rubber-banding the chart's edge into empty space. */
+/* Wraps a chart wider than a phone so it scrolls sideways. When it overflows
+   it bounces at either end, as any scroll does, without handing the pull on
+   to the page; one that fits doesn't scroll, so it doesn't move. */
 .chart-scroll {
     overflow-x: auto;
-    overscroll-behavior-x: none;
+    overscroll-behavior-x: contain;
     scrollbar-width: thin;
 }
 
