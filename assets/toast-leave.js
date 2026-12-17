@@ -4,8 +4,8 @@
 // toast's last box and, as one goes, fades a copy of it from there.
 //
 // The copy sits beside the live toasts' container, in the same stacking context, and always
-// behind every live toast: the toasts left close up over the space at once, so a copy drifting
-// up from the bottom passes under them, never over.
+// behind every live toast: the toasts left glide over the space, so a copy drifting up from the
+// bottom passes under them, never over.
 (() => {
     if (window.__oranguiToastLeave) return;
     window.__oranguiToastLeave = true;
@@ -60,16 +60,42 @@
         motion.onfinish = () => holder.remove();
         motion.oncancel = () => holder.remove();
     };
+    // The toasts that stay glide from where they sat to their new places as one arrives or
+    // leaves, rather than snapping there in one frame. A glide still running is let go first, so
+    // the next starts from where the toast is drawn, and the stack's own box is read without it.
+    const glides = new Map();
+    const glide = () => {
+        const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        document.querySelectorAll('.toast-container:not(.toast-ghost) li').forEach((li) => {
+            const toast = li.querySelector('[role="alertdialog"]');
+            const was = seen.get(li);
+            if (!toast || !was) return;
+            const running = glides.get(li);
+            if (running) running.cancel();
+            const shift = was.top - toast.getBoundingClientRect().top;
+            if (still || Math.abs(shift) < 0.5) return;
+            const motion = li.animate(
+                [{ transform: `translateY(${shift}px)` }, { transform: 'translateY(0)' }],
+                { duration: 240, easing: 'cubic-bezier(.2,.8,.3,1)' },
+            );
+            glides.set(li, motion);
+            motion.onfinish = () => glides.delete(li);
+        });
+    };
     new MutationObserver((records) => {
+        let moved = false;
         for (const record of records) {
             record.removedNodes.forEach((node) => {
                 if (!seen.has(node)) return;
+                if (node.nodeName === 'LI') moved = true;
                 const at = record.target.nodeType === 1 ? record.target : null;
                 const container = at ? at.closest('.toast-container:not(.toast-ghost)') : null;
                 fade(node, container);
             });
             if (record.addedNodes.length) watch();
+            if ([...record.addedNodes].some((node) => node.nodeName === 'LI')) moved = true;
         }
+        if (moved) glide();
     }).observe(document.body, { childList: true, subtree: true });
     watch();
 })();

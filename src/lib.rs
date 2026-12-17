@@ -295,7 +295,8 @@ pub const DIALOG_CSS: &str = include_str!("../assets/dialog.css");
 #[cfg(feature = "toast")]
 pub const TOAST_CSS: &str = include_str!("../assets/toast.css");
 /// Fades a leaving toast out from where it sat, drifting it up a little (only fading under
-/// reduced motion), since the toast library takes its element out of the page outright.
+/// reduced motion), since the toast library takes its element out of the page outright, and
+/// glides the toasts that stay to their new places as one arrives or leaves.
 /// [`ToastStack`] installs it once a page.
 #[cfg(feature = "toast")]
 pub const TOAST_LEAVE_JS: &str = include_str!("../assets/toast-leave.js");
