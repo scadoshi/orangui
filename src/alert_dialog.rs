@@ -611,6 +611,11 @@ pub fn AlertDialog(
     rsx! {}
 }
 
+/// The keyframes a closing dialog or hint runs on its own box in dialog.css, with and without
+/// reduced motion. The one that ends takes the dialog out of the page, so a closed dialog never
+/// stays behind at opacity 0 holding its buttons in the Tab order.
+const LEAVE_ANIMATIONS: [&str; 3] = ["alert-dialog-shrink", "alert-dialog-out", "hint-out"];
+
 /// Draws the dialog in the [`DialogHost`], if any, above everything, and
 /// listens for Escape and Enter while one is open.
 #[component]
@@ -650,10 +655,7 @@ pub fn DialogHostView() -> Element {
         }
     };
     let gone = move |evt: Event<AnimationData>| {
-        if matches!(
-            evt.animation_name().as_str(),
-            "alert-dialog-out" | "hint-out"
-        ) {
+        if LEAVE_ANIMATIONS.contains(&evt.animation_name().as_str()) {
             let mut slot = host.slot;
             if slot
                 .peek()
@@ -989,6 +991,40 @@ mod tests {
             DIALOG_KEYS_JS
                 .contains("items[(at + (e.shiftKey ? items.length - 1 : 1)) % items.length]"),
             "wraps both ways, never leaving for the page under it: {DIALOG_KEYS_JS}"
+        );
+    }
+
+    #[test]
+    fn every_closing_box_animation_takes_the_dialog_out() {
+        let css = include_str!("../assets/dialog.css");
+        let mut seen = 0;
+        for rule in css.split('}') {
+            let Some((selector, body)) = rule.split_once('{') else {
+                continue;
+            };
+            let closing_box = selector.contains(".alert-dialog[data-state=\"closed\"]")
+                || selector.contains(".hint-popover[data-state=\"closed\"]");
+            if !closing_box {
+                continue;
+            }
+            for line in body.lines().map(str::trim) {
+                let Some(value) = line
+                    .strip_prefix("animation-name:")
+                    .or_else(|| line.strip_prefix("animation:"))
+                else {
+                    continue;
+                };
+                let name = value.trim().split([' ', ';']).next().unwrap_or_default();
+                seen += 1;
+                assert!(
+                    LEAVE_ANIMATIONS.contains(&name),
+                    "a closed dialog runs {name}, which never unmounts it: {LEAVE_ANIMATIONS:?}"
+                );
+            }
+        }
+        assert_eq!(
+            seen, 3,
+            "the dialog's, its reduced-motion one and the hint's"
         );
     }
 
