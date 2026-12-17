@@ -1333,7 +1333,9 @@ a.nav-dropdown-item.active:visited {
     display: flex;
     flex-direction: column;
     gap: inherit;
-    transition: --marker-y 180ms var(--ease-enter);
+    /* A soft start, so no frame of the glide moves the marker more than about a seventh of the
+       way, even when the first frame after a pick comes late. */
+    transition: --marker-y 280ms cubic-bezier(0.35, 0.1, 0.25, 1);
 }
 
 .theme-marker {
