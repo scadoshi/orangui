@@ -16,7 +16,9 @@ use dioxus::prelude::*;
 /// clear from the keyboard puts focus back in the field, so it never rests
 /// on the button as it fades out; a tap or click leaves focus where it is,
 /// never taking it onto the button, so a phone's keyboard does not come up
-/// and a mouse's clear leaves no focus on the fading button.
+/// and a mouse's clear leaves no focus on the fading button. A host whose
+/// clear remounts the field (a fresh box for the emptied value) gets the
+/// caret back in the new field when the old one held it.
 #[component]
 pub fn ClearWrap(
     filled: bool,
@@ -36,6 +38,8 @@ pub fn ClearWrap(
                 onmousedown: move |evt| evt.prevent_default(),
                 onclick: move |evt| {
                     evt.stop_propagation();
+                    // Before the clear, while the field that holds focus is still in the page.
+                    document::eval(REMOUNT_FOCUS_JS);
                     on_clear.call(());
                     document::eval(REFOCUS_JS);
                 },
@@ -50,6 +54,13 @@ pub fn ClearWrap(
 /// while it still holds it, so a host's `on_clear` that lets the field go
 /// keeps its way.
 const REFOCUS_JS: &str = "const held = document.activeElement; if (held && held.matches('.input-clear-btn:focus-visible')) { const field = held.closest('.input-clear-wrap')?.querySelector('input, textarea'); if (field) field.focus(); }";
+
+/// Keeps the caret through a clear that remounts its field. Run before the
+/// clear: when focus sits in a clear wrap's field, or on its button from the
+/// keyboard, it watches the next few frames, and if that field leaves the
+/// page while nothing else took focus, it focuses the field drawn in its
+/// place: the same id, else the shown wrapped field with the same label.
+const REMOUNT_FOCUS_JS: &str = "(() => { const held = document.activeElement; const wrap = held?.closest('.input-clear-wrap'); const field = wrap?.querySelector('input, textarea'); if (!field || (held !== field && !held.matches('.input-clear-btn:focus-visible'))) return; const id = field.id; const label = field.getAttribute('aria-label'); if (!id && !label) return; let frames = 0; const watch = () => { if (field.isConnected) { if (++frames < 8) requestAnimationFrame(watch); return; } const now = document.activeElement; if (now && now !== document.body) return; const next = (id && document.getElementById(id)) || [...document.querySelectorAll('.input-clear-wrap input, .input-clear-wrap textarea')].find((el) => el.getAttribute('aria-label') === label && el.offsetParent !== null); next?.focus(); }; requestAnimationFrame(watch); })()";
 
 #[cfg(test)]
 mod tests {
