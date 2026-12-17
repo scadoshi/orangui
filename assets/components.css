@@ -3456,6 +3456,13 @@ html[data-wiping] :is(.bottom-sheet > .sheet-content, :is(.bottom-sheet, .popout
     stroke-width: 1;
 }
 
+/* The picked day: a ring in the text color, over any lit edge, so the
+   square the readout names is plain to see. */
+.heat-cell.heat-picked {
+    stroke: var(--text-primary);
+    stroke-width: 1.5;
+}
+
 .heat-halo {
     fill: color-mix(in srgb, var(--heat-color, var(--accent-primary)) 45%, transparent);
     transform-box: fill-box;

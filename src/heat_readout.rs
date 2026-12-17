@@ -25,6 +25,10 @@ pub const HEAT_PICK_MS: u32 = heat::PICK_MS;
 pub struct HeatPick {
     tags: Signal<Option<Vec<String>>>,
     turn: Signal<u32>,
+    /// Bumped by every pick, hold and clear, so only the newest timer ends a
+    /// pick. Apart from `turn`, which bumps on a pick alone and keys the
+    /// readout's fade.
+    timer: Signal<u32>,
 }
 
 impl fmt::Debug for HeatPick {
@@ -40,20 +44,37 @@ impl HeatPick {
         let turn = self.turn.peek().wrapping_add(1);
         self.turn.set(turn);
         self.tags.set(Some(tags));
-        spawn(async move {
-            sleep_ms(HEAT_PICK_MS).await;
-            // A later pick owns the readout now.
-            if *self.turn.peek() == turn {
-                self.tags.set(None);
-            }
-        });
+        self.end_later();
+    }
+
+    /// Holds a showing pick for [`HEAT_PICK_MS`] from now, as a scroll of
+    /// the grid does, so reading round the year never drops the picked day.
+    /// Does nothing with no pick showing.
+    pub fn hold(self) {
+        if self.tags.peek().is_none() {
+            return;
+        }
+        self.end_later();
     }
 
     /// Puts the resting tags back at once.
     pub fn clear(mut self) {
-        let turn = self.turn.peek().wrapping_add(1);
-        self.turn.set(turn);
+        let timer = self.timer.peek().wrapping_add(1);
+        self.timer.set(timer);
         self.tags.set(None);
+    }
+
+    /// Ends the pick [`HEAT_PICK_MS`] from now, unless a later pick, hold or
+    /// clear comes first.
+    fn end_later(mut self) {
+        let timer = self.timer.peek().wrapping_add(1);
+        self.timer.set(timer);
+        spawn(async move {
+            sleep_ms(HEAT_PICK_MS).await;
+            if *self.timer.peek() == timer {
+                self.tags.set(None);
+            }
+        });
     }
 
     /// The picked tags, if a pick is holding. Reading it subscribes the
@@ -76,6 +97,7 @@ pub fn use_heat_pick() -> HeatPick {
     HeatPick {
         tags: use_signal(|| None),
         turn: use_signal(|| 0),
+        timer: use_signal(|| 0),
     }
 }
 

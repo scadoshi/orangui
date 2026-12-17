@@ -81,7 +81,8 @@ fn HeatMonths(months: Vec<(usize, String)>) -> Element {
 /// - `rest` is the readout's resting tags, `label` the grid's accessible name, and `chip_class`
 ///   the chip's look, a `.tag` by default.
 ///
-/// A tap that lands on no cell clears the chip and the readout's pick.
+/// A tapped cell is marked while its pick holds, and scrolling the grid holds it. A tap that
+/// lands on no cell clears the chip and the readout's pick.
 #[component]
 pub fn Heatmap(
     cells: Vec<HeatCell>,
@@ -96,6 +97,9 @@ pub fn Heatmap(
 ) -> Element {
     let pick = use_heat_pick();
     let mut chip: Signal<Option<Chip>> = use_signal(|| None);
+    // The cell last picked, marked while its pick holds.
+    let mut picked_at: Signal<Option<usize>> = use_signal(|| None);
+    let picked = pick.tags().and(picked_at());
     let width = plot_width(columns);
     let height = plot_height();
     let chips: Rc<[String]> = chips.into();
@@ -116,6 +120,7 @@ pub fn Heatmap(
             chip.set(Some(place(hit, text)));
         }
         if let Some(day) = tags.get(hit.index) {
+            picked_at.set(Some(hit.index));
             pick.show(day.clone());
         }
     };
@@ -123,6 +128,8 @@ pub fn Heatmap(
     rsx! {
         div {
             class: "chart-scroll scroll-fade-x heat-scroll",
+            // Reading round the year keeps the picked day.
+            onscroll: move |_| pick.hold(),
             onmounted: move |event| async move {
                 // Past any pitch's width: the browser stops the scroll at the grid's end. A
                 // scroll that fails is dropped: the open-on-newest script scrolls the grid to
@@ -174,6 +181,7 @@ pub fn Heatmap(
                         top: HEAT_TOP,
                         on_enter,
                         on_tap,
+                        picked,
                     }
                 }
                 if let Some(Chip { text, left, top }) = chip() {

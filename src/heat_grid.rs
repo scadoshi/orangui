@@ -62,7 +62,8 @@ pub fn heat_span(n: usize) -> f64 {
 
 /// The grid's cells, inside the host's `svg`, with their top-left corner at
 /// (`left`, `top`). `on_enter` fires as the pointer reaches a cell and
-/// `on_tap` on a click or tap; a host without one leaves it out.
+/// `on_tap` on a click or tap; a host without one leaves it out. The cell
+/// at `picked` wears `heat-picked`.
 #[component]
 pub fn HeatGrid(
     cells: Vec<HeatCell>,
@@ -70,6 +71,7 @@ pub fn HeatGrid(
     top: f64,
     #[props(default)] on_enter: Option<EventHandler<HeatHit>>,
     #[props(default)] on_tap: Option<EventHandler<HeatHit>>,
+    #[props(default)] picked: Option<usize>,
 ) -> Element {
     rsx! {
         for (index, cell) in cells.iter().enumerate() {
@@ -95,7 +97,11 @@ pub fn HeatGrid(
                             }
                         }
                         rect {
-                            class: if cell.peak { "heat-cell heat-{level} heat-peak" } else { "heat-cell heat-{level}" },
+                            class: format!(
+                                "heat-cell heat-{level}{}{}",
+                                if cell.peak { " heat-peak" } else { "" },
+                                if picked == Some(index) { " heat-picked" } else { "" },
+                            ),
                             style: "animation-delay: {delay}ms",
                             x: "{x}",
                             y: "{y}",
