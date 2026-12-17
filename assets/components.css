@@ -3311,6 +3311,14 @@ html:has(.bottom-sheet) > body {
     mask-image: linear-gradient(to bottom, #000 var(--fade-inset-top, 0px), transparent var(--fade-inset-top, 0px), #000 calc(var(--fade-inset-top, 0px) + var(--fade-top)), #000 calc(100% - var(--fade-bottom)), transparent);
 }
 
+/* While a theme wipe runs, a drawer's body drops its fade: WebKit can lose
+   the mask's scroll-timeline widths as the wipe starts and paint the whole
+   body clear for a few frames, leaving the drawer empty under its title. */
+html[data-wiping] :is(.bottom-sheet > .sheet-content, :is(.bottom-sheet, .popout) .panel-body) {
+    -webkit-mask-image: none;
+    mask-image: none;
+}
+
 @supports (animation-timeline: scroll()) {
     .scroll-fade-y,
     .bottom-sheet > .sheet-content,
