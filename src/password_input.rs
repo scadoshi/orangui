@@ -7,7 +7,8 @@ use dioxus::prelude::*;
 /// appends the host's own input classes; the host's label and error line sit
 /// outside it. `name` and `autocomplete` go on the input as given, so a
 /// password manager can tell a sign-in (`current-password`) from a new
-/// password (`new-password`). `maxlength` caps what can be typed.
+/// password (`new-password`). `maxlength` caps what can be typed. `on_blur`
+/// is called when the input loses focus.
 #[component]
 pub fn PasswordInput(
     value: Signal<String>,
@@ -18,6 +19,7 @@ pub fn PasswordInput(
     #[props(default)] maxlength: Option<usize>,
     #[props(default = false)] disabled: bool,
     #[props(default)] class: Option<String>,
+    #[props(default)] on_blur: Option<EventHandler<FocusEvent>>,
 ) -> Element {
     let mut shown = use_signal(|| false);
     let input_class = match class {
@@ -41,6 +43,11 @@ pub fn PasswordInput(
                 autocorrect: "off",
                 spellcheck: "false",
                 oninput: move |event| value.set(event.value()),
+                onblur: move |event| {
+                    if let Some(on_blur) = on_blur {
+                        on_blur.call(event);
+                    }
+                },
             }
             button {
                 r#type: "button",

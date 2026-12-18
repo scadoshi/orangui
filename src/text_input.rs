@@ -46,6 +46,8 @@ pub fn FieldLabel(
 /// - `name` and `autocomplete` go on the input as given, for browsers and
 ///   password managers: `username`, `email`, `current-password`,
 ///   `new-password`.
+/// - `on_blur` is called when the input loses focus, so a form can hold a
+///   field's error line until the user has left the field.
 /// - `on_clear` puts a `×` beside the input's right end while it holds
 ///   text ([`ClearWrap`]); the tap empties `value` and then calls it.
 ///
@@ -70,6 +72,7 @@ pub fn TextInput(
     #[props(default)] filter: Option<Callback<String, String>>,
     #[props(default = false)] disabled: bool,
     #[props(default)] on_clear: Option<EventHandler<()>>,
+    #[props(default)] on_blur: Option<EventHandler<FocusEvent>>,
 ) -> Element {
     let input_type = input_type.unwrap_or_else(|| "text".to_string());
     let class = input_class(error.is_some());
@@ -86,6 +89,7 @@ pub fn TextInput(
                 maxlength,
                 disabled,
                 class: class.to_string(),
+                on_blur,
             }
         } else {
             input {
@@ -108,6 +112,11 @@ pub fn TextInput(
                         Some(filter) => filter.call(typed),
                         None => typed,
                     });
+                },
+                onblur: move |event| {
+                    if let Some(on_blur) = on_blur {
+                        on_blur.call(event);
+                    }
                 },
             }
         }
