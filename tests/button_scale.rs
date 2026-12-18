@@ -30,18 +30,12 @@ const COMPONENTS: &str = include_str!("../assets/components.css");
 
 /// Known exceptions: sheet, selector, property, and why. Each must still break the rule, so a
 /// fixed one fails until it leaves this list.
-const ALLOWED: [Allowed; 3] = [
+const ALLOWED: [Allowed; 2] = [
     (
         "components.css",
         r#":is(.sheet-close, .hint-close, .input-clear-btn):is(button, [role="button"]):not(:empty)"#,
         "min-height",
         "a floor at the drawn ×'s own reach so a close never shrinks under its mark; its size comes from --control-h or --clear-size",
-    ),
-    (
-        "components.css",
-        ":where(.action-dock-reset)",
-        "--control-h",
-        "the × badge on a dock button's corner, drawn smaller than any control on purpose; its hit area is 44px",
     ),
     (
         "components.css",
