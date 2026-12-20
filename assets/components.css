@@ -1303,16 +1303,16 @@ a.nav-dropdown-item.active:visited {
     white-space: nowrap;
 }
 
-/* A theme row is plain text with its swatches, as a menu row is: no frame
-   and no fill until it is hovered or picked. */
-.pref-row:has(.theme-swatches):not(.selected) {
+/* A theme row is plain text with its swatches or a host's thumbnail, as a
+   menu row is: no frame and no fill until it is hovered or picked. */
+.pref-row:has(.theme-swatches, .theme-thumb):not(.selected) {
     border-color: transparent;
     background: none;
     color: var(--text-primary);
 }
 
 @media (hover: hover) {
-    .pref-row:has(.theme-swatches):not(.selected):hover {
+    .pref-row:has(.theme-swatches, .theme-thumb):not(.selected):hover {
         background: color-mix(in srgb, var(--text-primary) 8%, transparent);
     }
 }
@@ -4086,7 +4086,7 @@ html[data-wipe="left"]::view-transition-new(root) {
 
 /* A theme row under keyboard focus takes its hover's faint fill: the ring
    marks it, so the fill stays light. */
-.pref-row:has(.theme-swatches):not(:disabled, .selected):focus-visible {
+.pref-row:has(.theme-swatches, .theme-thumb):not(:disabled, .selected):focus-visible {
     background: color-mix(in srgb, var(--text-primary) 8%, transparent);
 }
 

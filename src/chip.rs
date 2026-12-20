@@ -16,6 +16,10 @@ pub fn Chip(
     /// or otherwise inapplicable. Off by default.
     #[props(default)]
     disabled: bool,
+    /// Announces the chip as a toggle: `aria-pressed` carries `selected` for
+    /// a screen reader. Off by default, which leaves the markup without it.
+    #[props(default)]
+    toggle: bool,
     children: Element,
 ) -> Element {
     let class = match (selected, disabled) {
@@ -23,11 +27,13 @@ pub fn Chip(
         (true, false) => "chip selected",
         (false, false) => "chip",
     };
+    let pressed = toggle.then_some(if selected { "true" } else { "false" });
     rsx! {
         button {
             r#type: "button",
             class: "{class}",
             disabled,
+            "aria-pressed": pressed,
             onclick: move |evt| {
                 if !disabled {
                     onclick.call(evt);

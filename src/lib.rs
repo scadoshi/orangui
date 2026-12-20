@@ -85,6 +85,7 @@ mod link_button;
 #[cfg(feature = "links")]
 mod links;
 mod menu_drawer;
+mod more_menu;
 mod nav_bar;
 mod nav_dropdown;
 mod os_back;
@@ -96,6 +97,7 @@ mod page_meta;
 mod palette_guard;
 mod panel;
 mod password_input;
+mod popout;
 mod release_card;
 mod sheet_focus;
 mod shortcuts_sheet;
@@ -164,6 +166,7 @@ pub use link_button::LinkButton;
 #[cfg(feature = "links")]
 pub use links::{OpenUrlError, open_url, use_in_app_links};
 pub use menu_drawer::{MenuDrawer, MenuRow, MenuSquare};
+pub use more_menu::{MORE_DOTS, MORE_OPTIONS, MoreMenu, MoreMenuGhost, MoreMenuItem};
 pub use nav_bar::{BRAND_RESET_JS, NavBar, NavCtaIcon, NavFold, NavPanelOpen};
 pub use nav_dropdown::NavDropdown;
 #[doc(inline)]
@@ -220,6 +223,9 @@ pub use theme_wipe::{ThemeFollow, use_theme_follow, use_theme_wipe, use_theme_wi
 #[cfg(feature = "toast")]
 pub use toast_stack::{LiveToasts, ToastStack, use_live_toasts};
 
+/// The more options menu's rules, for [`MoreMenu`] and the popout it drops: on their own,
+/// so a host that has its own leaves them out. Load it after [`COMPONENTS_CSS`].
+pub const MORE_MENU_CSS: &str = include_str!("../assets/more_menu.css");
 /// The shared component rules, the `NavBar`'s hamburger-width rules
 /// ([`NAV_FOLD_CSS`]) among them under `@media (max-width: 60rem)`.
 pub const COMPONENTS_CSS: &str = concat!(

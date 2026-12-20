@@ -92,16 +92,26 @@ pub fn use_screen_hint(open: Signal<bool>) {
     });
 }
 
+/// An [`InfoButton`]'s name when its host gives none.
+const INFO_LABEL: &str = "What is this?";
+
 /// The small "?" that sits beside a label and opens a hint. Stops the click
 /// there, so a "?" inside a tappable row or accordion header does not also
 /// toggle it.
 #[component]
-pub fn InfoButton(onclick: EventHandler<MouseEvent>) -> Element {
+pub fn InfoButton(
+    onclick: EventHandler<MouseEvent>,
+    /// The button's name for a screen reader, such as "About Theme", so each
+    /// "?" in a list of rows says which row it explains. "What is this?" when
+    /// left out.
+    label: Option<String>,
+) -> Element {
+    let label = label.unwrap_or_else(|| INFO_LABEL.to_owned());
     rsx! {
         button {
             class: "info-button",
             r#type: "button",
-            aria_label: "What is this?",
+            aria_label: "{label}",
             onclick: move |evt| {
                 evt.stop_propagation();
                 onclick.call(evt);
