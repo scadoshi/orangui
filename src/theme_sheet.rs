@@ -111,10 +111,54 @@ if (!window.__oranguiThemeMarker) {
 window.__oranguiThemeMarker();
 ";
 
-/// One selectable theme row: name on the left, the host's thumbnail or the swatch dots on the
-/// right, inside the theme's own class, so colors stay defined only in themes.css.
+/// One row of a theme sheet: a name on the left and the host's look for it at the right, drawn
+/// as a `pref-row` button, so a host's own rows (an App icon sheet's Match theme, say) look and
+/// light like the theme rows [`ThemeSheet`] draws.
+///
+/// A row with a `theme` carries it as `data-theme`, which the sheet's marker finds when the row is
+/// lit, and its name rides the marker's band of on-accent ink. A row with none stands for no theme:
+/// the marker never lands on it, so a lit one shows its own fill, and its name is a plain span.
 #[component]
-fn ThemeRow(
+pub fn ThemeRow(
+    /// The name the row shows.
+    label: String,
+    /// Whether the row is the pick.
+    selected: bool,
+    /// Called on a tap. What a pick means stays the host's.
+    on_click: EventHandler<MouseEvent>,
+    /// What the row shows at its right, such as a `theme-thumb` in the theme's class.
+    thumb: Element,
+    /// The theme slug the row stands for, if any.
+    #[props(default)]
+    theme: Option<String>,
+    /// Whether Enter in the search applies this row, which it shows as the cursor does.
+    #[props(default)]
+    enter_target: bool,
+) -> Element {
+    let name_class = theme.is_some().then_some("pref-row-name");
+    rsx! {
+        button {
+            r#type: "button",
+            "data-theme": theme,
+            class: match (selected, enter_target) {
+                (true, true) => "pref-row selected enter-target",
+                (true, false) => "pref-row selected",
+                (false, true) => "pref-row enter-target",
+                (false, false) => "pref-row",
+            },
+            onclick: move |e| on_click.call(e),
+            div { class: "pref-row-inner",
+                span { class: name_class, "{label}" }
+                {thumb}
+            }
+        }
+    }
+}
+
+/// One of [`ThemeSheet`]'s theme rows: the theme's name and the host's thumbnail or the swatch
+/// dots, inside the theme's own class, so colors stay defined only in themes.css.
+#[component]
+fn SheetRow(
     /// Whether Enter in the search applies this theme, which the row shows as the cursor does.
     enter_target: bool,
     theme: String,
@@ -135,17 +179,26 @@ fn ThemeRow(
     .in_supported_mode();
     let palette = tile.css_class();
     let click_theme = theme.clone();
+    let look = if let Some(thumb) = thumb {
+        rsx! {
+            div { class: "theme-thumb {palette}", {thumb.call(tile)} }
+        }
+    } else {
+        rsx! {
+            div { class: "theme-swatches {palette}",
+                for n in 1..=6 {
+                    span { class: "theme-dot", style: "background:var(--palette-{n})" }
+                }
+            }
+        }
+    };
     rsx! {
-        button {
-            r#type: "button",
-            "data-theme": "{theme}",
-            class: match (is_selected, enter_target) {
-                (true, true) => "pref-row selected enter-target",
-                (true, false) => "pref-row selected",
-                (false, true) => "pref-row enter-target",
-                (false, false) => "pref-row",
-            },
-            onclick: move |_| {
+        ThemeRow {
+            label: display_theme_name(&theme),
+            selected: is_selected,
+            enter_target,
+            theme: Some(theme.clone()),
+            on_click: move |_| {
                 if live.peek().name == click_theme {
                     return;
                 }
@@ -157,18 +210,7 @@ fn ThemeRow(
                 live.set(picked.clone());
                 on_pick.call(picked);
             },
-            div { class: "pref-row-inner",
-                span { class: "pref-row-name", "{display_theme_name(&theme)}" }
-                if let Some(thumb) = thumb {
-                    div { class: "theme-thumb {palette}", {thumb.call(tile)} }
-                } else {
-                    div { class: "theme-swatches {palette}",
-                        for n in 1..=6 {
-                            span { class: "theme-dot", style: "background:var(--palette-{n})" }
-                        }
-                    }
-                }
-            }
+            thumb: look,
         }
     }
 }
@@ -202,8 +244,8 @@ requestAnimationFrame(() => {
 /// through [`BottomSheet`].
 ///
 /// A host that picks something other than the app's theme (an app icon, say) hands its own
-/// signal as `theme`, its rows' look as `thumb`, a row of its own as `leading`, and its Save as
-/// `children`. A `theme` whose name is no row's lights none, for a leading row that stands for no
+/// signal as `theme`, its rows' look as `thumb`, a row of its own as `leading` (a [`ThemeRow`]
+/// keeps it in the theme rows' look), and its Save as `children`. A `theme` whose name is no row's lights none, for a leading row that stands for no
 /// theme.
 #[component]
 pub fn ThemeSheet(
@@ -315,7 +357,7 @@ pub fn ThemeSheet(
                         span { class: "theme-group-name", "{group.label}" }
                     }
                     for t in group.themes {
-                        ThemeRow {
+                        SheetRow {
                             enter_target: target == Some(t),
                             theme: t.to_string(),
                             live: theme,

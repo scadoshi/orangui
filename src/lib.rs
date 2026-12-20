@@ -10,7 +10,7 @@
 //! [`COMPONENTS_CSS`] (the components' rules), then one opt-in sheet per kind of host.
 //!
 //! Three kits sit on the shared base. The app kit ([`BottomSheet`],
-//! [`AlertDialog`] and its [`DialogHost`], [`PageHeader`], [`ThemeSheet`],
+//! [`AlertDialog`] and its [`DialogHost`], [`PageHeader`], [`ThemeSheet`] with [`ThemeRow`],
 //! [`ActionDock`] with [`DockAction`] and [`DockFilter`] on the [`icons`],
 //! [`TextInput`], the hint pieces with [`HintDialog`], the Font option ([`FontFaces`],
 //! [`use_persisted_font`], [`font_first_paint_js`], [`FontChoice`]), the overlay back stack,
@@ -217,7 +217,7 @@ pub use text_input::{FieldLabel, TextInput};
 pub use theme_picker::{
     DARK_ONLY_LABEL, DarkModeButton, ModeIcon, ModePair, ModeSquare, PaletteIcon, ThemePicker,
 };
-pub use theme_sheet::ThemeSheet;
+pub use theme_sheet::{ThemeRow, ThemeSheet};
 pub use theme_store::use_persisted_theme;
 pub use theme_wipe::{ThemeFollow, use_theme_follow, use_theme_wipe, use_theme_wipe_follow};
 #[cfg(feature = "toast")]
