@@ -388,6 +388,14 @@ a.stat-chip {
     --tone-ink: var(--ink-text-muted, var(--text-muted));
 }
 
+/* A read-only chip that states a plain fact (a date, a count, a code): flat
+   gray in the text color, its letters the text color too. */
+.tag-fact,
+.stat-chip-fact {
+    --tone: var(--text-primary);
+    --tone-ink: var(--text-primary);
+}
+
 .tag-money,
 .stat-chip-money {
     --tone: var(--color-money);
@@ -1654,6 +1662,47 @@ a.nav-dropdown-item.active:visited {
 
 .link-btn:focus-visible {
     background: color-mix(in srgb, var(--text-primary) 18%, transparent);
+}
+
+/* ---- Row link (orangui::RowLink, .row-link) ----
+   A content row that is one link, such as a project or a guide in a list:
+   its title on a line in the link ink, then a summary that wraps under it in
+   the muted ink. Flat at rest with no underline; under a mouse it takes a
+   menu row's fill, and pressed the gray's press step, outside the hover gate
+   so a touch screen shows it held. The corner is a container's, since the
+   row spans its column. */
+/* Soft: the padding and the corner. */
+:where(.row-link) {
+    padding: var(--space-3);
+    border-radius: var(--panel-radius);
+}
+
+.row-link,
+.row-link:visited {
+    display: block;
+    color: var(--ink-accent-primary, var(--accent-primary));
+    text-decoration: none;
+    transition: background-color 200ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.row-link-title {
+    margin: 0;
+    color: var(--ink-accent-primary, var(--accent-primary));
+}
+
+.row-link-summary {
+    margin: var(--space-1) 0 0;
+    color: var(--ink-text-muted, var(--text-muted));
+}
+
+@media (hover: hover) {
+    .row-link:hover {
+        background-color: color-mix(in srgb, var(--text-primary) 12%, transparent);
+    }
+}
+
+.row-link:active {
+    background-color: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
 }
 
 /* Soft: the icon's size and stroke. */

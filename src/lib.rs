@@ -27,6 +27,7 @@
 //! that shows one, and [`HeatReadout`] names its totals and a picked day.
 //! [`Heatmap`] puts them together into the one scroller every host shows.
 //! [`LinkButton`] and the [`icons`]' `ExternalArrow` mark a link that leaves, on any surface.
+//! [`RowLink`] draws a row in a list of pages, a title over a summary, the whole row one link.
 //! [`Feed`], [`FeedSection`] and [`FeedChannel`] lay a page out as one narrow column of ruled
 //! sections, for the sites, styled by [`SITE_CSS`].
 //!
@@ -99,6 +100,7 @@ mod panel;
 mod password_input;
 mod popout;
 mod release_card;
+mod row_link;
 mod sheet_focus;
 mod shortcuts_sheet;
 mod skeleton;
@@ -206,6 +208,7 @@ pub use palette_guard::{StatusUse, status_uses};
 pub use panel::Panel;
 pub use password_input::PasswordInput;
 pub use release_card::{ReleaseCard, ReleaseTag};
+pub use row_link::{RowLevel, RowLink};
 pub use sheet_focus::{OpenFocus, use_sheet_entry, use_sheet_focus, use_sheet_keys};
 pub use shortcuts_sheet::{
     PageShortcuts, SHORTCUTS_TITLE, ShortcutGroup, ShortcutRow, ShortcutsSheet,
