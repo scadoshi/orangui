@@ -4090,6 +4090,17 @@ html[data-wipe="left"]::view-transition-new(root) {
     background: color-mix(in srgb, var(--text-primary) 8%, transparent);
 }
 
+/* Pressed, a row takes the gray's press step under its text, as a menu item
+   does, so a touch screen shows the row held before the pick lands on
+   release. The row in use and a disabled row answer the press as they
+   answer hover: not at all. The theme row's selector matches its hover's
+   weight, so on a device that hovers the press still wins while held. */
+.pref-row:not(:disabled, .selected):active,
+.pref-row:has(.theme-swatches, .theme-thumb):not(:disabled, .selected):active {
+    background-color: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
+    color: var(--text-primary);
+}
+
 /* ---- Skeletons (orangui::Skeleton, SkeletonBar, GhostText, .ghost-box) ----
    Plain shapes in the faint text tint, pulsing softly. A bar takes its size
    and corner from the host's class for the element it stands for; a ghost
