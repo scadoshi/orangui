@@ -270,14 +270,15 @@
     cursor: default;
 }
 
-/* On a touch screen a chip takes a tap 44px across however small it draws:
-   a clear box reaches out from its face to 2.75rem each way, centered, and
-   nothing it paints changes. A chip that follows another chip reaches
-   neither left nor up, toward where the chips before it sit in a row or in
-   the row above, and takes its full 2.75rem downward instead: so a chip's
-   face is never under a later chip's reach however close they sit, and an
-   earlier chip's reach that runs under a later chip loses to that chip's
-   face, which paints over it. */
+/* On a touch screen a chip takes a tap a little past its face: a clear box
+   reaches out the same --chip-reach on every side and paints nothing. The
+   reach is half the gap between chips, so two neighbors' reaches meet in the
+   middle of the gap and a tap there goes to the nearer chip, never one
+   farther away. Unset, it is half the regular 8px gap; a chip group set at
+   another gap sets --chip-reach to half of it, and the kit never sets it, so
+   the host's value wins wherever its sheet loads. Small chips in tight
+   groups fall short of 44px: where neighbors sit closer than that, the
+   nearer control winning beats the 44px target. */
 @media (pointer: coarse) {
     .chip {
         position: relative;
@@ -286,13 +287,7 @@
     .chip::before {
         content: "";
         position: absolute;
-        inset: min(0px, calc((100% - 2.75rem) / 2));
-    }
-
-    .chip ~ .chip::before {
-        top: 0;
-        bottom: min(0px, calc(100% - 2.75rem));
-        left: 0;
+        inset: calc(-1 * var(--chip-reach, calc(var(--space-2) / 2)));
     }
 }
 
