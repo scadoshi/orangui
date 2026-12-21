@@ -2992,6 +2992,14 @@ html:has(.bottom-sheet) > body {
     }
 }
 
+/* Pressed, it takes the gray's press step, as a button does, outside the
+   hover gate so a touch screen shows it held; under the darker brightness
+   every pressed control takes, the press reads past the hover. A disabled
+   one answers no press. */
+.panel-action:not(:disabled, [aria-disabled="true"]):active {
+    background-color: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
+}
+
 /* Stepper button (DrawOdds turn stepper; the app's combat filter reuses it).
    Solid background gives native press feedback and suppresses WKWebView's
    focus ring. */
