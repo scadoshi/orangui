@@ -270,6 +270,32 @@
     cursor: default;
 }
 
+/* On a touch screen a chip takes a tap 44px across however small it draws:
+   a clear box reaches out from its face to 2.75rem each way, centered, and
+   nothing it paints changes. A chip that follows another chip reaches
+   neither left nor up, toward where the chips before it sit in a row or in
+   the row above, and takes its full 2.75rem downward instead: so a chip's
+   face is never under a later chip's reach however close they sit, and an
+   earlier chip's reach that runs under a later chip loses to that chip's
+   face, which paints over it. */
+@media (pointer: coarse) {
+    .chip {
+        position: relative;
+    }
+
+    .chip::before {
+        content: "";
+        position: absolute;
+        inset: min(0px, calc((100% - 2.75rem) / 2));
+    }
+
+    .chip ~ .chip::before {
+        top: 0;
+        bottom: min(0px, calc(100% - 2.75rem));
+        left: 0;
+    }
+}
+
 /* A disabled button drops its color for the gray fill and the muted ink,
    at full strength: faded, a gray fill vanishes into a light page. A
    disabled chip fades instead, since muted ink on its gray reads as an
