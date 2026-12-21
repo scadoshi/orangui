@@ -8,6 +8,9 @@
 //! [`ThemePicker`] is built on this; a site nav can use it for its own menus
 //! (e.g. a Projects dropdown).
 //!
+//! Escape closes an open menu while the focus is on its trigger or in its rows, and hands the
+//! focus back to the trigger, so a keyboard user lands where they opened it.
+//!
 //! Inside [`NavBar`]'s collapsed panel the menu pins to the sticky nav
 //! instead of the panel (see the `.nav-panel .nav-dropdown` rules), so it
 //! escapes the panel's overflow clip.
@@ -15,9 +18,17 @@
 //! [`ThemePicker`]: crate::ThemePicker
 //! [`NavBar`]: crate::NavBar
 
+use std::rc::Rc;
+
 use dioxus::prelude::*;
 
-/// Dropdown menu behind a nav pill trigger.
+/// Whether `key`, pressed inside an open menu, closes it.
+fn closes_on(key: &Key) -> bool {
+    *key == Key::Escape
+}
+
+/// Dropdown menu behind a nav pill trigger. Escape closes it from the trigger or a row and puts
+/// the focus back on the trigger.
 #[component]
 pub fn NavDropdown(
     /// Open state, host-owned: close it from your item `onclick`s.
@@ -33,6 +44,7 @@ pub fn NavDropdown(
     children: Element,
 ) -> Element {
     let mut open = open;
+    let mut trigger: Signal<Option<Rc<MountedData>>> = use_signal(|| None);
     let dropdown_class = if open() {
         "nav-dropdown nav-dropdown-open"
     } else {
@@ -46,11 +58,25 @@ pub fn NavDropdown(
                 onclick: move |_| open.set(false),
             }
         }
-        div { class: "{dropdown_class}",
+        div {
+            class: "{dropdown_class}",
+            onkeydown: move |evt| {
+                if open() && closes_on(&evt.key()) {
+                    evt.prevent_default();
+                    open.set(false);
+                    if let Some(trigger) = trigger() {
+                        spawn(async move {
+                            // A trigger that can't take the focus leaves it where it is.
+                            let _ = trigger.set_focus(true).await;
+                        });
+                    }
+                }
+            },
             button {
                 r#type: "button",
                 class: "nav-dropdown-trigger",
                 aria_expanded: "{open()}",
+                onmounted: move |evt| trigger.set(Some(evt.data())),
                 onclick: move |evt| {
                     evt.stop_propagation();
                     let next = !open();
@@ -65,6 +91,25 @@ pub fn NavDropdown(
             div { class: "nav-dropdown-content",
                 div { class: "nav-dropdown-rows", {children} }
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn escape_closes_the_menu_and_other_keys_leave_it_open() {
+        assert!(closes_on(&Key::Escape));
+        for key in [
+            Key::Enter,
+            Key::Tab,
+            Key::ArrowDown,
+            Key::ArrowUp,
+            Key::Character(" ".to_owned()),
+        ] {
+            assert!(!closes_on(&key), "{key:?} leaves the menu open");
         }
     }
 }
