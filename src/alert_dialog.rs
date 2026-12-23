@@ -29,7 +29,9 @@ use std::pin::Pin;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use dioxus::dioxus_core::Runtime;
 use dioxus::prelude::*;
+use dioxus::signals::{Owner, SyncStorage, UnsyncStorage};
 
 use crate::icons::{DockIcon, ExternalArrow};
 use crate::use_overlay_back;
@@ -166,6 +168,8 @@ pub struct ActionButton {
     live_label: Option<ReadSignal<String>>,
     tone: Tone,
     disabled: Option<ReadSignal<bool>>,
+    /// The disabled state [`settle`](Self::settle) kept, once `disabled` is gone.
+    settled_disabled: bool,
     run: Option<Run>,
 }
 
@@ -176,6 +180,7 @@ impl fmt::Debug for ActionButton {
             .field("live_label", &self.live_label.is_some())
             .field("tone", &self.tone)
             .field("disabled", &self.disabled.is_some())
+            .field("settled_disabled", &self.settled_disabled)
             .field("run", &self.run.is_some())
             .finish()
     }
@@ -189,6 +194,7 @@ impl ActionButton {
             live_label: None,
             tone: Tone::Affirm,
             disabled: None,
+            settled_disabled: false,
             run: None,
         }
     }
@@ -333,10 +339,25 @@ impl ActionButton {
                 .and_then(|l| l.try_read().ok().map(|l| l.clone()))
                 .unwrap_or_else(|| self.label.clone()),
         };
-        let disabled = self
-            .disabled
-            .is_some_and(|d| d.try_read().is_ok_and(|d| *d));
+        let disabled = self.settled_disabled
+            || self
+                .disabled
+                .is_some_and(|d| d.try_read().is_ok_and(|d| *d));
         (label, !(disabled || activity != Activity::Idle))
+    }
+
+    /// Keeps the label and the disabled state as they are and lets go of the signals behind
+    /// them. For a screen on its way out: reading a `ReadSignal` whose scope is gone panics,
+    /// `try_read` included.
+    fn settle(&mut self) {
+        if let Some(label) = self.live_label.take()
+            && let Ok(label) = label.try_peek()
+        {
+            self.label.clone_from(&label);
+        }
+        if let Some(disabled) = self.disabled.take() {
+            self.settled_disabled = disabled.try_peek().is_ok_and(|d| *d);
+        }
     }
 }
 
@@ -381,6 +402,29 @@ pub enum DialogForm {
     Hint,
 }
 
+/// The state of a screen that went away under its dialog, kept alive until the dialog has faded
+/// out and its running work is done, since the body and the work may still read and write it.
+/// Empty while the screen is up.
+#[derive(Default)]
+struct KeptState(RefCell<Vec<(Owner<UnsyncStorage>, Owner<SyncStorage>)>>);
+
+impl KeptState {
+    /// Keeps the state of the current scope and each one above it, up to `host`'s, which
+    /// outlives the dialog.
+    fn keep_up_to(&self, host: ScopeId) {
+        let Some(runtime) = Runtime::try_current() else {
+            return;
+        };
+        let mut scope = runtime.try_current_scope_id();
+        let mut kept = Vec::new();
+        while let Some(id) = scope.filter(|id| *id != host) {
+            kept.push((runtime.scope_owner(id), runtime.scope_owner(id)));
+            scope = runtime.parent_scope(id);
+        }
+        self.0.replace(kept);
+    }
+}
+
 /// The dialog on screen, with the owner that put it there.
 #[derive(Clone)]
 struct Shown {
@@ -392,6 +436,8 @@ struct Shown {
     leaving: bool,
     /// The index of the action whose busy work is running.
     running: Option<usize>,
+    /// Holds the owner's state once its screen is gone.
+    kept: Rc<KeptState>,
 }
 
 /// The app root's dialog slot. A `Copy` handle; create it with
@@ -441,9 +487,35 @@ impl DialogHost {
         showing
     }
 
+    /// Closes `owner`'s dialog as its screen goes away, with the buttons as they last read and
+    /// the screen's state in `kept`. Called as the screen drops, while its state is still there.
+    fn screen_left(self, owner: u64, kept: &KeptState) {
+        kept.keep_up_to(self.slot.origin_scope());
+        let mut slot = self.slot;
+        let mine = slot.peek().as_ref().is_some_and(|s| s.owner == owner);
+        if mine && let Some(shown) = slot.write().as_mut() {
+            for action in &mut shown.spec.actions {
+                if let DialogAction::Button(button) = action {
+                    button.settle();
+                }
+            }
+        }
+        self.leave(owner);
+    }
+
     /// Runs a click on `owner`'s action `index`, which [`ActionButton`]'s
     /// `run` describes: `None` closes the dialog, the rest as each says.
+    /// Does nothing once the dialog is leaving.
     fn activate(self, owner: u64, close: Callback<()>, index: usize, run: Option<&Run>) {
+        let Some(kept) = self
+            .slot
+            .peek()
+            .as_ref()
+            .filter(|s| s.owner == owner && !s.leaving)
+            .map(|s| Rc::clone(&s.kept))
+        else {
+            return;
+        };
         match run {
             None => {
                 if self.leave(owner) {
@@ -469,6 +541,7 @@ impl DialogHost {
                     } else {
                         self.set_running(owner, None);
                     }
+                    drop(kept);
                 });
             }
         }
@@ -561,6 +634,10 @@ if (!window.__oranguiDialogKeys) {
 /// The spec is built when `open` turns true. A body that changes while it is
 /// showing does so through its own components and signals, and an action
 /// through the signals its [`ActionButton`] reads.
+///
+/// A screen that goes away under its open dialog closes it: the dialog fades
+/// out as it last read, its actions run nothing, and busy work already under
+/// way finishes. The screen's signals stay readable until both are done.
 pub fn use_hosted_dialog(open: Signal<bool>, build: impl Fn() -> DialogSpec + 'static) {
     let host = use_context::<DialogHost>();
     let owner = use_hook(|| NEXT_OWNER.fetch_add(1, Ordering::Relaxed));
@@ -569,11 +646,16 @@ pub fn use_hosted_dialog(open: Signal<bool>, build: impl Fn() -> DialogSpec + 's
         open.set(false);
     });
     use_overlay_back(open);
-    use_drop(move || {
-        host.leave(owner);
-    });
+    let kept = use_hook(|| Rc::new(KeptState::default()));
+    // The effect's closure lives in the state `kept` holds, so a strong handle there would keep
+    // both forever.
+    let kept_by_scope = Rc::downgrade(&kept);
+    use_drop(move || host.screen_left(owner, &kept));
     use_effect(move || {
         if open() {
+            let Some(kept) = kept_by_scope.upgrade() else {
+                return;
+            };
             let mut slot = host.slot;
             slot.set(Some(Shown {
                 spec: build(),
@@ -581,6 +663,7 @@ pub fn use_hosted_dialog(open: Signal<bool>, build: impl Fn() -> DialogSpec + 's
                 close,
                 leaving: false,
                 running: None,
+                kept,
             }));
         } else {
             host.leave(owner);
@@ -646,6 +729,7 @@ pub fn DialogHostView() -> Element {
         close,
         leaving,
         running,
+        kept: _,
     } = shown;
     let state = if leaving { "closed" } else { "open" };
     let busy = running.is_some();
@@ -1493,5 +1577,224 @@ mod tests {
         ] {
             assert!(HINT_PLACE_JS.contains(part), "{part}");
         }
+    }
+}
+
+#[cfg(test)]
+mod screen_leaves {
+    //! A screen that goes away under its open dialog.
+
+    use std::cell::Cell;
+    use std::future;
+    use std::task::{Poll, Waker};
+
+    use dioxus::dioxus_core::NoOpMutations;
+
+    use super::*;
+    use crate::{HintDialog, use_overlay_back_stack};
+
+    /// The host and the screen's own state, reached from the test between renders.
+    #[derive(Clone, Copy)]
+    struct Probe {
+        host: DialogHost,
+        shown: Signal<bool>,
+        name: Signal<String>,
+        ran: Signal<bool>,
+    }
+
+    thread_local! {
+        static PROBE: Cell<Option<Probe>> = const { Cell::new(None) };
+        static HINT: Cell<bool> = const { Cell::new(false) };
+        static STARTED: Cell<bool> = const { Cell::new(false) };
+        static FINISH: Cell<bool> = const { Cell::new(false) };
+        static FINISHED: Cell<bool> = const { Cell::new(false) };
+        static WAKER: RefCell<Option<Waker>> = const { RefCell::new(None) };
+    }
+
+    const STAY_OPEN: usize = 1;
+    const BUSY: usize = 2;
+
+    fn app() -> Element {
+        let stack = use_overlay_back_stack();
+        use_context_provider(|| stack);
+        let host = use_dialog_host();
+        use_context_provider(|| host);
+        let shown = use_signal(|| true);
+        rsx! {
+            if shown() {
+                Screen { shown }
+            }
+            DialogHostView {}
+        }
+    }
+
+    #[component]
+    fn Screen(shown: Signal<bool>) -> Element {
+        let host = use_context::<DialogHost>();
+        let open = use_signal(|| true);
+        let mut name = use_signal(|| "Omnath".to_owned());
+        let mut ran = use_signal(|| false);
+        let label = use_memo(move || format!("Delete {name}"));
+        let held = use_memo(move || !name.read().is_empty());
+        PROBE.set(Some(Probe {
+            host,
+            shown,
+            name,
+            ran,
+        }));
+        let actions = vec![
+            ActionButton::new("Delete")
+                .live_label(label)
+                .disabled(held)
+                .on_click(move || ran.set(true))
+                .into(),
+            ActionButton::new("Flip")
+                .stay_open(move || ran.set(true))
+                .into(),
+            ActionButton::new("Save")
+                .busy("Saving...", move || async move {
+                    STARTED.set(true);
+                    future::poll_fn(|cx| {
+                        WAKER.set(Some(cx.waker().clone()));
+                        if FINISH.get() {
+                            Poll::Ready(())
+                        } else {
+                            Poll::Pending
+                        }
+                    })
+                    .await;
+                    name.set("Saved".to_owned());
+                    FINISHED.set(true);
+                    false
+                })
+                .into(),
+        ];
+        if HINT.get() {
+            return rsx! {
+                HintDialog { open, title: "Title", actions, NameLine { name } }
+            };
+        }
+        rsx! {
+            AlertDialog { open, title: "Title", actions, NameLine { name } }
+        }
+    }
+
+    /// A body part that reads the screen's state, as a field does.
+    #[component]
+    fn NameLine(name: Signal<String>) -> Element {
+        rsx! {
+            p { "Name: {name}" }
+        }
+    }
+
+    fn mount() -> (VirtualDom, Probe) {
+        let mut dom = VirtualDom::new(app);
+        dom.rebuild_in_place();
+        settle(&mut dom);
+        (dom, PROBE.get().unwrap())
+    }
+
+    fn settle(dom: &mut VirtualDom) {
+        for _ in 0..8 {
+            dom.process_events();
+            dom.render_immediate(&mut NoOpMutations);
+        }
+    }
+
+    fn leave_the_screen(dom: &mut VirtualDom, probe: Probe) {
+        let mut shown = probe.shown;
+        dom.in_runtime(|| shown.set(false));
+        settle(dom);
+    }
+
+    /// Runs action `index` as a click on its button does.
+    fn click(dom: &VirtualDom, probe: Probe, index: usize) {
+        dom.in_scope(ScopeId::APP, || {
+            let shown = probe.host.slot.peek().clone().unwrap();
+            let run = match shown.spec.actions.get(index) {
+                Some(DialogAction::Button(button)) => button.run.clone(),
+                _ => None,
+            };
+            probe
+                .host
+                .activate(shown.owner, shown.close, index, run.as_ref());
+        });
+    }
+
+    #[test]
+    fn its_dialog_fades_out_as_it_was() {
+        for hint in [false, true] {
+            HINT.set(hint);
+            let (mut dom, probe) = mount();
+            let before = dioxus_ssr::render(&dom);
+            assert!(before.contains(r#"data-state="open""#), "{before}");
+            leave_the_screen(&mut dom, probe);
+            let after = dioxus_ssr::render(&dom);
+            // The layer that holds presses off the page as a dialog closes comes after it.
+            let dialog = after.split(r#"<div class="press-hold""#).next().unwrap();
+            assert_eq!(
+                dialog,
+                before.replace(r#"data-state="open""#, r#"data-state="closed""#),
+                "only the state changes, hint: {hint}"
+            );
+        }
+    }
+
+    #[test]
+    fn its_dialogs_buttons_run_nothing() {
+        let (mut dom, probe) = mount();
+        leave_the_screen(&mut dom, probe);
+        STARTED.set(false);
+        click(&dom, probe, STAY_OPEN);
+        click(&dom, probe, BUSY);
+        settle(&mut dom);
+        dom.in_runtime(|| assert!(!*probe.ran.peek()));
+        assert!(!STARTED.get());
+    }
+
+    #[test]
+    fn its_dialogs_body_still_draws_until_it_is_gone() {
+        let (mut dom, probe) = mount();
+        leave_the_screen(&mut dom, probe);
+        // A key that lands in a field during the fade writes the screen's signal.
+        let mut name = probe.name;
+        dom.in_runtime(|| {
+            if let Ok(mut name) = name.try_write() {
+                *name = "Atraxa".to_owned();
+            }
+        });
+        settle(&mut dom);
+        let html = dioxus_ssr::render(&dom);
+        assert!(html.contains("Name: Atraxa"), "{html}");
+    }
+
+    #[test]
+    fn its_running_work_finishes() {
+        FINISH.set(false);
+        FINISHED.set(false);
+        let (mut dom, probe) = mount();
+        click(&dom, probe, BUSY);
+        settle(&mut dom);
+        leave_the_screen(&mut dom, probe);
+        // The fade ends long before a slow request does.
+        let mut slot = probe.host.slot;
+        dom.in_runtime(|| slot.set(None));
+        settle(&mut dom);
+        FINISH.set(true);
+        WAKER.take().unwrap().wake();
+        settle(&mut dom);
+        assert!(FINISHED.get(), "the work ran to its end");
+        dom.in_runtime(|| assert!(probe.name.try_peek().is_err(), "then its state is freed"));
+    }
+
+    #[test]
+    fn its_state_is_freed_once_the_dialog_is_gone() {
+        let (mut dom, probe) = mount();
+        leave_the_screen(&mut dom, probe);
+        dom.in_runtime(|| assert!(probe.name.try_peek().is_ok(), "held while it fades"));
+        let mut slot = probe.host.slot;
+        dom.in_runtime(|| slot.set(None));
+        settle(&mut dom);
+        dom.in_runtime(|| assert!(probe.name.try_peek().is_err()));
     }
 }
