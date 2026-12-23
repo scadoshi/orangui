@@ -169,7 +169,7 @@ pub use link_button::LinkButton;
 pub use links::{OpenUrlError, open_url, use_in_app_links};
 pub use menu_drawer::{MenuDrawer, MenuRow, MenuSquare};
 pub use more_menu::{MORE_DOTS, MORE_OPTIONS, MoreMenu, MoreMenuGhost, MoreMenuItem};
-pub use nav_bar::{BRAND_RESET_JS, NavBar, NavCtaIcon, NavFold, NavPanelOpen};
+pub use nav_bar::{BRAND_RESET_JS, NavBar, NavCtaIcon};
 pub use nav_dropdown::NavDropdown;
 #[doc(inline)]
 pub use orangui_core::chart_math::{area, curve, peak_indices, tip_anchor};
@@ -237,8 +237,8 @@ pub const COMPONENTS_CSS: &str = concat!(
     include_str!("../assets/nav_fold.css"),
     "}\n"
 );
-/// The `NavBar`'s hamburger-width rules: the panel folded behind the toggle and
-/// the narrow shape of what sits in or beside the folded menu. [`COMPONENTS_CSS`]
+/// The `NavBar`'s hamburger-width rules: the toggle in place of the bar's links
+/// and the narrow shape of what stays beside it. [`COMPONENTS_CSS`]
 /// already holds them under `@media (max-width: 60rem)`; a host whose bar
 /// needs more room adds them under its own wider query, after
 /// `COMPONENTS_CSS`, to fold sooner.

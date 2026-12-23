@@ -1,8 +1,7 @@
 //! Nav menu motion: a menu comes out of what opened it quickly and leaves faster, moving only
 //! opacity and transform so nothing around it reflows. The desktop dropdown fades and scales in
-//! from its trigger (150ms ease-out, out in 100ms ease-in); the folded phone menu lays over the
-//! page and slides and fades the same way (180ms in, 120ms out). Under reduced motion both keep
-//! only a quick fade.
+//! from its trigger (150ms ease-out, out in 100ms ease-in), and under reduced motion keeps only a
+//! quick fade. The hamburger-width rules never ease a layout property.
 
 const COMPONENTS: &str = include_str!("../assets/components.css");
 const NAV_FOLD: &str = include_str!("../assets/nav_fold.css");
@@ -74,7 +73,7 @@ fn the_dropdown_fades_in_from_its_trigger_and_out_faster() {
 }
 
 #[test]
-fn the_phone_menu_moves_without_reflowing_the_page() {
+fn the_fold_rules_move_without_reflowing_the_page() {
     let found = rules(NAV_FOLD);
     // A layout property may only step (0s), never ease over frames.
     for (selector, body, _) in &found {
@@ -103,29 +102,12 @@ fn the_phone_menu_moves_without_reflowing_the_page() {
             );
         }
     }
-    let panel = body(&found, ".nav-panel", false);
-    for part in [
-        "position: absolute;",
-        "top: 100%;",
-        "opacity: 0;",
-        "transform:",
-        "120ms",
-    ] {
-        assert!(panel.contains(part), "closed panel lacks {part}: {panel}");
-    }
-    let shown = body(&found, ".nav-panel-open", false);
-    for part in ["opacity: 1;", "transform: none;", "180ms"] {
-        assert!(shown.contains(part), "open panel lacks {part}: {shown}");
-    }
 }
 
 #[test]
 fn reduced_motion_keeps_only_a_quick_fade() {
     let dropdown = rules(COMPONENTS);
-    let fold = rules(NAV_FOLD);
-    for (found, selector) in [(&dropdown, ".nav-dropdown-content"), (&fold, ".nav-panel")] {
-        let calm = body(found, selector, true);
-        assert!(calm.contains("transform: none;"), "{selector}: {calm}");
-        assert!(calm.contains("opacity"), "{selector} keeps a fade: {calm}");
-    }
+    let calm = body(&dropdown, ".nav-dropdown-content", true);
+    assert!(calm.contains("transform: none;"), "{calm}");
+    assert!(calm.contains("opacity"), "it keeps a fade: {calm}");
 }

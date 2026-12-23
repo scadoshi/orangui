@@ -11,12 +11,7 @@
 //! Escape closes an open menu while the focus is on its trigger or in its rows, and hands the
 //! focus back to the trigger, so a keyboard user lands where they opened it.
 //!
-//! Inside [`NavBar`]'s collapsed panel the menu pins to the sticky nav
-//! instead of the panel (see the `.nav-panel .nav-dropdown` rules), so it
-//! escapes the panel's overflow clip.
-//!
 //! [`ThemePicker`]: crate::ThemePicker
-//! [`NavBar`]: crate::NavBar
 
 use std::rc::Rc;
 
@@ -91,8 +86,6 @@ pub fn NavDropdown(
                     span { class: "nav-dropdown-caret-glyph", "▾" }
                 }
             }
-            // The rows sit in their own box so the collapsed panel can grow
-            // and shrink the menu (a grid row from 0fr to 1fr) around them.
             div { class: "nav-dropdown-content",
                 div { class: "nav-dropdown-rows", {children} }
             }

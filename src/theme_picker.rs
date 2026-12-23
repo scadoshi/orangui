@@ -9,7 +9,7 @@
 //! right edge on a phone. A pick leaves it up through its wipe, so the next
 //! theme is one click away; it closes from its ×, a click on the backdrop,
 //! Escape or a pull to the right. In a [`NavBar`](crate::NavBar)'s
-//! folded menu, opening the sheet folds the menu. The sheet's body, keys and
+//! menu drawer the sheet opens over the drawer. The sheet's body, keys and
 //! rules are [`ThemeSheet`]'s, so a site and an app draw the same sheet.
 //!
 //! This is the canonical copy for every site; the host passes its `Signal<ThemeConfig>` in,
@@ -19,7 +19,7 @@
 use dioxus::prelude::*;
 
 use crate::page_keys::THEMES_ACTION;
-use crate::{NavPanelOpen, SheetFrame, SheetWide, ThemeConfig, ThemeSheet};
+use crate::{SheetFrame, SheetWide, ThemeConfig, ThemeSheet};
 
 /// The palette, the sign for the theme wherever it is named: a stroked
 /// painter's palette in the current color, the text color as a rule, the
@@ -221,16 +221,6 @@ pub fn ThemePicker(
     let own_open = use_signal(|| false);
     let mut open = open.unwrap_or(own_open);
     let shown = shown.unwrap_or(theme);
-    // Inside a NavBar's folded menu the sheet slides in as the menu folds, so the
-    // two never stack; at bar widths the panel is already closed.
-    let nav = try_use_context::<NavPanelOpen>();
-    use_effect(move || {
-        if open()
-            && let Some(mut nav) = nav
-        {
-            nav.0.set(false);
-        }
-    });
 
     rsx! {
         div { class: "theme-picker",

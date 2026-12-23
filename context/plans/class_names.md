@@ -101,11 +101,11 @@ Grouped by sheet and section as the sheets are written. Classes with verdict kee
 | `nav-dropdown-content` | nav_dropdown | portfolio 2/0 | keep |  |  |
 | `nav-dropdown-item` | nav_dropdown, theme_picker | portfolio 0/2 | keep |  |  |
 
-Keep, no host use: `nav-panel-inner`, `nav-toggle`, `nav-toggle-bar`, `nav-toggle-open`, `nav-panel-open`, `nav-dropdown-trigger`, `nav-dropdown`, `nav-dropdown-open`, `nav-dropdown-rows`, `nav-dropdown-label`.
+Keep, no host use: `nav-panel-inner`, `nav-toggle`, `nav-toggle-bar`, `nav-toggle-open`, `nav-dropdown-trigger`, `nav-dropdown`, `nav-dropdown-open`, `nav-dropdown-rows`, `nav-dropdown-label`.
 
 #### components.css: NavDropdown (orangui::NavDropdown) + ThemePicker (orangui::ThemePicker)
 
-Keep, no host use: `mode-icon`, `mode-label`, `nav-backdrop`, `nav-dropdown-backdrop`, `theme-swatches`, `theme-dot`.
+Keep, no host use: `mode-icon`, `mode-label`, `nav-dropdown-backdrop`, `theme-swatches`, `theme-dot`.
 
 #### components.css: Banner (orangui::Banner)
 

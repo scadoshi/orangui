@@ -519,8 +519,8 @@ a.stat-chip {
     --gray-hover: 18%;
     --gray-press: 18%;
     /* The page's own steps by another name. They resolve here, so inside a
-       raised surface that a layout lays flat on the page (a folded nav
-       dropdown) they still read as the page's. */
+       raised surface that a layout lays flat on the page they
+       still read as the page's. */
     --gray-hover-flat: var(--gray-hover);
     --gray-press-flat: var(--gray-press);
 }
@@ -657,12 +657,6 @@ a.stat-chip {
     border-bottom: 1px solid var(--border-primary);
     /* 1rem to the first panel, the gap the apps leave under their header. */
     margin-bottom: var(--space-4);
-}
-
-/* The open menu is a raised sheet over the page: the large shadow under
-   the wrapper's bottom rule, the way a sheet sits over a screen. */
-.nav-wrapper:has(.nav-panel-open) {
-    box-shadow: var(--shadow-md);
 }
 
 /* Scoped to the shell's wrapper so a consumer's other semantic <nav>
@@ -865,8 +859,8 @@ a.stat-chip {
    palette slot 5, the nav links' look: no outline, no fill at rest, a
    faint fill under a mouse. A footer's links take it too. At hamburger
    widths NavBar's persistent slot shows the CTAs beside the toggle and the
-   panel's own copies, each in an li.nav-cta-item, hide; above it the slot
-   hides and the panel shows them. :visited rides along so a site's own
+   drawer's copies, each in an li.nav-cta-item, hide; above it the slot
+   hides and the bar's links show them. :visited rides along so a site's own
    a:visited never recolors one. */
 
 .nav-cta,
@@ -893,7 +887,7 @@ a.stat-chip {
         background-color 0.15s;
 }
 
-/* In the panel the link rule above gives the shape; this keeps the color. */
+/* Among the links the link rule above gives the shape; this keeps the color. */
 .nav-links > li > a.nav-cta,
 .nav-links > li > a.nav-cta:visited {
     color: var(--ink-palette-5, var(--palette-5));
@@ -1051,18 +1045,6 @@ a.stat-chip {
     }
 }
 
-/* Click-away layer for the open hamburger panel: under the nav (101), over the
-   page. The pointer cursor is what makes iOS Safari send taps on a plain div
-   to the delegated click handler. A host transform on an ancestor shrinks it
-   to that ancestor; NavBar's document listener closes the panel past it. */
-.nav-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 100;
-    background: transparent;
-    cursor: pointer;
-}
-
 .nav-dropdown-backdrop {
     position: fixed;
     inset: 0;
@@ -1108,8 +1090,8 @@ a.stat-chip {
     border-radius: var(--panel-radius);
     min-width: 11rem;
     padding: var(--space-2) 0;
-    /* One above the triggers (200). In the hamburger panel a menu drops over
-       the stacked triggers below its own, which won the tie and covered it. */
+    /* One above the triggers (200), so a menu covers one on a wrapped row
+       below its own. */
     z-index: 201;
     flex-direction: column;
     max-height: 70vh;
@@ -1289,8 +1271,7 @@ a.nav-dropdown-item.active:visited {
 /* A theme group's name, a chip centered over its rows; the first sits
    right under the title bar. */
 /* Soft: how far the palette square sits from the logo squares before it,
-   at bar widths: one gap across every icon square (house rules, Nav).
-   The folded menu lays the trailing slot out on its own. */
+   at bar widths: one gap across every icon square (house rules, Nav). */
 :where(.nav-panel-inner > .nav-links:has(> li:last-child > .nav-cta-icon) + .nav-trailing) > .theme-picker:first-child {
     margin-left: calc(var(--icon-gap) - var(--space-3));
 }
