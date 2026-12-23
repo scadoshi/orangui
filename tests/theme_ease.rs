@@ -134,3 +134,22 @@ fn a_press_during_the_fade_reaches_what_is_under_it() {
         assert!(press.contains(step), "{step}: {press}");
     }
 }
+
+#[test]
+fn a_scroll_during_the_slide_or_the_fade_is_not_lost() {
+    let ease = part("const ease =", "\n};");
+    assert!(
+        ease.contains("if (scrolled === picks) return land();"),
+        "no fade starts over a scroll: {ease}"
+    );
+    let scroll = part("const scroll =", "\n};");
+    assert!(
+        scroll.contains("fade?.skipTransition();") && scroll.contains("box.scrollTop += by;"),
+        "a scroll the fade caught ends it and moves the box under it: {scroll}"
+    );
+    for start in ["root.onwheel =", "root.ontouchmove ="] {
+        let own = part(start, "\n};");
+        assert!(own.contains("scrolled = picks;"), "{own}");
+        assert!(own.contains("scroll("), "{own}");
+    }
+}

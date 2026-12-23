@@ -24,7 +24,8 @@ use crate::Replay;
 /// edge and the window's scrollbar.
 ///
 /// While a fade runs the browser aims every press at html, so a press ends the fade and is sent on
-/// to the element under it.
+/// to the element under it. The picture on screen can't scroll either: a wheel turn or a drag during
+/// a fade ends it and moves what is under it, and one during the slide lands the theme with no fade.
 ///
 /// `data-theme-flip` on html says the fade runs between dark and light. A change no press led to,
 /// such as the stored or synced theme adopted on load, and every change under reduced motion,
@@ -43,7 +44,7 @@ const dress = () => {
     }
 };
 const news = new Map();
-let fade, picks = 0;
+let fade, picks = 0, scrolled;
 // The slide of a theme sheet's marker to the picked row, where the reader can see it leave.
 const markerSlide = () => {
     window.__oranguiThemeMarker?.();
@@ -76,19 +77,21 @@ const watch = window.__oranguiThemeEase = new MutationObserver((records) => {
     const slide = markerSlide();
     slide ? slide.finished.then(turn, turn) : turn();
 });
+const land = () => {
+    for (const [el, name] of news) el.setAttribute("class", name ?? "");
+    news.clear();
+    watch.takeRecords();
+    root.toggleAttribute("data-theme-flip", worn.slice(-5) !== theme().slice(-5));
+    dress();
+    // A control's own color transition would lag behind the fade.
+    for (const own of document.getAnimations()) {
+        if (/color|fill|stroke|shadow/.test(own.transitionProperty)) own.finish();
+    }
+};
 const ease = () => {
     dioxus.send(true);
-    fade = document.startViewTransition(() => {
-        for (const [el, name] of news) el.setAttribute("class", name ?? "");
-        news.clear();
-        watch.takeRecords();
-        root.toggleAttribute("data-theme-flip", worn.slice(-5) !== theme().slice(-5));
-        dress();
-        // A control's own color transition would lag behind the fade.
-        for (const own of document.getAnimations()) {
-            if (/color|fill|stroke|shadow/.test(own.transitionProperty)) own.finish();
-        }
-    });
+    if (scrolled === picks) return land();
+    fade = document.startViewTransition(land);
     // A pick or a press during the fade cuts it short, which rejects its `ready`.
     fade.ready.catch(() => {});
 };
@@ -97,6 +100,27 @@ root.onpointerdown = root.onclick = (press) => {
     fade?.skipTransition();
     const under = document.elementFromPoint(press.clientX, press.clientY);
     if (under && under !== root) under.dispatchEvent(new PointerEvent(press.type, press));
+};
+// Scrolls the box under a wheel turn or a drag the browser aimed at html. The page itself it scrolls.
+const scroll = (at, by) => {
+    fade?.skipTransition();
+    let box = document.elementFromPoint(at.clientX, at.clientY);
+    while (box && !(box.scrollHeight > box.clientHeight && /auto|scroll/.test(getComputedStyle(box).overflowY))) {
+        box = box.parentElement;
+    }
+    if (box && box !== root && box !== document.body) box.scrollTop += by;
+};
+let finger;
+root.onwheel = (turn) => {
+    scrolled = picks;
+    if (turn.target === root) scroll(turn, turn.deltaY);
+};
+root.ontouchstart = ({ target: el, touches }) => { finger = el === root ? touches[0] : null; };
+root.ontouchmove = ({ touches }) => {
+    scrolled = picks;
+    if (!finger) return;
+    scroll(finger, finger.clientY - touches[0].clientY);
+    finger = touches[0];
 };
 dress();
 watch.observe(target, { attributeFilter: ["class"], attributeOldValue: true, subtree: true });
