@@ -8,8 +8,10 @@
 //! beside its router, and a dialog anywhere below describes itself into the
 //! host with [`AlertDialog`] or [`use_hosted_dialog`].
 //!
-//! Closing fades the dim and the dialog out before they leave the DOM. Every
-//! label is the host's: the kit draws the buttons it is given.
+//! Closing fades the dim and the dialog out before they leave the DOM, and a
+//! clear layer over the page takes every press for the double-click window, so
+//! the second press of a double tap never lands on what was under the dialog.
+//! Every label is the host's: the kit draws the buttons it is given.
 //!
 //! A click on the dim does nothing, so a stray tap never drops a confirm. On
 //! a keyboard, Escape closes the open dialog, and Enter runs its first enabled non-danger primary action, if it
@@ -400,6 +402,8 @@ struct Shown {
 #[derive(Clone, Copy)]
 pub struct DialogHost {
     slot: Signal<Option<Shown>>,
+    /// The number of the last close, while its press hold covers the page.
+    hold: Signal<Option<u64>>,
 }
 
 /// Creates the dialog slot.
@@ -407,6 +411,7 @@ pub struct DialogHost {
 pub fn use_dialog_host() -> DialogHost {
     DialogHost {
         slot: use_signal(|| None),
+        hold: use_signal(|| None),
     }
 }
 
@@ -427,8 +432,9 @@ impl DialogHost {
         }
     }
 
-    /// Starts the fade out of `owner`'s dialog, if it is the one showing and
-    /// is not already leaving. Returns whether it started.
+    /// Starts the fade out of `owner`'s dialog and the press hold over the
+    /// page, if it is the one showing and is not already leaving. Returns
+    /// whether it started.
     fn leave(self, owner: u64) -> bool {
         let mut slot = self.slot;
         let showing = slot
@@ -437,6 +443,8 @@ impl DialogHost {
             .is_some_and(|s| s.owner == owner && !s.leaving);
         if showing && let Some(shown) = slot.write().as_mut() {
             shown.leaving = true;
+            let mut hold = self.hold;
+            hold.set(Some(NEXT_HOLD.fetch_add(1, Ordering::Relaxed)));
         }
         showing
     }
@@ -486,6 +494,9 @@ impl DialogHost {
 }
 
 static NEXT_OWNER: AtomicU64 = AtomicU64::new(1);
+
+/// Numbers each close, so a second one within the hold starts its own.
+static NEXT_HOLD: AtomicU64 = AtomicU64::new(1);
 
 /// Whether a [`DialogAction::Link`] to `href` opens in a new tab, with
 /// `rel="noopener noreferrer"`: always in an app, whose WebView hands it to
@@ -619,10 +630,44 @@ pub fn AlertDialog(
 /// stays behind at opacity 0 holding its buttons in the Tab order.
 const LEAVE_ANIMATIONS: [&str; 3] = ["alert-dialog-shrink", "alert-dialog-out", "hint-out"];
 
-/// Draws the dialog in the [`DialogHost`], if any, above everything, and
-/// listens for Escape and Enter while one is open.
+/// The clear layer that takes every press for a moment after a dialog or a hint closes, one for
+/// the close numbered `hold`. dialog.css times it, and its end takes it out of the page.
+#[component]
+fn PressHold(hold: u64) -> Element {
+    let host = use_context::<DialogHost>();
+    rsx! {
+        div {
+            class: "press-hold",
+            aria_hidden: "true",
+            onanimationend: move |_| {
+                let mut held = host.hold;
+                if *held.peek() == Some(hold) {
+                    held.set(None);
+                }
+            },
+        }
+    }
+}
+
+/// Draws the dialog in the [`DialogHost`], if any, above everything, holds
+/// presses off the page for a moment as it closes, and listens for Escape and
+/// Enter while one is open.
 #[component]
 pub fn DialogHostView() -> Element {
+    let host = use_context::<DialogHost>();
+    let hold = *host.hold.read();
+    rsx! {
+        HostedDialog {}
+        // Keyed by the close, so a new one starts the layer's clock over.
+        for hold in hold {
+            PressHold { key: "{hold}", hold }
+        }
+    }
+}
+
+/// The dialog in the host's slot, and the page scripts dialogs need.
+#[component]
+fn HostedDialog() -> Element {
     let host = use_context::<DialogHost>();
     use_effect(|| {
         document::eval(DIALOG_KEYS_JS);
@@ -700,7 +745,13 @@ pub fn DialogHostView() -> Element {
             div {
                 class: "hint-catcher",
                 "data-state": state,
-                onclick: move |_| dismiss(),
+                onclick: move |_| {
+                    dismiss();
+                    // A press beside the hint is often on its way to the page, so the next one
+                    // goes through.
+                    let mut hold = host.hold;
+                    hold.set(None);
+                },
             }
             div {
                 class: "hint-popover",

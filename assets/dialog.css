@@ -36,6 +36,28 @@
     pointer-events: none;
 }
 
+/* A clear layer over the whole page, toasts included, from the moment a
+   dialog or a hint starts to close. It takes every press for 430ms, which
+   with the frame or two before it draws covers a double tap's 450ms, so the
+   second press on Close or Cancel never lands on what was under it, and one
+   half a second later does. The keyframes hold the presses,
+   so the layer lets go when the time is up even before it leaves the page,
+   and reduced motion keeps it, since nothing moves. */
+.press-hold {
+    position: fixed;
+    z-index: 10000;
+    inset: 0;
+    pointer-events: none;
+    animation: press-hold 430ms;
+}
+
+@keyframes press-hold {
+    from,
+    to {
+        pointer-events: auto;
+    }
+}
+
 @keyframes alert-dialog-grow {
     from {
         opacity: 0;
