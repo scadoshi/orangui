@@ -13,6 +13,12 @@ use crate::{BottomSheet, SheetFrame, SheetWide};
 /// after it or any other that holds the focus, the keys are that sheet's.
 const MENU_KEYS_JS: &str = r"if (!window.__oranguiMenuKeys) { window.__oranguiMenuKeys = true; document.addEventListener('keydown', (e) => { if (e.ctrlKey || e.altKey || e.metaKey) return; const a = document.activeElement; if (a && ['INPUT', 'TEXTAREA', 'SELECT'].includes(a.tagName)) return; const dir = { ArrowDown: 1, j: 1, ArrowUp: -1, k: -1 }[e.key]; if (!dir) return; if (document.querySelector('.menu-over .bottom-sheet.show')) return; const body = [...document.querySelectorAll('.bottom-sheet.show .menu-drawer-body')].pop(); if (!body) return; const own = a && a.closest('.bottom-sheet.show'); if (own && !own.contains(body)) return; const stops = [...body.querySelectorAll('.menu-rows button, .menu-rows a[href], .menu-icons button')].filter((el) => el.offsetParent !== null && !el.disabled); if (!stops.length) return; e.preventDefault(); e.stopImmediatePropagation(); const at = stops.indexOf(a); const next = at < 0 ? stops[0] : stops[Math.min(stops.length - 1, Math.max(0, at + dir))]; next.focus(); }, true); }";
 
+/// Installs, once a page, the hold on a double tap on the open menu's ×: for 430ms after it is
+/// pressed, a clear layer takes every press, so the second one doesn't open the menu again from
+/// the button the × stood over. A row's press holds nothing, since the next one is meant for the
+/// page it opened, and nor does Escape, whose click on the × has no `detail`.
+const MENU_HOLD_JS: &str = r"if (!window.__oranguiMenuHold) { window.__oranguiMenuHold = true; document.addEventListener('click', (e) => { if (!e.detail) return; const x = e.target.closest('.bottom-sheet.show > .sheet-header .sheet-close'); if (!x || !x.closest('.bottom-sheet').querySelector('.menu-drawer-body')) return; const hold = document.createElement('div'); hold.style.cssText = 'position: fixed; inset: 0; z-index: 10000'; document.body.append(hold); setTimeout(() => hold.remove(), 430); }, true); }";
+
 /// The menu drawer, open while `open` is: `children` as its rows in `nav.menu-rows`, then `icons`
 /// in `div.menu-icons` at the foot. Its header carries `title` and a ×. While it is open, ↓ and j
 /// move the focus down its rows and squares, ↑ and k back up.
@@ -36,6 +42,7 @@ pub fn MenuDrawer(
 ) -> Element {
     use_hook(|| {
         document::eval(MENU_KEYS_JS);
+        document::eval(MENU_HOLD_JS);
     });
     let sheets = use_signal(Vec::new);
     rsx! {
@@ -306,5 +313,18 @@ mod tests {
                 && MENU_KEYS_JS.contains("if (own && !own.contains(body)) return;"),
             "{MENU_KEYS_JS}"
         );
+    }
+
+    #[test]
+    fn a_second_tap_on_the_menu_s_close_lands_on_nothing() {
+        for part in [
+            "if (!e.detail) return;",
+            "e.target.closest('.bottom-sheet.show > .sheet-header .sheet-close')",
+            "querySelector('.menu-drawer-body')) return;",
+            "inset: 0; z-index: 10000",
+            "setTimeout(() => hold.remove(), 430)",
+        ] {
+            assert!(MENU_HOLD_JS.contains(part), "{part}: {MENU_HOLD_JS}");
+        }
     }
 }
