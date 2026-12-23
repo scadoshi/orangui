@@ -869,6 +869,7 @@ fn HostedDialog() -> Element {
 /// position from the stylesheet and only the top from here. A click on another "?" lands on the
 /// hint's catcher, which closes the hint; that "?" is then pressed, so one click swaps the hints.
 /// A hint a sheet opens by itself stays unseen until the sheet is in, then drops from its "?".
+/// The page's header is a limit for a hint on the page, and none for one in a sheet, which covers it.
 const HINT_PLACE_JS: &str = r#"
 if (!window.__oranguiHint) {
     let anchor = null;
@@ -1017,7 +1018,8 @@ if (!window.__oranguiHint) {
                 margin = space(pop);
                 // Under the status bar (dialog.css's --hint-floor, a step over the default spot)
                 // and under the header.
-                floor = Math.max(pop.offsetTop - margin, headerBottom() + margin);
+                const bar = pop.offsetTop - margin;
+                floor = Math.max(bar, headerBottom() + margin);
                 if (pop.offsetTop < floor) pop.style.setProperty('--hint-y', `${floor}px`);
                 if (lit) lit.classList.remove('hint-lit');
                 lit = null;
@@ -1029,6 +1031,8 @@ if (!window.__oranguiHint) {
                     // the button that opened the sheet.
                     if (!from || !isQuestion(from)) from = topQuestion() || from;
                     if (!from || !from.isConnected) return;
+                    // The page's header is no limit in a sheet, which covers it.
+                    if (from.closest('.bottom-sheet')) floor = bar;
                     put(pop, from);
                     if (isQuestion(from)) from.classList.add('hint-lit');
                     lit = from;
@@ -1734,6 +1738,21 @@ mod tests {
         ] {
             assert!(HINT_PLACE_JS.contains(part), "{part}");
         }
+    }
+
+    /// A sheet covers the page's header, so only the status bar holds its hint down.
+    #[test]
+    fn a_hint_in_a_sheet_keeps_off_the_status_bar_and_not_the_header() {
+        let (before, after) = HINT_PLACE_JS
+            .split_once("if (from.closest('.bottom-sheet')) floor = bar;")
+            .unwrap_or_default();
+        for part in [
+            "const bar = pop.offsetTop - margin;",
+            "floor = Math.max(bar, headerBottom() + margin);",
+        ] {
+            assert!(before.contains(part), "{part}");
+        }
+        assert!(after.trim_start().starts_with("put(pop, from);"), "{after}");
     }
 
     #[test]
