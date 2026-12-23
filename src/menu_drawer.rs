@@ -4,16 +4,23 @@
 
 use dioxus::prelude::*;
 
+use crate::sheet_exit::{MenuContents, SheetExits};
 use crate::{BottomSheet, SheetFrame, SheetWide};
 
 /// Installs, once a page, the open menu's keys: ↓ or j moves the focus to the next row or square,
 /// ↑ or k to the one before, from the first row when the focus is not in the menu yet, and the
-/// page under the menu hears none of them.
-const MENU_KEYS_JS: &str = r"if (!window.__oranguiMenuKeys) { window.__oranguiMenuKeys = true; document.addEventListener('keydown', (e) => { if (e.ctrlKey || e.altKey || e.metaKey) return; const a = document.activeElement; if (a && ['INPUT', 'TEXTAREA', 'SELECT'].includes(a.tagName)) return; const dir = { ArrowDown: 1, j: 1, ArrowUp: -1, k: -1 }[e.key]; if (!dir) return; const body = [...document.querySelectorAll('.bottom-sheet.show .menu-drawer-body')].pop(); if (!body) return; const stops = [...body.querySelectorAll('.menu-rows button, .menu-rows a[href], .menu-icons button')].filter((el) => el.offsetParent !== null && !el.disabled); if (!stops.length) return; e.preventDefault(); e.stopImmediatePropagation(); const at = stops.indexOf(a); const next = at < 0 ? stops[0] : stops[Math.min(stops.length - 1, Math.max(0, at + dir))]; next.focus(); }, true); }";
+/// page under the menu hears none of them. While a sheet over the menu is up, one drawn
+/// after it or any other that holds the focus, the keys are that sheet's.
+const MENU_KEYS_JS: &str = r"if (!window.__oranguiMenuKeys) { window.__oranguiMenuKeys = true; document.addEventListener('keydown', (e) => { if (e.ctrlKey || e.altKey || e.metaKey) return; const a = document.activeElement; if (a && ['INPUT', 'TEXTAREA', 'SELECT'].includes(a.tagName)) return; const dir = { ArrowDown: 1, j: 1, ArrowUp: -1, k: -1 }[e.key]; if (!dir) return; if (document.querySelector('.menu-over .bottom-sheet.show')) return; const body = [...document.querySelectorAll('.bottom-sheet.show .menu-drawer-body')].pop(); if (!body) return; const own = a && a.closest('.bottom-sheet.show'); if (own && !own.contains(body)) return; const stops = [...body.querySelectorAll('.menu-rows button, .menu-rows a[href], .menu-icons button')].filter((el) => el.offsetParent !== null && !el.disabled); if (!stops.length) return; e.preventDefault(); e.stopImmediatePropagation(); const at = stops.indexOf(a); const next = at < 0 ? stops[0] : stops[Math.min(stops.length - 1, Math.max(0, at + dir))]; next.focus(); }, true); }";
 
 /// The menu drawer, open while `open` is: `children` as its rows in `nav.menu-rows`, then `icons`
 /// in `div.menu-icons` at the foot. Its header carries `title` and a ×. While it is open, ↓ and j
 /// move the focus down its rows and squares, ↑ and k back up.
+///
+/// A sheet a row or square holds, such as the one in a [`ThemePicker`](crate::ThemePicker), is
+/// drawn after the drawer in `div.menu-over`, so it covers the drawer, header included, and closes
+/// first. What that sheet holds is mounted under the drawer, not under the row or square: a
+/// context it reads has to be provided above the `MenuDrawer`.
 #[component]
 pub fn MenuDrawer(
     /// Open state, host-owned: a row that navigates closes it.
@@ -30,17 +37,21 @@ pub fn MenuDrawer(
     use_hook(|| {
         document::eval(MENU_KEYS_JS);
     });
+    let sheets = use_signal(Vec::new);
     rsx! {
         SheetFrame { wide: SheetWide::Side,
             BottomSheet { open, title, closable: true,
                 div { class: "menu-drawer-body",
-                    nav { class: "menu-rows", {children} }
-                    if let Some(icons) = icons {
-                        div { class: "menu-icons", {icons} }
+                    MenuContents { sheets,
+                        nav { class: "menu-rows", {children} }
+                        if let Some(icons) = icons {
+                            div { class: "menu-icons", {icons} }
+                        }
                     }
                 }
             }
         }
+        SheetExits { sheets }
     }
 }
 
@@ -208,6 +219,92 @@ mod tests {
         assert!(
             html.contains(r#"<button class="menu-square" type="button" aria-label="Theme""#),
             "{html}"
+        );
+    }
+
+    /// A square that holds a sheet of its own, up, in a frame or bare.
+    #[component]
+    fn SheetSquare(framed: bool) -> Element {
+        let open = use_signal(|| true);
+        let sheet = rsx! { BottomSheet { open, title: "Themes", closable: true, p { "inside" } } };
+        rsx! {
+            MenuSquare { label: "Theme", onclick: |()| {}, "T" }
+            if framed {
+                SheetFrame { wide: SheetWide::Drawer, {sheet} }
+            } else {
+                {sheet}
+            }
+        }
+    }
+
+    /// The menu over a [`SheetSquare`], which goes away while `held` is false.
+    #[component]
+    fn SheetMenu(framed: bool, held: bool) -> Element {
+        let open = use_signal(|| true);
+        let mut keeps = use_signal(|| true);
+        use_effect(move || keeps.set(held));
+        rsx! {
+            MenuDrawer { open,
+                icons: rsx! {
+                    if keeps() {
+                        SheetSquare { framed }
+                    }
+                },
+                MenuRow { label: "Home", onclick: |()| {} }
+            }
+        }
+    }
+
+    /// Renders the menu, lets its effects run, and draws it again.
+    fn settle(framed: bool, held: bool) -> String {
+        let mut dom = VirtualDom::new_with_props(SheetMenu, SheetMenuProps { framed, held });
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_time()
+            .build()
+            .unwrap();
+        let _entered = runtime.enter();
+        dom.rebuild_in_place();
+        for _ in 0..4 {
+            dom.process_events();
+            dom.render_immediate(&mut dioxus::dioxus_core::NoOpMutations);
+        }
+        dioxus_ssr::render(&dom)
+    }
+
+    #[test]
+    fn a_sheet_a_square_holds_is_drawn_after_the_drawer() {
+        for framed in [true, false] {
+            let html = settle(framed, true);
+            let (drawer, over) = html
+                .split_once(r#"<div class="menu-over">"#)
+                .unwrap_or_else(|| panic!("no sheet over the drawer: {html}"));
+            assert!(
+                drawer.contains("menu-icons") && !drawer.contains("inside"),
+                "{html}"
+            );
+            assert!(
+                over.contains("inside") && html.matches("<p>inside</p>").count() == 1,
+                "drawn once: {html}"
+            );
+            assert_eq!(over.contains("sheet-form-drawer"), framed, "{html}");
+        }
+    }
+
+    #[test]
+    fn a_sheet_goes_with_the_square_that_holds_it() {
+        let html = settle(true, false);
+        assert!(!html.contains("menu-over"), "{html}");
+        assert!(html.contains("menu-icons"), "{html}");
+    }
+
+    #[test]
+    fn a_sheet_over_the_drawer_layers_above_it_and_takes_its_keys() {
+        assert!(crate::COMPONENTS_CSS.contains("--overlay-z: 202;"));
+        assert!(
+            MENU_KEYS_JS
+                .contains("if (document.querySelector('.menu-over .bottom-sheet.show')) return;")
+                && MENU_KEYS_JS.contains("if (own && !own.contains(body)) return;"),
+            "{MENU_KEYS_JS}"
         );
     }
 }

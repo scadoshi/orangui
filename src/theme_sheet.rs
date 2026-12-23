@@ -27,13 +27,13 @@ if (!window.__oranguiThemeKeys) {
     document.addEventListener('keydown', (e) => {
         if (e.isComposing || document.querySelector('.alert-dialog[data-state="open"]')) return;
         const sheet = Array.from(document.querySelectorAll('.bottom-sheet.show'))
-            .find((s) => s.querySelector('.theme-swatches, .theme-thumb'));
+            .filter((s) => s.querySelector('.theme-swatches, .theme-thumb')).pop();
         if (!sheet) return;
         const focus = document.activeElement;
         if (focus && focus.closest('.theme-search')) return;
         const onControl = focus && (focus.tagName === 'BUTTON' || focus.tagName === 'A');
         if (e.key === 'Enter' && !(onControl && sheet.contains(focus))) {
-            const close = sheet.querySelector('.sheet-close');
+            const close = sheet.querySelector(':scope > .sheet-header .sheet-close');
             e.preventDefault();
             if (close) close.click();
         }
@@ -506,6 +506,16 @@ mod tests {
     fn enter_in_the_search_is_the_fields_own() {
         assert!(
             THEME_KEYS_JS.contains("focus.closest('.theme-search')"),
+            "{THEME_KEYS_JS}"
+        );
+    }
+
+    #[test]
+    fn enter_acts_on_the_last_shown_sheet_that_holds_themes_and_its_own_close() {
+        assert!(
+            THEME_KEYS_JS
+                .contains(".filter((s) => s.querySelector('.theme-swatches, .theme-thumb')).pop()")
+                && THEME_KEYS_JS.contains("':scope > .sheet-header .sheet-close'"),
             "{THEME_KEYS_JS}"
         );
     }
