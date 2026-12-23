@@ -34,7 +34,8 @@ pub fn NavDropdown(
     /// Open state, host-owned: close it from your item `onclick`s.
     open: Signal<bool>,
     /// Trigger text; the dropdown appends the `▾` indicator in a
-    /// `span.nav-dropdown-caret`, so a stylesheet can swap it out.
+    /// `span.nav-dropdown-caret`, so a stylesheet can swap it out. The glyph
+    /// points down while the menu is shut and turns up while it is open.
     label: String,
     /// An icon before the trigger text, if any, such as the theme picker's
     /// palette.
@@ -84,7 +85,11 @@ pub fn NavDropdown(
                 },
                 {leading}
                 "{label}"
-                span { class: "nav-dropdown-caret", " ▾" }
+                // The space stays outside the glyph's box, so the glyph turns in place.
+                span { class: "nav-dropdown-caret",
+                    " "
+                    span { class: "nav-dropdown-caret-glyph", "▾" }
+                }
             }
             // The rows sit in their own box so the collapsed panel can grow
             // and shrink the menu (a grid row from 0fr to 1fr) around them.

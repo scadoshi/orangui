@@ -1007,6 +1007,25 @@ a.stat-chip {
     white-space: pre;
 }
 
+/* Down while the menu is shut, up while it is open. The origin leaves out the
+   trigger's letter-spacing after the glyph, so it turns about its own middle. */
+.nav-dropdown-caret-glyph {
+    display: inline-block;
+    transform: rotate(0deg);
+    transform-origin: calc(50% - 0.02em) 50%;
+    transition: transform 0.2s var(--ease-enter);
+}
+
+.nav-dropdown-trigger[aria-expanded="true"] .nav-dropdown-caret-glyph {
+    transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .nav-dropdown-caret-glyph {
+        transition: none;
+    }
+}
+
 /* Click-away layer for the open hamburger panel: under the nav (101), over the
    page. The pointer cursor is what makes iOS Safari send taps on a plain div
    to the delegated click handler. A host transform on an ancestor shrinks it
