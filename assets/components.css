@@ -1403,6 +1403,8 @@ a.nav-dropdown-item.active:visited {
     border-radius: var(--chip-radius);
     background-color: var(--accent-primary);
     pointer-events: none;
+    /* WebKit's scroll anchoring holds on to the marker and scrolls the list along with its glide. */
+    overflow-anchor: none;
 }
 
 .theme-rows:not([data-marker]) > .theme-marker {
