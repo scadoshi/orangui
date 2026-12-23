@@ -15,6 +15,7 @@ use dioxus::prelude::*;
 use orangui_core::sheet_drag;
 
 use crate::overlay_stack::{OverlayLift, use_overlay_back_action};
+use crate::sheet_exit::use_sheet_exit;
 use crate::sheet_focus::{OpenFocus, use_sheet_entry};
 use crate::{ActionBar, Button, ButtonVariant, entrance};
 
@@ -315,6 +316,9 @@ impl SheetDrag {
 /// closes ([`use_sheet_entry`](crate::use_sheet_entry)); while focus is in it, Tab stays inside
 /// and Esc closes it.
 ///
+/// Inside a [`MenuDrawer`](crate::MenuDrawer) it is drawn after the drawer
+/// and over it, not in the drawer's body.
+///
 /// `side` may change while the sheet shows, as for a details drawer that moves to the other edge
 /// so it never covers the card it describes: the sheet slides in from its new edge (`drawer-swap`
 /// in components.css), and its handle and pull follow.
@@ -457,7 +461,7 @@ pub fn BottomSheet(
     // A sheet that dims the page is modal; one that previews its change leaves the page in use.
     let modal = (dim == SheetDim::Always).then_some("true");
 
-    rsx! {
+    use_sheet_exit(rsx! {
         div {
             class: if hidden {
                 "sheet-backdrop snap{dim_class}"
@@ -538,7 +542,7 @@ pub fn BottomSheet(
                 }
             }
         }
-    }
+    })
 }
 
 /// Whether a [`BottomSheet`]'s backdrop dims what is under it. Unless it never dims, the
@@ -632,12 +636,13 @@ pub fn SheetHandle(toward: Pull, drag: SheetDrag) -> Element {
 }
 
 /// Wraps one [`BottomSheet`] (or a component that renders one) so it is drawn as `wide`. The
-/// frame has no box of its own; the sheet and its backdrop stay fixed to the window.
+/// frame has no box of its own; the sheet and its backdrop stay fixed to the window. Inside a
+/// [`MenuDrawer`](crate::MenuDrawer) the frame and its sheet are drawn after the drawer, over it.
 #[component]
 pub fn SheetFrame(#[props(default)] wide: SheetWide, children: Element) -> Element {
-    rsx! {
+    use_sheet_exit(rsx! {
         div { class: wide.class(), {children} }
-    }
+    })
 }
 
 #[cfg(test)]

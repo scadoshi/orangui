@@ -2305,6 +2305,13 @@ html:has(.bottom-sheet) > body {
     display: contents;
 }
 
+/* The sheets opened from inside a menu drawer (orangui::MenuDrawer), drawn after it. With no
+   overlay stack to layer them, they sit one place over the drawer. */
+.menu-over {
+    display: contents;
+    --overlay-z: 202;
+}
+
 .sheet-form-drawer > .bottom-sheet {
     bottom: calc(env(safe-area-inset-bottom, 0px) + var(--space-3) + var(--sheet-drawer-floor, 0px));
 }

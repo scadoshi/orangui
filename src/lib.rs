@@ -101,6 +101,7 @@ mod password_input;
 mod popout;
 mod release_card;
 mod row_link;
+mod sheet_exit;
 mod sheet_focus;
 mod shortcuts_sheet;
 mod skeleton;
