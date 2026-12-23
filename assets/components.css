@@ -3935,18 +3935,44 @@ html:has(.bottom-sheet) > body {
 }
 
 /* ---- Theme ease (orangui::use_theme_ease) ----
-   While the script moves the theme's colors, every element takes them as they come: a
-   control's own color transition would chase them and finish late. What moves or fades keeps
-   its transition, and what a theme sheet draws in another theme's colors, which the script
-   leaves alone, eases over by itself in step with the page. */
-html[data-theme-ease] *,
-html[data-theme-ease] *::before,
-html[data-theme-ease] *::after {
-    transition-property: transform, opacity, visibility, bottom, grid-template-rows, --marker-y !important;
+   A picked theme fades in over the old one, and a press during the fade reaches the page. Between
+   dark and light, words and page would meet at one gray halfway, so that fade steps over its
+   middle and the words read throughout. These are the only view transitions on any host, so they
+   style the root's snapshots directly. */
+::view-transition {
+    pointer-events: none;
 }
 
-html[data-theme-ease] :is(.theme-swatches, .theme-dot, .theme-thumb, .theme-thumb *) {
-    transition: background-color 200ms ease-in-out, border-color 200ms ease-in-out, color 200ms ease-in-out, fill 200ms ease-in-out, stroke 200ms ease-in-out, box-shadow 200ms ease-in-out !important;
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+    animation: theme-ease 0.2s linear;
+}
+
+html[data-theme-flip]::view-transition-new(root) {
+    animation-name: theme-flip;
+}
+
+@keyframes theme-ease {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes theme-flip {
+    from {
+        opacity: 0;
+    }
+    47% {
+        opacity: 0.1;
+    }
+    47.1% {
+        opacity: 0.9;
+    }
 }
 
 /* ---- StatsStrip (orangui::StatsStrip) ----
