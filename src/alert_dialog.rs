@@ -918,13 +918,16 @@ if (!window.__oranguiHint) {
     // Below the ? when the card fits there, above it when it fits there, else as low as the
     // window lets it sit whole, never higher than the floor under the status bar and the
     // header; across, from the ?'s left edge, kept inside the window. A ? in a side drawer
-    // keeps its card between the drawer's paddings, no wider than they allow.
+    // keeps its card between the drawer's paddings, as wide as they allow.
     const put = (pop, from) => {
         const box = from.getBoundingClientRect();
         const sheet = from.closest('.sheet-form-drawer > .bottom-sheet');
         const side = sheet && sheet.getBoundingClientRect();
         const pad = 2 * margin;
-        pop.style.maxWidth = side ? `${side.width - 2 * pad}px` : '';
+        // The width goes first: the card's place and height below are read at it. In a drawer that
+        // is the drawer's, on a phone the stylesheet pins both edges.
+        pop.style.right = side ? 'auto' : '';
+        pop.style.width = side ? `${side.width - 2 * pad}px` : '';
         const h = pop.offsetHeight;
         const least = side ? side.left + pad : margin;
         const most = side ? side.right - pad - pop.offsetWidth : innerWidth - pop.offsetWidth - margin;
@@ -934,10 +937,7 @@ if (!window.__oranguiHint) {
             const above = box.top - margin - h;
             y = above >= floor ? above : Math.max(floor, innerHeight - h - margin);
         }
-        // On a phone the card's sheet pins both its edges; in a drawer it takes the drawer's.
         pop.style.left = side ? `${x}px` : '';
-        pop.style.right = side ? 'auto' : '';
-        pop.style.width = side ? `${side.width - 2 * pad}px` : '';
         pop.style.setProperty('--hint-x', `${x}px`);
         pop.style.setProperty('--hint-y', `${y}px`);
         pop.classList.add('hint-anchored');
@@ -969,7 +969,6 @@ if (!window.__oranguiHint) {
                 if (!pop) return;
                 // A card reused for a second hint starts from the default spot.
                 pop.classList.remove('hint-anchored');
-                pop.style.maxWidth = '';
                 pop.style.left = '';
                 pop.style.right = '';
                 pop.style.width = '';
@@ -1647,6 +1646,24 @@ mod tests {
                 "{DIALOG_KEYS_JS}"
             );
         }
+    }
+
+    /// The card is wider in a wide drawer than its own width, so a place worked out before the
+    /// drawer's width is on it runs past the window's right edge.
+    #[test]
+    fn a_hint_takes_its_drawers_width_before_it_is_measured() {
+        let put = HINT_PLACE_JS
+            .split_once("const put = (pop, from) => {")
+            .and_then(|(_, rest)| rest.split_once("// The card follows its ?"))
+            .map_or("", |(body, _)| body);
+        let (before, after) = put
+            .split_once("pop.style.width = side ? `${side.width - 2 * pad}px` : '';")
+            .unwrap_or_default();
+        assert!(!before.is_empty(), "{put}");
+        assert!(!before.contains("pop.offset"), "{before}");
+        assert!(after.contains("pop.offsetWidth"), "{after}");
+        assert!(after.contains("pop.offsetHeight"), "{after}");
+        assert!(!after.contains("pop.style.width ="), "{after}");
     }
 
     #[test]
