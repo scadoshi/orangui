@@ -15,6 +15,7 @@ use dioxus::prelude::*;
 use orangui_core::sheet_drag;
 
 use crate::overlay_stack::{OverlayLift, use_overlay_back_action};
+use crate::page_leave::use_page_leave;
 use crate::sheet_exit::use_sheet_exit;
 use crate::sheet_focus::{OpenFocus, use_sheet_entry};
 use crate::{ActionBar, Button, ButtonVariant, entrance};
@@ -316,7 +317,8 @@ impl SheetDrag {
 /// closes ([`use_sheet_entry`](crate::use_sheet_entry)); while focus is in it, Tab stays inside
 /// and Esc closes it.
 ///
-/// Inside a [`MenuDrawer`](crate::MenuDrawer) it is drawn after the drawer
+/// In a browser, Back or Forward to another page closes it too, so it never stays open over a page
+/// it wasn't opened on. Inside a [`MenuDrawer`](crate::MenuDrawer) it is drawn after the drawer
 /// and over it, not in the drawer's body.
 ///
 /// `side` may change while the sheet shows, as for a details drawer that moves to the other edge
@@ -365,6 +367,7 @@ pub fn BottomSheet(
         }
     });
     let layer = use_overlay_back_action(open.into(), dismiss);
+    use_page_leave(open.into(), dismiss);
 
     // The first render carries `transition: none` through the premount class,
     // dropped once mounted. Without it iOS WebKit replays the transform
