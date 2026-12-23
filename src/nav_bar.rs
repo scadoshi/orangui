@@ -11,10 +11,11 @@
 //! sheet closes.
 //!
 //! The links and the trailing item are each mounted in one place at a time. The bar reads which
-//! from whether its hamburger shows, so a host that folds wider needs nothing more. Until the
-//! page answers (off the browser, and on the first frame) the bar draws neither. Crossing the
-//! breakpoint moves them, so what they hold is lost: a sheet or dialog the trailing item has open
-//! closes with no slide. It also closes the drawer.
+//! from whether its hamburger shows, so a host that folds wider needs nothing more. A server
+//! render and the first frame have them in the bar, so a prerendered page holds its links; at
+//! hamburger widths the stylesheet keeps them out of sight until the drawer takes them. That move,
+//! and crossing the breakpoint later, mounts them afresh, so what they hold is lost: a sheet or
+//! dialog the trailing item has open closes with no slide. Crossing also closes the drawer.
 //!
 //! [`ThemePicker`]: crate::ThemePicker
 
@@ -168,9 +169,8 @@ fn nav_bar(parts: NavParts) -> Element {
         }
     });
     // The drawer holds the links and the trailing item while folded, the bar
-    // while not. Until the page answers, neither.
+    // while not and until the page answers.
     let in_drawer = folded() == Some(true);
-    let in_bar = folded() == Some(false);
     let toggle_class = if open() {
         "nav-toggle nav-toggle-open"
     } else {
@@ -202,7 +202,7 @@ fn nav_bar(parts: NavParts) -> Element {
                 }
                 div { class: "nav-panel",
                     div { class: "nav-panel-inner",
-                        if in_bar {
+                        if !in_drawer {
                             ul { class: "nav-links", "data-nav-glide": "true", {links.clone()} }
                             if let Some(t) = trailing.clone() {
                                 div { class: "nav-trailing", {t} }
@@ -379,14 +379,18 @@ mod tests {
     }
 
     #[test]
-    fn until_the_page_answers_a_drawer_fold_mounts_its_links_nowhere_and_stays_open() {
+    fn until_the_page_answers_the_bar_draws_its_links_once_and_stays_open() {
         HELD.with(|held| held.set(None));
         let html = render(Case {
             folded: None,
             trailing: true,
         });
-        assert!(!html.contains("Decks"), "{html}");
-        assert!(!html.contains("trailing-item"), "{html}");
+        assert!(
+            html.contains(r#"<ul class="nav-links" data-nav-glide="true"><li><a href="/decks">Decks</a></li></ul><div class="nav-trailing"><button class="trailing-item""#)
+                && html.matches("Decks").count() == 1
+                && html.matches("trailing-item").count() == 1,
+            "drawn once, in the bar: {html}"
+        );
         assert!(html.contains(r#"data-nav-fold="7""#), "{html}");
         assert_eq!(HELD.with(Cell::get), Some(true), "it closed unasked");
     }

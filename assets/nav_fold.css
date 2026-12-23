@@ -33,7 +33,8 @@
     align-self: center;
 }
 
-/* The links and the trailing item are in the menu drawer. */
+/* The links and the trailing item are in the menu drawer, or about to be:
+   the first draw has them here. */
 .nav-panel {
     display: none;
 }
