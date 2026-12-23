@@ -1389,7 +1389,7 @@ a.nav-dropdown-item.active:visited {
     gap: inherit;
     /* A soft start, so no frame of the glide moves the marker more than about a seventh of the
        way, even when the first frame after a pick comes late. */
-    transition: --marker-y 280ms cubic-bezier(0.35, 0.1, 0.25, 1);
+    transition: --marker-y 200ms cubic-bezier(0.35, 0.1, 0.25, 1);
 }
 
 .theme-marker {
@@ -1845,8 +1845,7 @@ a.nav-dropdown-item.active:visited {
 
 /* A sheet that previews its change live (SheetDim::Phone, the Themes
    drawer) never dims or blurs the page at any width, so the change shows
-   behind it and a theme's sweep has no blur to drop; its backdrop still
-   takes the click outside that closes it. */
+   behind it; its backdrop still takes the click outside that closes it. */
 .sheet-backdrop.sheet-dim-phone.show {
     background: transparent;
     -webkit-backdrop-filter: none;
@@ -2068,13 +2067,6 @@ html:has(.bottom-sheet) > body {
 
 /* The first render, before the slide is allowed to animate. */
 .bottom-sheet.bottom-sheet-premount {
-    transition: none;
-}
-
-/* Pulled off screen with no slide, so a theme wipe's new snapshot is taken
-   without the sheet. */
-.bottom-sheet.snap,
-.sheet-backdrop.snap {
     transition: none;
 }
 
@@ -3483,14 +3475,6 @@ html:has(.bottom-sheet) > body {
     mask-image: linear-gradient(to bottom, #000 var(--fade-inset-top, 0px), transparent var(--fade-inset-top, 0px), #000 calc(var(--fade-inset-top, 0px) + var(--fade-top)), #000 calc(100% - var(--fade-bottom)), transparent);
 }
 
-/* While a theme wipe runs, a drawer's body drops its fade: WebKit can lose
-   the mask's scroll-timeline widths as the wipe starts and paint the whole
-   body clear for a few frames, leaving the drawer empty under its title. */
-html[data-wiping] :is(.menu-rows, .bottom-sheet > .sheet-content, :is(.bottom-sheet, .popout) .panel-body) {
-    -webkit-mask-image: none;
-    mask-image: none;
-}
-
 @supports (animation-timeline: scroll()) {
     .scroll-fade-y,
     .menu-rows,
@@ -3950,59 +3934,19 @@ html[data-wiping] :is(.menu-rows, .bottom-sheet > .sheet-content, :is(.bottom-sh
     }
 }
 
-/* ---- Theme wipe (orangui::use_theme_wipe) ----
-   A picked theme sweeps across the page: the new page's snapshot is unclipped
-   over the old one, left to right except from light to dark, which runs right
-   to left, as the root's data-wipe says. These are the only view transitions
-   on any host, so they style the root snapshot directly. */
-::view-transition-old(root),
-::view-transition-new(root) {
-    animation: none;
-    mix-blend-mode: normal;
+/* ---- Theme ease (orangui::use_theme_ease) ----
+   While the script moves the theme's colors, every element takes them as they come: a
+   control's own color transition would chase them and finish late. What moves or fades keeps
+   its transition, and what a theme sheet draws in another theme's colors, which the script
+   leaves alone, eases over by itself in step with the page. */
+html[data-theme-ease] *,
+html[data-theme-ease] *::before,
+html[data-theme-ease] *::after {
+    transition-property: transform, opacity, visibility, bottom, grid-template-rows, --marker-y !important;
 }
 
-::view-transition-new(root) {
-    animation: theme-wipe 0.4s cubic-bezier(0.65, 0, 0.35, 1);
-}
-
-html[data-wipe="left"]::view-transition-new(root) {
-    animation-name: theme-wipe-left;
-}
-
-@keyframes theme-wipe {
-    from {
-        clip-path: inset(0 100% 0 0);
-    }
-    to {
-        clip-path: inset(0 0 0 0);
-    }
-}
-
-@keyframes theme-wipe-left {
-    from {
-        clip-path: inset(0 0 0 100%);
-    }
-    to {
-        clip-path: inset(0 0 0 0);
-    }
-}
-
-@keyframes theme-wipe-down {
-    from {
-        clip-path: inset(0 0 100% 0);
-    }
-    to {
-        clip-path: inset(0 0 0 0);
-    }
-}
-
-@keyframes theme-wipe-up {
-    from {
-        clip-path: inset(100% 0 0 0);
-    }
-    to {
-        clip-path: inset(0 0 0 0);
-    }
+html[data-theme-ease] :is(.theme-swatches, .theme-dot, .theme-thumb, .theme-thumb *) {
+    transition: background-color 200ms ease-in-out, border-color 200ms ease-in-out, color 200ms ease-in-out, fill 200ms ease-in-out, stroke 200ms ease-in-out, box-shadow 200ms ease-in-out !important;
 }
 
 /* ---- StatsStrip (orangui::StatsStrip) ----

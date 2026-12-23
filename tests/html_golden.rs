@@ -12,7 +12,7 @@ use dioxus::prelude::*;
 use orangui::{
     ActionButton, AlertDialog, BannerStatus, BottomSheet, CollapseAll, CollapseBody, CollapseCaret,
     CollapseHeader, DialogAction, DialogHostView, Panel, ReleaseCard, ReleaseTag, SheetDim,
-    ThemeConfig, ThemeSheet, use_dialog_host, use_overlay_back_stack, use_theme_follow,
+    ThemeConfig, ThemeSheet, use_dialog_host, use_overlay_back_stack, use_theme_ease,
 };
 
 /// Compares `html` with the saved copy `name`, or saves it under `BLESS_HTML`.
@@ -287,8 +287,7 @@ fn theme_sheet_app(open: bool) -> Element {
         name: "nord".to_string(),
         is_dark: true,
     });
-    let follow = use_theme_follow(theme, ".app-shell");
-    use_context_provider(|| follow);
+    use_theme_ease(".app-shell");
     let open = use_signal(|| open);
     let hint = use_signal(|| false);
     rsx! {

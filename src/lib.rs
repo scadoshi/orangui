@@ -108,11 +108,11 @@ mod splash;
 mod stats_strip;
 mod text_input;
 mod theme_cursor;
+mod theme_ease;
 mod theme_picker;
 mod theme_search;
 mod theme_sheet;
 mod theme_store;
-mod theme_wipe;
 #[cfg(feature = "toast")]
 mod toast_stack;
 
@@ -217,12 +217,12 @@ pub use skeleton::{GhostText, Skeleton, SkeletonBar};
 pub use splash::{SPLASH_JS, Splash, SplashGate};
 pub use stats_strip::StatsStrip;
 pub use text_input::{FieldLabel, TextInput};
+pub use theme_ease::use_theme_ease;
 pub use theme_picker::{
     DARK_ONLY_LABEL, DarkModeButton, ModeIcon, ModePair, ModeSquare, PaletteIcon, ThemePicker,
 };
 pub use theme_sheet::{ThemeRow, ThemeSheet};
 pub use theme_store::use_persisted_theme;
-pub use theme_wipe::{ThemeFollow, use_theme_follow, use_theme_wipe, use_theme_wipe_follow};
 #[cfg(feature = "toast")]
 pub use toast_stack::{LiveToasts, ToastStack, use_live_toasts};
 

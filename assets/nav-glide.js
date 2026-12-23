@@ -28,11 +28,6 @@
 
         const glide = () => {
             const now = measure();
-            // During a theme wipe the snapshots carry the change; just catch up.
-            if ("wiping" in document.documentElement.dataset) {
-                spots = now;
-                return;
-            }
             now.forEach((x, el) => {
                 const before = spots.get(el);
                 if (before === undefined || Math.abs(before - x) < 0.5) return;

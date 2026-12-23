@@ -20,7 +20,7 @@ src/
 ├── panel.rs             # Panel: eyebrow, title or a host title bar, rule, body, actions
 ├── password_input.rs    # PasswordInput with its Show/Hide toggle
 ├── theme_picker.rs      # ThemePicker, DarkModeButton, ModeIcon
-├── theme_wipe.rs        # use_theme_wipe, use_theme_follow: a theme change sweeps across the page
+├── theme_ease.rs        # use_theme_ease: a picked theme's colors ease over the page
 ├── diagram.rs           # DiagramNode, DiagramArrow, DiagramDefs: boxes and arrows in an inline svg
 ├── entrance.rs          # CountUp, Decode, Figure, Replay: the figures that resolve on arrival
 ├── feed.rs              # Feed, FeedSection, FeedChannel: the narrow ruled column the sites' text pages share

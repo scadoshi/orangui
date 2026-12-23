@@ -6,7 +6,7 @@
 //!
 //! The sheet is a [`SheetWide::Drawer`], under the bar on a wide window, so
 //! the page stays in view beside it as the themes change, and inset along the
-//! right edge on a phone. A pick leaves it up through its wipe, so the next
+//! right edge on a phone. A pick leaves it up, so the next
 //! theme is one click away; it closes from its ×, a click on the backdrop,
 //! Escape or a pull to the right. In a [`NavBar`](crate::NavBar)'s
 //! menu drawer the sheet opens over the drawer. The sheet's body, keys and
@@ -147,18 +147,16 @@ pub fn ModeSquare(
 
 /// Light and dark as two icon squares, the sun then the moon, the mode in use
 /// lit. A press sets that mode on `theme`, keeps its name and hands the new
-/// theme to `on_change`, for the host to save. `shown` is what shows as
-/// current when that should lag behind `theme`, as during a wipe. While
-/// `theme` has no light mode the sun is disabled.
+/// theme to `on_change`, for the host to save. While `theme` has no light mode
+/// the sun is disabled.
 #[component]
 pub fn ModePair(
     theme: Signal<ThemeConfig>,
-    shown: ReadSignal<ThemeConfig>,
     /// Called with the theme after a press sets it on `theme`, such as to save it.
     #[props(default)]
     on_change: Option<EventHandler<ThemeConfig>>,
 ) -> Element {
-    let is_dark = shown.read().is_dark || shown.read().is_dark_only();
+    let is_dark = theme.read().is_dark || theme.read().is_dark_only();
     let dark_only = theme.read().is_dark_only();
     rsx! {
         div { class: "mode-pair", role: "group", "aria-label": "Mode",
@@ -201,10 +199,6 @@ fn set_mode(
 #[component]
 pub fn ThemePicker(
     theme: Signal<ThemeConfig>,
-    /// What the trigger and the mode toggle show as current when that should
-    /// lag behind `theme`, as during a wipe. Defaults to `theme`.
-    #[props(default)]
-    shown: Option<Signal<ThemeConfig>>,
     /// The menu's open state, when the host wants it: a nav with menus of its
     /// own passes one so it can keep a single menu open at a time. Defaults to
     /// the picker's own.
@@ -220,7 +214,6 @@ pub fn ThemePicker(
     // Always taken, so the hook order holds whether or not the host passes one.
     let own_open = use_signal(|| false);
     let mut open = open.unwrap_or(own_open);
-    let shown = shown.unwrap_or(theme);
 
     rsx! {
         div { class: "theme-picker",
@@ -243,14 +236,13 @@ pub fn ThemePicker(
                 ThemeSheet {
                     open,
                     theme,
-                    shown: ReadSignal::from(shown),
                     hint,
                     on_save: move |picked| {
                         if let Some(on_change) = on_change {
                             on_change.call(picked);
                         }
                     },
-                    trailing: rsx! { ModePair { theme, shown, on_change } },
+                    trailing: rsx! { ModePair { theme, on_change } },
                 }
             }
         }
@@ -319,7 +311,7 @@ mod tests {
             });
             let on_change = EventHandler::new(move |picked| saved.call(picked));
             PAIR.with(|p| p.set(Some((theme, on_change))));
-            rsx! { ModePair { theme, shown: theme, on_change } }
+            rsx! { ModePair { theme, on_change } }
         }
         let mut dom = VirtualDom::new(app);
         dom.rebuild_in_place();
@@ -346,7 +338,7 @@ mod tests {
                 is_dark: false,
             });
             PAIR.with(|p| p.set(Some((theme, EventHandler::new(|_| {})))));
-            rsx! { ModePair { theme, shown: theme } }
+            rsx! { ModePair { theme } }
         }
         fn settings_row() -> Element {
             rsx! { DarkModeButton { is_dark: false, dark_only: true, onclick: |_| {} } }
@@ -356,7 +348,7 @@ mod tests {
                 name: "osaka-jade".to_string(),
                 is_dark: true,
             });
-            rsx! { ModePair { theme, shown: theme } }
+            rsx! { ModePair { theme } }
         }
         let mut dom = VirtualDom::new(pair);
         dom.rebuild_in_place();

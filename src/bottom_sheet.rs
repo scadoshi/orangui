@@ -294,10 +294,7 @@ impl SheetDrag {
 /// leads the bar on the left, with `trailing` and the "?" after it.
 /// `on_dismiss` fires when the backdrop is tapped, the × is pressed, a pull
 /// lets go past its threshold or the OS back gesture lands, and owns the
-/// close: a sheet that sets it closes itself, which lets the theme sheet
-/// hold still through the wipe that restores a discarded pick. `hidden`
-/// drops the sheet and backdrop with no slide, for a sheet that leaves
-/// inside that wipe so the new snapshot is taken without it.
+/// close: a sheet that sets it closes itself.
 ///
 /// While the sheet slides away it carries `bottom-sheet-leaving`, so a rule
 /// that keeps something painted only for a shown sheet, such as the folded
@@ -325,9 +322,6 @@ pub fn BottomSheet(
     children: Element,
     footer: Option<Element>,
     on_dismiss: Option<EventHandler<()>>,
-    /// Drops the sheet with no slide away and no `bottom-sheet-leaving` mark.
-    #[props(default)]
-    hidden: bool,
     /// A hint's open signal. Given one, the sheet's header carries the same
     /// "?" the page headers do, right after its title.
     hint: Option<Signal<bool>>,
@@ -378,15 +372,14 @@ pub fn BottomSheet(
     });
 
     // The slide away, numbered so a close that follows another within the
-    // slide is not cut short by the first one's timer. A sheet dropped with
-    // `hidden` leaves with no slide and marks nothing.
+    // slide is not cut short by the first one's timer.
     let mut leaving = use_signal(|| 0u32);
     let mut was_open = use_signal(|| false);
-    use_effect(use_reactive!(|hidden| {
+    use_effect(move || {
         let is_open = open();
         let closing = *was_open.peek() && !is_open;
         was_open.set(is_open);
-        if !closing || hidden {
+        if !closing {
             return;
         }
         let slide = leaving.peek().wrapping_add(1).max(1);
@@ -397,7 +390,7 @@ pub fn BottomSheet(
                 leaving.set(0);
             }
         });
-    }));
+    });
 
     // The sheet is pulled toward its own edge, which the host may change while it shows.
     let drag = use_sheet_drag_toward(open.into(), dismiss, side);
@@ -459,9 +452,7 @@ pub fn BottomSheet(
 
     rsx! {
         div {
-            class: if hidden {
-                "sheet-backdrop snap{dim_class}"
-            } else if open() {
+            class: if open() {
                 "sheet-backdrop show{dim_class}"
             } else {
                 "sheet-backdrop{dim_class}"
@@ -473,9 +464,7 @@ pub fn BottomSheet(
             onpointercancel: move |evt| drag.cancel(&evt),
         }
         div {
-            class: if hidden {
-                "bottom-sheet{side_class} snap"
-            } else if open() {
+            class: if open() {
                 "bottom-sheet{side_class} show sheet-pulls sheet-pulls-side{swap_class}{pulled}"
             } else if leaving() > 0 {
                 "bottom-sheet{side_class} bottom-sheet-leaving"

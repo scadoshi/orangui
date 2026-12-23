@@ -59,13 +59,4 @@
 .nav-persistent .nav-cta-icon {
     padding: 0;
 }
-
-/* At hamburger widths the wipe runs down the screen instead, and light to
-   dark runs back up it. */
-::view-transition-new(root) {
-    animation-name: theme-wipe-down;
-}
-
-html[data-wipe="left"]::view-transition-new(root) {
-    animation-name: theme-wipe-up;
 }
