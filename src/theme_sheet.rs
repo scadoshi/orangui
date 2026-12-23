@@ -44,7 +44,7 @@ if (!window.__oranguiThemeKeys) {
 /// Places the theme sheet's marker, the one fill that stands for the theme in use, over its row,
 /// installed once per page and run after every render that can move the row: a pick, a search, a
 /// mode press, an open. The marker glides when the pick changes and jumps when the list moves
-/// under it. Each name keeps its `--name-y`, so the band of the on-accent ink rides with the
+/// under it; a run that finds it already bound for its row leaves the glide be. Each name keeps its `--name-y`, so the band of the on-accent ink rides with the
 /// marker's `--marker-y` frame by frame and every name reads at every frame. A list with no row
 /// lit drops `data-marker`, and the lit row, if any, falls back to its own fill.
 const THEME_MARKER_JS: &str = r"
@@ -73,7 +73,8 @@ if (!window.__oranguiThemeMarker) {
             return;
         }
         const was = list.dataset.marker;
-        if (glide && was && was !== row.dataset.theme
+        const still = list.style.getPropertyValue('--marker-y') === topIn(row, list) + 'px';
+        if (glide && was && (still || was !== row.dataset.theme)
             && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
             measure(list, row);
             return;

@@ -12,9 +12,14 @@ use crate::Replay;
 /// Receives the themed element's selector and watches it for a change of theme. Sends `true` for
 /// each one the reader made.
 ///
-/// Every class that changed with the theme goes back with it, so the lit row and the dots of a
-/// theme sheet fade along with the page. They wait in `news` until the browser has its picture of
-/// the old look; a class rendered in the meantime takes its place there. html gets the theme's
+/// A pick in a theme sheet moves its marker first, in the old theme, and the fade starts once the
+/// marker is on the new row, so no frame draws two. A newer pick turns the marker, and only the
+/// last one fades. The fade starts at once when there is no slide to see: a dark or light press, or
+/// a lit row scrolled out of view.
+///
+/// Every class that changed with the theme goes back with it, except the rows' own, so the dots and
+/// the mode buttons fade along with the page. They wait in `news` until the browser has its picture
+/// of the old look; a class rendered in the meantime takes its place there. html gets the theme's
 /// page, text and border colors too, for what shows outside the themed element, such as the page's
 /// edge and the window's scrollbar.
 ///
@@ -38,7 +43,17 @@ const dress = () => {
     }
 };
 const news = new Map();
-let fade;
+let fade, picks = 0;
+// The slide of a theme sheet's marker to the picked row, where the reader can see it leave.
+const markerSlide = () => {
+    window.__oranguiThemeMarker?.();
+    return document.getAnimations().filter((own) => own.transitionProperty === "--marker-y").find((own) => {
+        const list = own.effect.target;
+        const at = list.querySelector(".theme-marker").getBoundingClientRect();
+        if (list.contains(document.elementFromPoint(at.x + at.width / 2, at.y + at.height / 2))) return true;
+        own.finish();
+    });
+};
 window.__oranguiThemeEase?.disconnect();
 const watch = window.__oranguiThemeEase = new MutationObserver((records) => {
     for (const { target: el } of records) news.delete(el);
@@ -46,14 +61,23 @@ const watch = window.__oranguiThemeEase = new MutationObserver((records) => {
     if (!next || next === worn) return;
     // A browser that cannot say whether a press led here eases.
     const picked = navigator.userActivation?.isActive ?? true;
-    if (picked) dioxus.send(true);
     if (!picked || !document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        if (picked) dioxus.send(true);
         dress();
         return;
     }
-    for (const { target: el } of records) news.set(el, el.getAttribute("class"));
-    for (const { target: el, oldValue } of records.reverse()) el.setAttribute("class", oldValue ?? "");
+    const held = records.filter(({ target: el }) => !el.matches(".theme-rows .pref-row"));
+    for (const { target: el } of held) news.set(el, el.getAttribute("class"));
+    for (const { target: el, oldValue } of held.reverse()) el.setAttribute("class", oldValue ?? "");
     watch.takeRecords();
+    const pick = ++picks;
+    // A later pick has its own turn, and one back to the theme on screen leaves nothing to fade.
+    const turn = () => pick === picks && news.size && ease();
+    const slide = markerSlide();
+    slide ? slide.finished.then(turn, turn) : turn();
+});
+const ease = () => {
+    dioxus.send(true);
     fade = document.startViewTransition(() => {
         for (const [el, name] of news) el.setAttribute("class", name ?? "");
         news.clear();
@@ -67,7 +91,7 @@ const watch = window.__oranguiThemeEase = new MutationObserver((records) => {
     });
     // A pick or a press during the fade cuts it short, which rejects its `ready`.
     fade.ready.catch(() => {});
-});
+};
 root.onpointerdown = root.onclick = (press) => {
     if (press.target !== root) return;
     fade?.skipTransition();
@@ -92,9 +116,10 @@ if (logo) {
 /// Eases the page over whenever the reader changes the theme, for the element `target` selects,
 /// which carries the theme class (`"body"`, `".app-shell"`) and sits below html.
 ///
-/// The host renders that class from its theme signal, which anything may set. The page takes 0.2s
-/// to reach the new theme; under reduced motion, in a browser with no view transitions, and for a
-/// change no press led to, such as a stored or synced theme adopted on load, it lands at once.
+/// The host renders that class from its theme signal, which anything may set. A visible theme
+/// sheet's marker slides to the new row for 0.2s, then the page takes 0.2s to reach the new theme.
+/// Under reduced motion, in a browser with no view transitions, and for a change no press led to,
+/// such as a stored or synced theme adopted on load, it lands at once.
 /// html has the theme's `--bg-primary`, `--text-primary` and `--border-secondary` from the mount
 /// on, so html and body may name those (`background: var(--bg-primary)`).
 ///

@@ -71,3 +71,66 @@ fn words_read_on_both_sides_of_the_step_between_dark_and_light() {
     assert!(pairs > 10, "themes with both modes: {pairs}");
     assert!(low.is_empty(), "{low:#?}");
 }
+
+const EASE: &str = include_str!("../src/theme_ease.rs");
+
+/// The part of the script from `start` to `end`.
+fn part(start: &str, end: &str) -> &'static str {
+    let (_, rest) = EASE.split_once(start).expect(start);
+    rest.split_once(end).expect(end).0
+}
+
+#[test]
+fn the_marker_slides_before_the_colors_fade() {
+    let pick = part("const held =", "\n});");
+    assert!(
+        pick.contains("slide ? slide.finished.then(turn, turn) : turn();"),
+        "the fade waits for the slide, or starts at once without one: {pick}"
+    );
+    assert!(
+        pick.contains(r#"!el.matches(".theme-rows .pref-row")"#),
+        "the picked row is lit from the press, so the marker leaves at once: {pick}"
+    );
+}
+
+#[test]
+fn only_the_last_of_several_picks_fades() {
+    let pick = part("const pick =", "\n});");
+    assert!(
+        pick.contains("pick === picks && news.size && ease()"),
+        "{pick}"
+    );
+}
+
+#[test]
+fn a_mode_press_or_an_unseen_lit_row_skips_the_slide() {
+    let slide = part("const markerSlide =", "\n};");
+    assert!(
+        slide.contains(r#"own.transitionProperty === "--marker-y""#),
+        "no moving marker, no wait: {slide}"
+    );
+    assert!(
+        slide.contains("list.contains(document.elementFromPoint(")
+            && slide.contains("own.finish();"),
+        "a marker out of sight is put on its row at once: {slide}"
+    );
+}
+
+#[test]
+fn reduced_motion_lands_with_no_slide_and_no_fade() {
+    let now = part("(prefers-reduced-motion: reduce)", "const held =");
+    assert!(now.contains("dress();\n        return;"), "{now}");
+}
+
+#[test]
+fn a_press_during_the_fade_reaches_what_is_under_it() {
+    let press = part("root.onpointerdown = root.onclick =", "\n};");
+    for step in [
+        "press.target !== root",
+        "fade?.skipTransition();",
+        "document.elementFromPoint(press.clientX, press.clientY)",
+        "under.dispatchEvent(new PointerEvent(press.type, press))",
+    ] {
+        assert!(press.contains(step), "{step}: {press}");
+    }
+}
