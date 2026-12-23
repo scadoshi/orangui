@@ -938,6 +938,13 @@ a.stat-chip {
     }
 }
 
+.nav-cta-icon:active,
+.nav-cta-icon:visited:active,
+.nav-links > li > a.nav-cta-icon:active,
+.nav-links > li > a.nav-cta-icon:visited:active {
+    background-color: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
+}
+
 /* Soft: the icon's size in the square. A stroked dock icon keeps its own
    fill: none. */
 :where(.nav-cta-icon svg) {
@@ -2152,6 +2159,10 @@ html:has(.bottom-sheet) > body {
     }
 }
 
+.bottom-sheet .sheet-header > .page-header-corner:not(.hint-lit):active {
+    background: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
+}
+
 /* Soft: its size and radius, a ?'s small square. */
 :where(.bottom-sheet .sheet-header > .page-header-corner) {
     min-width: var(--control-sm);
@@ -2566,6 +2577,10 @@ html:has(.bottom-sheet) > body {
     .menu-square:not(.on):hover {
         background: color-mix(in srgb, var(--text-primary) var(--gray-hover), transparent);
     }
+}
+
+.menu-square:not(.on):active {
+    background: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
 }
 
 /* Soft: the gaps, row and square sizes, fills, radius and type. */
@@ -3118,6 +3133,10 @@ html:has(.bottom-sheet) > body {
     }
 }
 
+.password-toggle-btn:active {
+    background-color: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
+}
+
 /* ---- Collapse (orangui::CollapseHeader, CollapseCaret, CollapseBody, CollapseAll) ---- */
 
 /* A header row that toggles from anywhere on it. With
@@ -3301,6 +3320,10 @@ html:has(.bottom-sheet) > body {
     .input-clear-btn:hover {
         background-color: color-mix(in srgb, var(--text-primary) var(--gray-hover), transparent);
     }
+}
+
+.input-clear-btn:active {
+    background-color: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
 }
 
 /* ==============================

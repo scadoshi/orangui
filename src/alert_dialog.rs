@@ -499,8 +499,8 @@ fn link_opens_tab(href: &str) -> bool {
 /// The page-wide keys for an open dialog, installed once per page by
 /// [`DialogHostView`]. Escape clicks the dialog's hidden escape button, so it
 /// closes the dialog and holds while busy work runs, or the open dim when a host's own dialog has
-/// no such button; on an open hint it clicks the hint's ×, and
-/// no other key is the hint's. Enter clicks the first
+/// no such button; on an open hint it clicks the hint's × and is marked taken, so a sheet under
+/// the hint stays open, and no other key is the hint's. Enter clicks the first
 /// enabled `.alert-dialog-action`, which is a non-danger `Confirm` or a
 /// non-danger [`ActionButton`] with a handler. With none, and every action
 /// an enabled dismiss button (an `OK` or `Close`), it clicks the first, so
@@ -516,7 +516,10 @@ if (!window.__oranguiDialogKeys) {
         const dialog = document.querySelector('.alert-dialog[data-state="open"]');
         if (!dialog) {
             const hint = document.querySelector('.hint-popover[data-state="open"]');
-            if (hint && e.key === 'Escape') hint.querySelector('.hint-close').click();
+            if (hint && e.key === 'Escape') {
+                e.preventDefault();
+                hint.querySelector('.hint-close').click();
+            }
             return;
         }
         if (e.key === 'Escape') {
@@ -727,7 +730,8 @@ pub fn DialogHostView() -> Element {
 /// Places an open hint under the "?" that opened it and lights that "?", installed once per page
 /// by [`DialogHostView`]. A click on a "?" notes it; a hint opening within a second of that drops
 /// from it, clamped inside the window, and any other hint sits near the top. Phones take the
-/// position from the stylesheet and only the top from here.
+/// position from the stylesheet and only the top from here. A click on another "?" lands on the
+/// hint's catcher, which closes the hint; that "?" is then pressed, so one click swaps the hints.
 const HINT_PLACE_JS: &str = r#"
 if (!window.__oranguiHint) {
     let anchor = null;
@@ -752,6 +756,20 @@ if (!window.__oranguiHint) {
     }, true);
     // The opener lights while its hint is open when it is a ?: the kit's, or any marked one.
     const isQuestion = (el) => el.matches('.info-button, .page-header-corner, [data-hint-anchor]') || el.textContent.trim() === '?';
+    // A click on the catcher over another ? presses that ? once the hint has let go. The hint's
+    // own ? only closes it, and so does anything else under the catcher.
+    document.addEventListener('click', (e) => {
+        if (!e.target.matches || !e.target.matches('.hint-catcher') || !open()) return;
+        const under = document.elementsFromPoint(e.clientX, e.clientY).find((el) => el !== e.target);
+        const next = under && under.closest('.info-button, .page-header-corner, [data-hint-anchor], button');
+        if (!next || next === lit || !isQuestion(next)) return;
+        const until = performance.now() + 1000;
+        const press = () => {
+            if (!open()) next.click();
+            else if (performance.now() < until) requestAnimationFrame(press);
+        };
+        requestAnimationFrame(press);
+    }, true);
     // The lowest edge of the app's header bar, so a card never sits under it.
     const headerBottom = () => {
         let bottom = 0;
@@ -991,6 +1009,35 @@ mod tests {
             DIALOG_KEYS_JS
                 .contains("items[(at + (e.shiftKey ? items.length - 1 : 1)) % items.length]"),
             "wraps both ways, never leaving for the page under it: {DIALOG_KEYS_JS}"
+        );
+    }
+
+    #[test]
+    fn a_hints_escape_is_taken_so_the_sheet_under_it_stays() {
+        let hint = DIALOG_KEYS_JS
+            .split_once("if (hint && e.key === 'Escape') {")
+            .and_then(|(_, rest)| rest.split_once('}'))
+            .map_or("", |(body, _)| body);
+        assert!(hint.contains("e.preventDefault();"), "{DIALOG_KEYS_JS}");
+        assert!(
+            hint.contains("hint.querySelector('.hint-close').click();"),
+            "{DIALOG_KEYS_JS}"
+        );
+    }
+
+    #[test]
+    fn a_click_on_another_question_mark_swaps_the_hint() {
+        assert!(
+            HINT_PLACE_JS.contains("e.target.matches('.hint-catcher')"),
+            "{HINT_PLACE_JS}"
+        );
+        assert!(
+            HINT_PLACE_JS.contains("if (!next || next === lit || !isQuestion(next)) return;"),
+            "the hint's own ? only closes it: {HINT_PLACE_JS}"
+        );
+        assert!(
+            HINT_PLACE_JS.contains("if (!open()) next.click();"),
+            "the open hint closes first: {HINT_PLACE_JS}"
         );
     }
 

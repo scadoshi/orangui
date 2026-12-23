@@ -1,7 +1,8 @@
 //! One button gray: anything a user presses fills with the shared steps (`--gray-rest`,
 //! `--gray-hover`, `--gray-press`), never a percentage of its own. The sheets cannot say what is
 //! a button, so every other fill mixed from the text color is named here as something that is not
-//! one, and a new one fails until it takes the steps or is named.
+//! one, and a new one fails until it takes the steps or is named. Whatever rests or hovers on the
+//! steps also takes `--gray-press` while held.
 
 #[expect(dead_code, reason = "each test uses some of the shared helpers")]
 mod support;
@@ -130,4 +131,133 @@ fn the_steps_are_set_once_for_the_page_and_once_for_raised_surfaces() {
         .collect();
     assert_eq!(set.len(), 2, "no second set of grays: {set:?}");
     assert_eq!(set.first().map(String::as_str), Some(":root"), "{set:?}");
+}
+
+/// What takes the shared gray with no pressed fill under its own name: a drawing of a key, which
+/// nobody presses; a chip's old name, whose element is a `.chip` and answers as one; and a lit dock
+/// toggle, which keeps its accent.
+const NO_PRESSED_FILL: [&str; 3] = ["hint-key", "chip-unselected", "action-dock-on"];
+
+/// Whether `body` fills a held button: a fill that isn't the gray at rest or under a mouse.
+fn is_pressed_fill(body: &str) -> bool {
+    fills(body).any(|fill| {
+        fill.starts_with("background")
+            && !fill.contains("var(--gray-rest)")
+            && !fill.contains("var(--gray-hover")
+    })
+}
+
+/// `selector` without its `:not(..)` parts, which name what a rule leaves alone.
+fn without_nots(selector: &str) -> String {
+    let mut parts = selector.split(":not(");
+    let mut out = parts.next().unwrap_or_default().to_string();
+    for part in parts {
+        let mut depth = 1_usize;
+        let rest = part.trim_start_matches(|ch: char| {
+            match ch {
+                '(' => depth = depth.saturating_add(1),
+                ')' => depth = depth.saturating_sub(1),
+                _ => return depth > 0,
+            }
+            depth > 0
+        });
+        out.push_str(rest.strip_prefix(')').unwrap_or(rest));
+    }
+    out
+}
+
+/// `text` cut at every `at` that sits outside parentheses.
+fn split_outside(text: &str, at: char) -> Vec<String> {
+    let mut depth = 0_usize;
+    let mut parts = vec![String::new()];
+    for ch in text.chars() {
+        match ch {
+            '(' => depth = depth.saturating_add(1),
+            ')' => depth = depth.saturating_sub(1),
+            _ => {}
+        }
+        if ch == at && depth == 0 {
+            parts.push(String::new());
+        } else if let Some(part) = parts.last_mut() {
+            part.push(ch);
+        }
+    }
+    parts
+}
+
+/// Every class named in `text`.
+fn classes(text: &str) -> Vec<String> {
+    text.split('.')
+        .skip(1)
+        .map(|rest| {
+            rest.chars()
+                .take_while(|ch| ch.is_ascii_alphanumeric() || *ch == '-' || *ch == '_')
+                .collect()
+        })
+        .collect()
+}
+
+/// The classes `selector` paints: those of each part's last element, or the nearest one named
+/// before it when that element has none, as in `.hint-foot > button`.
+fn painted(selector: &str) -> Vec<String> {
+    split_outside(&without_nots(selector), ',')
+        .iter()
+        .flat_map(|part| {
+            split_outside(part.trim(), ' ')
+                .iter()
+                .rev()
+                .map(|element| classes(element))
+                .find(|named| !named.is_empty())
+                .unwrap_or_default()
+        })
+        .collect()
+}
+
+#[test]
+fn a_button_on_the_shared_gray_changes_while_held() {
+    let all: Vec<(&str, String, String)> = SHEETS
+        .iter()
+        .flat_map(|(sheet, css)| {
+            rules(css)
+                .into_iter()
+                .map(move |(selector, body)| (*sheet, selector, body))
+        })
+        .collect();
+    let held: Vec<String> = all
+        .iter()
+        .filter(|(_, selector, body)| selector.contains(":active") && is_pressed_fill(body))
+        .flat_map(|(_, selector, _)| painted(selector))
+        .collect();
+    let still: Vec<String> = all
+        .iter()
+        .filter(|(_, selector, body)| {
+            selector != ":root"
+                && fills(body).any(|fill| {
+                    fill.contains("var(--gray-rest)") || fill.contains("var(--gray-hover")
+                })
+        })
+        .flat_map(|(sheet, selector, _)| {
+            painted(selector)
+                .into_iter()
+                .filter(|class| !NO_PRESSED_FILL.contains(&class.as_str()) && !held.contains(class))
+                .map(|class| format!("{sheet}: .{class} from {selector}"))
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    assert!(
+        still.is_empty(),
+        "give each an :active fill on var(--gray-press):\n{}",
+        still.join("\n")
+    );
+}
+
+#[test]
+fn a_rule_paints_its_last_named_element() {
+    for (selector, want) in [
+        (".a .b:not(.on, :is(.x)):hover", vec!["b"]),
+        (".foot > :is(a, button)", vec!["foot"]),
+        (":is(.a, .b):disabled, .c", vec!["a", "b", "c"]),
+    ] {
+        assert_eq!(painted(selector), want, "{selector}");
+    }
 }

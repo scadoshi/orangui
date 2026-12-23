@@ -464,6 +464,10 @@
     }
 }
 
+.hint-close:active {
+    background: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
+}
+
 .hint-foot {
     display: flex;
     flex-wrap: wrap;
@@ -509,6 +513,10 @@
     .hint-foot > :is(a, button):hover {
         background: color-mix(in srgb, var(--text-primary) var(--gray-hover), transparent);
     }
+}
+
+.hint-foot > :is(a, button):active {
+    background: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
 }
 
 /* A hint's close is a filled square button, like every other clear x. */
