@@ -3819,27 +3819,35 @@ html[data-wiping] :is(.menu-rows, .bottom-sheet > .sheet-content, :is(.bottom-sh
 
 /* ---- Charts (orangui::ChartTip, .chart-line) ---- */
 
-/* The point's chip, anchored above it; tip_anchor's tip-start and tip-end
-   hang it from an edge near either side of the chart. */
+/* The chart's own box, laid over it for the chip to measure itself against:
+   1cqw inside it is 1% of the chart's width. */
+.chart-tip-room {
+    position: absolute;
+    inset: 0;
+    container-type: inline-size;
+    pointer-events: none;
+    z-index: 1;
+}
+
+/* The point's chip, centered above it. ChartTip sets --tip-at to the point's
+   place across the chart, 0 to 100. The shift back is half the chip, held
+   between the two that would put the chip's start on the chart's start and
+   its end on the chart's end, so a long label never makes the chart scroll.
+   A label wider than the chart wraps. */
 .chart-tip {
     position: absolute;
-    transform: translate(-50%, calc(-100% - 0.4rem));
+    left: calc(var(--tip-at) * 1%);
+    width: max-content;
+    max-width: 100%;
+    transform: translate(clamp(var(--tip-at) * -1cqw, -50%, (100 - var(--tip-at)) * 1cqw - 100%), calc(-100% - 0.4rem));
     background-color: var(--bg-primary);
-    pointer-events: none;
-    white-space: nowrap;
-    z-index: 1;
+    text-align: center;
+    text-wrap: balance;
     animation: chart-tip-in 0.18s ease-out;
     transition:
         left 0.12s ease-out,
-        top 0.12s ease-out;
-}
-
-.chart-tip.tip-start {
-    transform: translate(-0.5rem, calc(-100% - 0.4rem));
-}
-
-.chart-tip.tip-end {
-    transform: translate(calc(-100% + 0.5rem), calc(-100% - 0.4rem));
+        top 0.12s ease-out,
+        transform 0.12s ease-out;
 }
 
 @keyframes chart-tip-in {
