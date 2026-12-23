@@ -580,18 +580,16 @@ fn link_opens_tab(href: &str) -> bool {
     cfg!(not(target_arch = "wasm32")) || !href.starts_with("mailto:")
 }
 
-/// The page-wide keys for an open dialog, installed once per page by
-/// [`DialogHostView`]. Escape clicks the dialog's hidden escape button, so it
-/// closes the dialog and holds while busy work runs, or the open dim when a host's own dialog has
-/// no such button; on an open hint it clicks the hint's × and is marked taken, so a sheet under
-/// the hint stays open, and no other key is the hint's. Enter clicks the first
-/// enabled `.alert-dialog-action`, which is a non-danger `Confirm` or a
-/// non-danger [`ActionButton`] with a handler. With none, and every action
-/// an enabled dismiss button (an `OK` or `Close`), it clicks the first, so
-/// the dialog closes; a danger action or a [`DialogAction::Link`] among them
-/// leaves Enter doing nothing. Either way the page under the dialog never
-/// sees it, and a focused button or link inside the dialog keeps its own
-/// Enter. Tab and Shift+Tab go round the dialog's own controls, never to the
+/// The page-wide keys for an open dialog, installed once per page by [`DialogHostView`]. Escape
+/// clicks the dialog's hidden escape button, so it closes the dialog and holds while busy work
+/// runs, or the open dim when a host's own dialog has no such button; on an open hint it clicks
+/// the hint's ×. Either way it is marked taken, so a sheet under the dialog or the hint stays
+/// open. No other key is the hint's. Enter clicks the first enabled `.alert-dialog-action`, which
+/// is a non-danger `Confirm` or a non-danger [`ActionButton`] with a handler. With none, and every
+/// action an enabled dismiss button (an `OK` or `Close`), it clicks the first, so the dialog
+/// closes; a danger action or a [`DialogAction::Link`] among them leaves Enter doing nothing.
+/// Either way the page under the dialog never sees it, and a focused button or link inside the
+/// dialog keeps its own Enter. Tab and Shift+Tab go round the dialog's own controls, never to the
 /// page under it. With no dialog open the keys pass through.
 const DIALOG_KEYS_JS: &str = r#"
 if (!window.__oranguiDialogKeys) {
@@ -607,6 +605,9 @@ if (!window.__oranguiDialogKeys) {
             return;
         }
         if (e.key === 'Escape') {
+            // Taken, busy or not: the dialog redraws before the sheet's own key listener runs, which
+            // then finds the sheet on top.
+            e.preventDefault();
             // The kit's dialogs carry a hidden escape button; a host's own dialog without one
             // closes the way a click on its dim does.
             const escape = dialog.querySelector('.alert-dialog-escape');
@@ -1157,6 +1158,17 @@ mod tests {
             hint.contains("hint.querySelector('.hint-close').click();"),
             "{DIALOG_KEYS_JS}"
         );
+    }
+
+    #[test]
+    fn a_dialogs_escape_is_taken_so_the_sheet_under_it_stays() {
+        let dialog = DIALOG_KEYS_JS
+            .split_once("if (e.key === 'Escape') {")
+            .and_then(|(_, rest)| rest.split_once("return;"))
+            .map_or("", |(body, _)| body);
+        let (before, after) = dialog.split_once("e.preventDefault();").unwrap_or_default();
+        assert!(!before.contains("click()"), "{DIALOG_KEYS_JS}");
+        assert!(after.contains("escape.click();"), "{DIALOG_KEYS_JS}");
     }
 
     #[test]
