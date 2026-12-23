@@ -868,6 +868,7 @@ fn HostedDialog() -> Element {
 /// from it, clamped inside the window, and any other hint sits near the top. Phones take the
 /// position from the stylesheet and only the top from here. A click on another "?" lands on the
 /// hint's catcher, which closes the hint; that "?" is then pressed, so one click swaps the hints.
+/// A hint a sheet opens by itself stays unseen until the sheet is in, then drops from its "?".
 const HINT_PLACE_JS: &str = r#"
 if (!window.__oranguiHint) {
     let anchor = null;
@@ -916,6 +917,40 @@ if (!window.__oranguiHint) {
         return bottom;
     };
     const open = () => document.querySelector('.hint-popover[data-state="open"]');
+    const QUESTIONS = '.sheet-header :is(.info-button, .page-header-corner)';
+    // A sheet with its own ? that is still on its way in: sliding, or laid out by its host and
+    // about to (`drawer-priming`).
+    const opening = () => [...document.querySelectorAll('.bottom-sheet')].some((sheet) =>
+        sheet.querySelector(QUESTIONS) && (sheet.matches('.drawer-priming')
+            || (sheet.matches('.show') && sheet.getAnimations().some((a) => a.playState === 'running'))));
+    // The ? of the sheet on top. The sheet is looked for at its ?'s place, since a ? takes no
+    // hits on the frame its sheet shows, and the hint and its catcher already cover the window.
+    const topQuestion = () => [...document.querySelectorAll('.bottom-sheet.show')]
+        .flatMap((sheet) => [...sheet.querySelectorAll(QUESTIONS)])
+        .find((el) => {
+            const box = el.getBoundingClientRect();
+            const top = box.height && document.elementsFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+                .find((hit) => hit.closest('.bottom-sheet, .sheet-backdrop'));
+            return top && top.closest('.bottom-sheet') === el.closest('.bottom-sheet');
+        });
+    // Runs `then` once no sheet is on its way in, a second at most. The card waits unseen by
+    // a filter, which none of its animations set, so a close still plays and lets the host drop
+    // it. Then it drops in anew.
+    const settled = (pop, then) => {
+        if (!opening()) { then(); return; }
+        const until = performance.now() + 1000;
+        pop.style.filter = 'opacity(0)';
+        const look = () => {
+            if (open() !== pop) return;
+            if (opening() && performance.now() < until) { requestAnimationFrame(look); return; }
+            then();
+            pop.style.animation = 'none';
+            pop.style.filter = '';
+            void pop.offsetWidth;
+            pop.style.animation = '';
+        };
+        requestAnimationFrame(look);
+    };
     // Below the ? when the card fits there, above it when it fits there, else as low as the
     // window lets it sit whole, never higher than the floor under the status bar and the
     // header; across, from the ?'s left edge, kept inside the window. A ? in a side drawer
@@ -965,6 +1000,9 @@ if (!window.__oranguiHint) {
     addEventListener('resize', follow);
     window.__oranguiHint = {
         place() {
+            // Unseen until it has its place, or a frame of it shows at the default spot.
+            const early = open();
+            if (early) early.style.filter = 'opacity(0)';
             requestAnimationFrame(() => {
                 const pop = open();
                 if (!pop) return;
@@ -973,6 +1011,7 @@ if (!window.__oranguiHint) {
                 pop.style.left = '';
                 pop.style.right = '';
                 pop.style.width = '';
+                pop.style.filter = '';
                 pop.style.removeProperty('--hint-x');
                 pop.style.removeProperty('--hint-y');
                 margin = space(pop);
@@ -984,23 +1023,16 @@ if (!window.__oranguiHint) {
                 lit = null;
                 const fresh = anchor && anchor.isConnected && performance.now() - at < 1000;
                 let from = fresh && anchor.getBoundingClientRect().height ? anchor : null;
-                // A hint a sheet opens by itself drops from that sheet's own ?, not from
-                // the button that opened the sheet.
-                if (from && !isQuestion(from)) {
-                    const own = [...document.querySelectorAll('.sheet-header .info-button, .sheet-header .page-header-corner')]
-                        .find((el) => {
-                            // The one on top: a sheet under another still has a ? with a size.
-                            const box = el.getBoundingClientRect();
-                            const top = box.height && document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-                            return top && el.contains(top);
-                        });
-                    if (own) from = own;
-                }
                 anchor = null;
-                if (!from) return;
-                put(pop, from);
-                if (isQuestion(from)) from.classList.add('hint-lit');
-                lit = from;
+                settled(pop, () => {
+                    // A hint a sheet opens by itself drops from that sheet's own ?, not from
+                    // the button that opened the sheet.
+                    if (!from || !isQuestion(from)) from = topQuestion() || from;
+                    if (!from || !from.isConnected) return;
+                    put(pop, from);
+                    if (isQuestion(from)) from.classList.add('hint-lit');
+                    lit = from;
+                });
             });
         },
         unlight() {
@@ -1676,6 +1708,32 @@ mod tests {
         assert!(after.contains("pop.offsetWidth"), "{after}");
         assert!(after.contains("pop.offsetHeight"), "{after}");
         assert!(!after.contains("pop.style.width ="), "{after}");
+    }
+
+    /// A drawer that opens its own hint is still off the window's edge as the hint opens, and the
+    /// hint's catcher covers its `?`.
+    #[test]
+    fn a_hint_a_sheet_opens_waits_for_the_sheet_and_finds_its_question_mark() {
+        let place = HINT_PLACE_JS
+            .split_once("place() {")
+            .and_then(|(_, rest)| rest.split_once("unlight() {"))
+            .map_or("", |(body, _)| body);
+        let (before, after) = place.split_once("settled(pop, () => {").unwrap_or_default();
+        assert!(!before.is_empty(), "{place}");
+        assert!(!before.contains("topQuestion()"), "{before}");
+        assert!(after.contains("from = topQuestion() || from;"), "{after}");
+        assert!(after.contains("put(pop, from);"), "{after}");
+        for part in [
+            // On its way in: laid out by its host, or sliding.
+            "sheet.matches('.drawer-priming')",
+            "sheet.getAnimations().some((a) => a.playState === 'running')",
+            // The sheet on top at the ?'s place, whatever the hint has over it.
+            ".find((hit) => hit.closest('.bottom-sheet, .sheet-backdrop'))",
+            // Hidden by what none of the card's animations set, so a close still plays.
+            "pop.style.filter = 'opacity(0)';",
+        ] {
+            assert!(HINT_PLACE_JS.contains(part), "{part}");
+        }
     }
 
     #[test]
