@@ -518,6 +518,11 @@ a.stat-chip {
     --gray-rest: 12%;
     --gray-hover: 18%;
     --gray-press: 18%;
+    /* The page's own steps by another name. They resolve here, so inside a
+       raised surface that a layout lays flat on the page (a folded nav
+       dropdown) they still read as the page's. */
+    --gray-hover-flat: var(--gray-hover);
+    --gray-press-flat: var(--gray-press);
 }
 
 /* The gap between icon buttons in a row: a header's, a menu's foot. A
@@ -528,7 +533,7 @@ a.stat-chip {
     --icon-gap-min: 3px;
 }
 
-:is(.sheet-form-side > .bottom-sheet, .banner, .alert-dialog, .hint-popover, .nav-dropdown-content) {
+:is(.sheet-form-side > .bottom-sheet, .banner, .alert-dialog, .hint-popover, .popout, .nav-dropdown-content) {
     --gray-hover: 9%;
     --gray-press: 6%;
 }
@@ -1251,10 +1256,11 @@ a.nav-dropdown-item.active:visited {
     color: var(--on-accent-primary, var(--bg-primary));
 }
 
-/* Light and dark in the theme sheet's header: two icon squares, 2px apart. */
+/* Light and dark in the theme sheet's header: two icon squares, the
+   gap of every icon row apart. */
 .mode-pair {
     display: flex;
-    gap: 2px;
+    gap: var(--icon-gap);
 }
 
 .pref-row-inner {
@@ -2180,7 +2186,6 @@ html:has(.bottom-sheet) > body {
     font-family: inherit;
     line-height: 1;
     cursor: pointer;
-    transition: transform 0.12s ease;
 }
 
 /* Its hit area reaches 44px across, past the glyph's box. */
@@ -2188,19 +2193,6 @@ html:has(.bottom-sheet) > body {
     content: "";
     position: absolute;
     inset: -0.375rem;
-}
-
-/* Under a mouse the × grows a little and pressed it shrinks, so it answers
-   without a fill or a fainter color: muted ink falls under 4.5:1 on a raised
-   sheet in some themes. */
-@media (hover: hover) {
-    .sheet-close:hover {
-        transform: scale(1.15);
-    }
-}
-
-.sheet-close:active {
-    transform: scale(0.9);
 }
 
 .sheet-title {
@@ -4337,6 +4329,10 @@ html[data-wipe="left"]::view-transition-new(root) {
         background: color-mix(in srgb, var(--text-primary) var(--gray-hover), transparent);
         color: var(--text-primary);
     }
+}
+
+.sheet-close:active {
+    background: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
 }
 
 /* The × of a close or a clear is drawn, two strokes crossing at the button's
