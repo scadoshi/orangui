@@ -1,11 +1,12 @@
 // Scroll fade for browsers without scroll timelines (Firefox, older Safari):
 // sets the --fade-left/--fade-right widths that components.css otherwise
-// animates on every .scroll-fade-x and .diagram-scroll, and --fade-top/
-// --fade-bottom on every .scroll-fade-y and drawer or popout body, following the same
-// keyframes. No fade at the start edge at the start, none at the end edge at
-// the end, and none on a box that does not overflow. Sideways, the full
-// 1.5rem once the box is 8% in from either end; up and down, once it is
-// 1.5rem in. Browsers with scroll timelines return at once.
+// animates on every .scroll-fade-x and .diagram-scroll, and
+// --fade-top/--fade-bottom on every .scroll-fade-y, menu's rows and drawer or
+// popout body, following the same keyframes. No fade at the start edge at the
+// start, none at the end edge at the end, and none on a box that does not
+// overflow. Sideways, the full 1.5rem once the box is 8% in from either end;
+// up and down, once it is 1.5rem in. Browsers with scroll timelines return at
+// once.
 //
 // The MutationObserver picks up boxes the SPA router mounts after load.
 //
@@ -17,7 +18,7 @@
     window.__oranguiScrollFade = true;
 
     const SIDEWAYS = ".scroll-fade-x, .diagram-scroll";
-    const BOXES = `${SIDEWAYS}, .scroll-fade-y, .bottom-sheet > .sheet-content, :is(.bottom-sheet, .popout) .panel-body`;
+    const BOXES = `${SIDEWAYS}, .scroll-fade-y, .menu-rows, .bottom-sheet > .sheet-content, :is(.bottom-sheet, .popout) .panel-body`;
     const RAMP = 0.08;
 
     const update = (el) => {

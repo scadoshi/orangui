@@ -1987,9 +1987,12 @@ html:has(.bottom-sheet) > body {
     inset: -0.5rem;
 }
 
-/* The menu drawer is as tall as its rows and its foot, not the window. */
+/* The menu drawer is as tall as its rows and its foot, up to the window less
+   its insets. Past that the rows scroll and the foot stays in view. */
 .sheet-form-side > .bottom-sheet:has(.menu-drawer-body) {
     bottom: auto;
+    max-height: calc(100vh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - var(--sheet-side-inset-top) - var(--sheet-side-inset));
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - var(--sheet-side-inset-top) - var(--sheet-side-inset));
 }
 
 .sheet-handle-right {
@@ -3470,14 +3473,15 @@ html:has(.bottom-sheet) > body {
     }
 }
 
-/* The same for a box that scrolls up and down, and for every drawer's body
-   (a sheet's content, or a panel's body inside a sheet or popout): the rows dissolve
-   into the edge they are leaving instead of being cut. Each fade hugs its
-   edge, 1.5rem tall, and shows only while content is past that edge: the top
-   one grows over the first 1.5rem of the scroll, the bottom one goes over the
-   last 1.5rem. A box that fits has no scroll and so no fade. A box with a
-   pinned bar at its top (the theme sheets' search) sets --fade-inset-top to
-   the bar's height, so the fade hangs under the bar, which stays whole. */
+/* The same for a box that scrolls up and down, and for every drawer's body (a
+   sheet's content, the menu's rows, or a panel's body inside a sheet or
+   popout): the rows dissolve into the edge they are leaving instead of being
+   cut. Each fade hugs its edge, 1.5rem tall, and shows only while content is
+   past that edge: the top one grows over the first 1.5rem of the scroll, the
+   bottom one goes over the last 1.5rem. A box that fits has no scroll and so no
+   fade. A box with a pinned bar at its top (the theme sheets' search) sets
+   --fade-inset-top to the bar's height, so the fade hangs under the bar, which
+   stays whole. */
 @property --fade-top {
     syntax: "<length>";
     inherits: false;
@@ -3491,6 +3495,7 @@ html:has(.bottom-sheet) > body {
 }
 
 .scroll-fade-y,
+.menu-rows,
 .bottom-sheet > .sheet-content,
 :is(.bottom-sheet, .popout) .panel-body {
     -webkit-mask-image: linear-gradient(to bottom, #000 var(--fade-inset-top, 0px), transparent var(--fade-inset-top, 0px), #000 calc(var(--fade-inset-top, 0px) + var(--fade-top)), #000 calc(100% - var(--fade-bottom)), transparent);
@@ -3500,13 +3505,14 @@ html:has(.bottom-sheet) > body {
 /* While a theme wipe runs, a drawer's body drops its fade: WebKit can lose
    the mask's scroll-timeline widths as the wipe starts and paint the whole
    body clear for a few frames, leaving the drawer empty under its title. */
-html[data-wiping] :is(.bottom-sheet > .sheet-content, :is(.bottom-sheet, .popout) .panel-body) {
+html[data-wiping] :is(.menu-rows, .bottom-sheet > .sheet-content, :is(.bottom-sheet, .popout) .panel-body) {
     -webkit-mask-image: none;
     mask-image: none;
 }
 
 @supports (animation-timeline: scroll()) {
     .scroll-fade-y,
+    .menu-rows,
     .bottom-sheet > .sheet-content,
     :is(.bottom-sheet, .popout) .panel-body {
         animation:

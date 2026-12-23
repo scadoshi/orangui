@@ -116,3 +116,26 @@ fn a_menu_square_takes_a_44px_tap_and_rows_and_squares_ring_on_keyboard_focus() 
         "{ring}"
     );
 }
+
+#[test]
+fn the_menu_drawer_stops_at_the_window_and_its_rows_scroll_under_an_edge_fade() {
+    let sheet = rule(".sheet-form-side > .bottom-sheet:has(.menu-drawer-body)");
+    assert!(sheet.contains("bottom: auto;"), "{sheet}");
+    assert!(
+        sheet.contains("max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - var(--sheet-side-inset-top) - var(--sheet-side-inset));"),
+        "the drawer ends inside the window, its insets kept: {sheet}"
+    );
+    let rows = rule(".menu-rows");
+    assert!(rows.contains("overflow-y: auto;"), "{rows}");
+    assert!(rows.contains("min-height: 0;"), "{rows}");
+    let fade = "\n.scroll-fade-y,\n.menu-rows,\n.bottom-sheet > .sheet-content,\n";
+    assert!(CSS.contains(fade), "the rows take the edge fade's mask");
+    assert!(
+        CSS.contains(&fade.replace('\n', "\n    ")),
+        "and its scroll timelines"
+    );
+    assert!(
+        orangui::SCROLL_FADE_JS.contains(", .menu-rows, "),
+        "and the script that stands in for them"
+    );
+}
