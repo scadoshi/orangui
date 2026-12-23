@@ -41,6 +41,8 @@ src/
 ├── hint.rs              # HintDialog, InfoButton, HintLine, HintBullets, HintBullet, HintKey, HintChip, and the ScreenHint slot a screen offers its hint through
 ├── text_input.rs        # TextInput and FieldLabel: a labeled field with an optional "?" and error line
 ├── overlay_stack.rs     # OverlayBackStack and the use_overlay_back hooks
+├── page_leave.rs        # closes an open sheet when the browser's Back or Forward changes the page
+├── sheet_exit.rs        # draws a sheet opened from inside MenuDrawer after the drawer
 ├── lifecycle.rs         # use_app_lifecycle_root and use_on_resume: the app in the foreground or the background, from the page and the host's native events
 ├── page_kill.rs         # use_page_kill_recovery: a page iOS killed is rebuilt through the host, an overlay with Reload on a repeat
 ├── os_back.rs           # use_os_back: the iOS edge swipe and Android back, through the overlay stack to the host's go_back; fill_window lays the page over the whole window on iOS 18
