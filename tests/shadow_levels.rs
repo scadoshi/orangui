@@ -114,11 +114,12 @@ fn most(layers: &[Layer], pick: fn(&Layer) -> f64) -> f64 {
 
 #[test]
 fn every_theme_takes_one_shared_scale() {
-    for name in ["--shadow-sm:", "--shadow-md:"] {
+    // Vantablack's page is #000, so md alone is set once more, to give it an edge.
+    for (name, times) in [("--shadow-sm:", 2), ("--shadow-md:", 3)] {
         assert_eq!(
             THEMES.matches(name).count(),
-            2,
-            "{name} is set once for dark themes and once for light ones, never in a theme's own block"
+            times,
+            "{name} is set for dark themes and for light ones, and md once more for Vantablack's edge"
         );
     }
     assert_eq!(
@@ -167,6 +168,18 @@ fn the_float_shadow_takes_the_house_values_exactly() {
     assert_eq!(
         token(block(LIGHT_BLOCK), "--shadow-md"),
         "0 1px 3px rgb(0 0 0 / 0.16), 0 0 18px rgb(0 0 0 / 0.12), 0 12px 30px -4px rgb(0 0 0 / 0.26)"
+    );
+}
+
+#[test]
+fn vantablack_adds_an_edge_to_the_float_shadow_and_changes_nothing_else() {
+    let edge = block("[class*=\"theme-\"][class~=\"theme-vantablack-dark\"] {");
+    assert_eq!(
+        token(edge, "--shadow-md"),
+        format!(
+            "0 0 0 1px var(--border-muted), {}",
+            token(block(DARK_BLOCK), "--shadow-md")
+        )
     );
 }
 
