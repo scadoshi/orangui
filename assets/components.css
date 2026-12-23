@@ -3935,14 +3935,9 @@ html:has(.bottom-sheet) > body {
 }
 
 /* ---- Theme ease (orangui::use_theme_ease) ----
-   A picked theme fades in over the old one, and a press during the fade reaches the page. Between
-   dark and light, words and page would meet at one gray halfway, so that fade steps over its
-   middle and the words read throughout. These are the only view transitions on any host, so they
+   A picked theme fades in over the old one. Between dark and light, words and page would meet at
+   one gray halfway, so that fade steps over its middle and the words read throughout. These are the only view transitions on any host, so they
    style the root's snapshots directly. */
-::view-transition {
-    pointer-events: none;
-}
-
 ::view-transition-old(root),
 ::view-transition-new(root) {
     animation: none;

@@ -18,8 +18,12 @@ use crate::Replay;
 /// page, text and border colors too, for what shows outside the themed element, such as the page's
 /// edge and the window's scrollbar.
 ///
-/// `data-theme-flip` on html says the fade runs between dark and light. A change no press led to, such as the stored or synced theme adopted on load, and every
-/// change under reduced motion, lands at once.
+/// While a fade runs the browser aims every press at html, so a press ends the fade and is sent on
+/// to the element under it.
+///
+/// `data-theme-flip` on html says the fade runs between dark and light. A change no press led to,
+/// such as the stored or synced theme adopted on load, and every change under reduced motion,
+/// lands at once.
 const EASE_JS: &str = r#"
 const target = document.querySelector(await dioxus.recv());
 const root = document.documentElement;
@@ -34,6 +38,7 @@ const dress = () => {
     }
 };
 const news = new Map();
+let fade;
 window.__oranguiThemeEase?.disconnect();
 const watch = window.__oranguiThemeEase = new MutationObserver((records) => {
     for (const { target: el } of records) news.delete(el);
@@ -49,7 +54,7 @@ const watch = window.__oranguiThemeEase = new MutationObserver((records) => {
     for (const { target: el } of records) news.set(el, el.getAttribute("class"));
     for (const { target: el, oldValue } of records.reverse()) el.setAttribute("class", oldValue ?? "");
     watch.takeRecords();
-    document.startViewTransition(() => {
+    fade = document.startViewTransition(() => {
         for (const [el, name] of news) el.setAttribute("class", name ?? "");
         news.clear();
         watch.takeRecords();
@@ -59,9 +64,16 @@ const watch = window.__oranguiThemeEase = new MutationObserver((records) => {
         for (const own of document.getAnimations()) {
             if (/color|fill|stroke|shadow/.test(own.transitionProperty)) own.finish();
         }
-        // A pick during the fade cuts it short, which rejects its `ready`.
-    }).ready.catch(() => {});
+    });
+    // A pick or a press during the fade cuts it short, which rejects its `ready`.
+    fade.ready.catch(() => {});
 });
+root.onpointerdown = root.onclick = (press) => {
+    if (press.target !== root) return;
+    fade?.skipTransition();
+    const under = document.elementFromPoint(press.clientX, press.clientY);
+    if (under && under !== root) under.dispatchEvent(new PointerEvent(press.type, press));
+};
 dress();
 watch.observe(target, { attributeFilter: ["class"], attributeOldValue: true, subtree: true });
 "#;
