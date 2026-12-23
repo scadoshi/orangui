@@ -87,8 +87,8 @@ fn raised_surfaces(css: &str) -> Vec<String> {
         .collect()
 }
 
-/// The rule that sets the gray's steps for a raised surface: the one besides `:root` and the nav's
-/// icon squares that sets `--gray-hover`, with its selector.
+/// The rule that sets the gray's steps for a raised surface: the one besides `:root` that sets
+/// `--gray-hover`, with its selector.
 fn raised_rule() -> (&'static str, &'static str) {
     COMPONENTS
         .match_indices("\n    --gray-hover:")
@@ -145,12 +145,16 @@ fn every_raised_surface_takes_the_raised_steps() {
 
 #[test]
 fn a_nav_icon_square_s_gray_reads_at_every_step() {
-    let icon = rule(COMPONENTS, ".nav-icon", "--gray-rest");
+    let icon = rule(COMPONENTS, ".nav-icon", "--control-h");
+    assert!(
+        !icon.contains("--gray-"),
+        "an icon square takes every button's gray, none of its own: {icon}"
+    );
     let steps = steps_in(icon);
     assert_eq!(
         steps,
-        [0.06, 0.14, 0.14],
-        "the nav's icon squares: 6% and 14%"
+        [0.12, 0.18, 0.18],
+        "the nav's icon squares: every button's 12% and 18%"
     );
     let failures: Vec<String> = blocks_with_root()
         .iter()

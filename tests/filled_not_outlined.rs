@@ -66,12 +66,12 @@ fn a_focused_field_changes_only_its_border() {
 }
 
 #[test]
-fn the_menu_s_icon_squares_rest_at_6_percent() {
+fn the_menu_s_icon_squares_rest_at_every_button_s_gray() {
     let square = rule(COMPONENTS, ":where(.menu-square)");
     assert!(
         holds(
             square,
-            "background: color-mix(in srgb, var(--text-primary) 6%, transparent);"
+            "background: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);"
         ),
         "{square}"
     );

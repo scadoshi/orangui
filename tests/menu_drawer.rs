@@ -54,9 +54,16 @@ fn the_page_under_a_drawer_dims_and_blurs() {
 #[test]
 fn menu_rows_sit_separate_a_small_gap_apart() {
     assert!(rule(":where(.menu-rows)").contains("gap: var(--space-2);"));
+    let row = rule(
+        ".menu-icons:not(:has(> .nav-trailing-row)),\n.menu-icons > .nav-trailing-row > .nav-trailing-group",
+    );
     assert!(
-        rule(":where(.menu-icons)").contains("gap: 2px;"),
-        "the icon row is one 2px gap apart"
+        row.contains("grid-auto-columns: minmax(calc(var(--button-h) + var(--icon-gap-min)), calc(var(--button-h) + var(--icon-gap)));"),
+        "the icon row is one icon gap apart, closing evenly to the least gap: {row}"
+    );
+    assert!(
+        !rule(".menu-icons").contains("flex-wrap"),
+        "the icon row never wraps"
     );
     assert!(
         CSS.contains("    .menu-square:not(.on):hover {"),

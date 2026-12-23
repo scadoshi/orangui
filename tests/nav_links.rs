@@ -112,17 +112,19 @@ fn a_call_to_action_and_the_theme_trigger_are_plain_links_too() {
 }
 
 #[test]
-fn nav_icon_buttons_are_filled_36px_squares_2px_apart_at_full_strength() {
+fn nav_icon_buttons_are_filled_36px_squares_one_icon_gap_apart_at_full_strength() {
     let icon = rule(COMPONENTS, ".nav-icon {");
     for want in [
         "width: var(--nav-square);",
         "height: var(--nav-square);",
         "border: none;",
-        "--gray-rest: 6%;",
-        "--gray-hover: 14%;",
     ] {
         assert!(holds(icon, want), "{want} in .nav-icon");
     }
+    assert!(
+        !icon.contains("--gray-"),
+        "an icon square takes every button's gray: {icon}"
+    );
     assert!(
         !icon.contains("opacity"),
         "a nav icon square is never faded: {icon}"
@@ -134,7 +136,7 @@ fn nav_icon_buttons_are_filled_36px_squares_2px_apart_at_full_strength() {
         "width: var(--nav-square);",
         "height: var(--nav-square);",
         "border: none;",
-        "background: color-mix(in srgb, var(--text-primary) 6%, transparent);",
+        "background: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);",
     ] {
         assert!(holds(toggle, want), "{want} in .nav-toggle");
     }
@@ -147,15 +149,18 @@ fn nav_icon_buttons_are_filled_36px_squares_2px_apart_at_full_strength() {
     assert!(
         holds(
             cta,
-            "background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);"
+            "background-color: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);"
         ),
         "{cta}"
     );
     assert!(holds(
         rule(COMPONENTS, ":where(.nav-trailing-group) {"),
-        "gap: 2px;"
+        "gap: var(--icon-gap);"
     ));
-    assert!(holds(rule(NAV_FOLD, ".nav-persistent {"), "gap: 2px;"));
+    assert!(holds(
+        rule(NAV_FOLD, ".nav-persistent {"),
+        "gap: var(--icon-gap);"
+    ));
 }
 
 #[test]
