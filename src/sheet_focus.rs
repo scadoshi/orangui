@@ -13,6 +13,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use dioxus::prelude::*;
 
 use crate::js_str::js_str;
+use crate::menu_drawer::MENU_HOLD_JS;
 
 /// The next sheet's key in the page's focus store, unique across instances.
 static NEXT_ID: AtomicU64 = AtomicU64::new(0);
@@ -83,12 +84,16 @@ pub enum OpenFocus {
 /// [`OpenFocus::Kept`]: its ×, or the sheet itself with none, remembering what had focus, which
 /// gets it back as `open` turns false or the sheet unmounts open. A [`use_sheet_focus`] target in
 /// the same sheet takes over from it. A sheet with no title is left alone.
+///
+/// Also installs the hold that keeps the second press of a double tap on a sheet's × or backdrop
+/// off what the sheet covered.
 pub fn use_sheet_entry(open: ReadSignal<bool>, title: &str, focus: OpenFocus) {
     let title = title.to_owned();
     let id = use_hook(|| NEXT_ID.fetch_add(1, Ordering::Relaxed));
     let mut was_open = use_signal(|| false);
     use_effect(|| {
         document::eval(QUIET_FOCUS_JS);
+        document::eval(MENU_HOLD_JS);
     });
     use_effect(use_reactive!(|title, focus| {
         let now = open() && focus == OpenFocus::Sheet && !title.is_empty();
@@ -113,10 +118,11 @@ pub fn use_sheet_entry(open: ReadSignal<bool>, title: &str, focus: OpenFocus) {
 /// Installs the sheet keys on the page as the caller mounts, for a host that draws its own
 /// `.bottom-sheet` without [`use_sheet_entry`] or [`use_sheet_focus`]: while focus is in the
 /// topmost open sheet, Tab and Shift+Tab go round its visible controls and Esc closes it. The keys
-/// go in once a page, whoever installs them first.
+/// go in once a page, whoever installs them first, with the hold [`use_sheet_entry`] installs.
 pub fn use_sheet_keys() {
     use_hook(|| {
         document::eval(&format!("{QUIET_FOCUS_JS} {TRAP_JS}"));
+        document::eval(MENU_HOLD_JS);
     });
 }
 

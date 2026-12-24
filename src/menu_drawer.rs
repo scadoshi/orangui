@@ -13,12 +13,13 @@ use crate::{BottomSheet, SheetFrame, SheetWide};
 /// after it or any other that holds the focus, the keys are that sheet's.
 const MENU_KEYS_JS: &str = r"if (!window.__oranguiMenuKeys) { window.__oranguiMenuKeys = true; document.addEventListener('keydown', (e) => { if (e.ctrlKey || e.altKey || e.metaKey) return; const a = document.activeElement; if (a && ['INPUT', 'TEXTAREA', 'SELECT'].includes(a.tagName)) return; const dir = { ArrowDown: 1, j: 1, ArrowUp: -1, k: -1 }[e.key]; if (!dir) return; if (document.querySelector('.menu-over .bottom-sheet.show')) return; const body = [...document.querySelectorAll('.bottom-sheet.show .menu-drawer-body')].pop(); if (!body) return; const own = a && a.closest('.bottom-sheet.show'); if (own && !own.contains(body)) return; const stops = [...body.querySelectorAll('.menu-rows button, .menu-rows a[href], .menu-icons button')].filter((el) => el.offsetParent !== null && !el.disabled); if (!stops.length) return; e.preventDefault(); e.stopImmediatePropagation(); const at = stops.indexOf(a); const next = at < 0 ? stops[0] : stops[Math.min(stops.length - 1, Math.max(0, at + dir))]; next.focus(); }, true); }";
 
-/// Installs, once a page, the hold on a double tap on the open menu's × or its Themes square: for
-/// 430ms after either is pressed, a clear layer takes every press, so the second one neither opens
-/// the menu again from the button the × stood over nor picks the theme that slid in over the
-/// square. A row's press holds nothing, since the next one is meant for the page it opened, and nor
-/// does a key's, whose click has no `detail`.
-const MENU_HOLD_JS: &str = r"if (!window.__oranguiMenuHold) { window.__oranguiMenuHold = true; document.addEventListener('click', (e) => { if (!e.detail) return; const x = e.target.closest('.bottom-sheet.show > .sheet-header .sheet-close') || e.target.closest('.menu-icons [data-action=themes]'); if (!x || !x.closest('.bottom-sheet').querySelector('.menu-drawer-body')) return; const hold = document.createElement('div'); hold.style.cssText = 'position: fixed; inset: 0; z-index: 10000'; document.body.append(hold); setTimeout(() => hold.remove(), 430); }, true); }";
+/// Installs, once a page, the hold on a double tap that closes a sheet: for 430ms after the × or
+/// the backdrop of any open sheet is pressed, or the menu's Themes square, a clear layer takes
+/// every press, so the second one lands neither on what the sheet covered nor on what slides under
+/// the finger. A press on a row holds
+/// nothing, since the next one is meant for the page it opened, and nor does a key's, whose click
+/// has no `detail`.
+pub(crate) const MENU_HOLD_JS: &str = r"if (!window.__oranguiMenuHold) { window.__oranguiMenuHold = true; document.addEventListener('click', (e) => { if (!e.detail) return; const x = e.target.closest('.bottom-sheet.show > .sheet-header .sheet-close') || e.target.closest('.sheet-backdrop.show') || e.target.closest('.menu-icons [data-action=themes]'); if (!x) return; const hold = document.createElement('div'); hold.style.cssText = 'position: fixed; inset: 0; z-index: 10000'; document.body.append(hold); setTimeout(() => hold.remove(), 430); }, true); }";
 
 /// The menu drawer, open while `open` is: `children` as its rows in `nav.menu-rows`, then `icons`
 /// in `div.menu-icons` at the foot. Its header carries `title` and a ×. While it is open, ↓ and j
@@ -43,7 +44,6 @@ pub fn MenuDrawer(
 ) -> Element {
     use_hook(|| {
         document::eval(MENU_KEYS_JS);
-        document::eval(MENU_HOLD_JS);
     });
     let sheets = use_signal(Vec::new);
     rsx! {
@@ -337,6 +337,15 @@ mod tests {
                 crate::THEMES_ACTION
             )),
             "{MENU_HOLD_JS}"
+        );
+    }
+
+    #[test]
+    fn a_second_tap_on_any_sheet_s_close_or_backdrop_lands_on_nothing() {
+        assert!(
+            MENU_HOLD_JS.contains("e.target.closest('.sheet-backdrop.show')")
+                && MENU_HOLD_JS.contains("if (!x) return; const hold"),
+            "whichever sheet the press closed: {MENU_HOLD_JS}"
         );
     }
 }
