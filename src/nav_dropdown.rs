@@ -11,11 +11,19 @@
 //! Escape closes an open menu while the focus is on its trigger or in its rows, and hands the
 //! focus back to the trigger, so a keyboard user lands where they opened it.
 //!
+//! A press on the backdrop or a row holds the page as a sheet's × does ([`use_press_hold`]), so the
+//! second press of a double tap reaches neither what is behind the menu nor the page a row opened.
+//!
 //! [`ThemePicker`]: crate::ThemePicker
 
 use std::rc::Rc;
 
 use dioxus::prelude::*;
+
+use crate::use_press_hold;
+
+/// What closes the menu at a press, besides its trigger: the backdrop and the host's rows.
+const CLOSERS: &str = ".nav-dropdown-backdrop, .nav-dropdown-rows .nav-dropdown-item";
 
 /// Whether `key`, pressed inside an open menu, closes it.
 fn closes_on(key: &Key) -> bool {
@@ -41,6 +49,7 @@ pub fn NavDropdown(
 ) -> Element {
     let mut open = open;
     let mut trigger: Signal<Option<Rc<MountedData>>> = use_signal(|| None);
+    use_press_hold(CLOSERS);
     let dropdown_class = if open() {
         "nav-dropdown nav-dropdown-open"
     } else {
