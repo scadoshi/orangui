@@ -85,8 +85,8 @@ pub enum OpenFocus {
 /// gets it back as `open` turns false or the sheet unmounts open. A [`use_sheet_focus`] target in
 /// the same sheet takes over from it. A sheet with no title is left alone.
 ///
-/// Also installs the hold that keeps the second press of a double tap on a sheet's × or backdrop
-/// off what the sheet covered.
+/// Also installs the hold that keeps the second press of a double tap on a sheet's ×, its backdrop
+/// or a button that shuts it off what the sheet covered.
 pub fn use_sheet_entry(open: ReadSignal<bool>, title: &str, focus: OpenFocus) {
     let title = title.to_owned();
     let id = use_hook(|| NEXT_ID.fetch_add(1, Ordering::Relaxed));

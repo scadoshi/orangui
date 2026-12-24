@@ -16,10 +16,12 @@ const MENU_KEYS_JS: &str = r"if (!window.__oranguiMenuKeys) { window.__oranguiMe
 /// Installs, once a page, the hold on a double tap that closes a sheet: for 430ms after the × or
 /// the backdrop of any open sheet is pressed, or the menu's Themes square, a clear layer under
 /// the toasts takes every other press, so the second one lands neither on what the sheet covered
-/// nor on what slides under the finger. A wheel or a drag begun on the layer scrolls nothing. A
-/// press on a row holds nothing, since the next one is meant for the page it opened, and nor does
-/// a key's, whose click has no `detail`.
-pub(crate) const MENU_HOLD_JS: &str = r"if (!window.__oranguiMenuHold) { window.__oranguiMenuHold = true; document.addEventListener('click', (e) => { if (!e.detail) return; const x = e.target.closest('.bottom-sheet.show > .sheet-header .sheet-close') || e.target.closest('.sheet-backdrop.show') || e.target.closest('.menu-icons [data-action=themes]'); if (!x) return; const hold = document.createElement('div'); hold.style.cssText = 'position: fixed; inset: 0; z-index: 9000; touch-action: none'; hold.addEventListener('wheel', (w) => w.preventDefault(), { passive: false }); document.body.append(hold); setTimeout(() => hold.remove(), 430); }, true); }";
+/// nor on what slides under the finger. A press on anything else in a sheet, such as its Save, puts
+/// the layer up only if the sheet shuts or leaves the page within those 430ms, and until they end,
+/// so two presses on a stepper stay two. A wheel or a drag begun on the layer scrolls nothing. A
+/// press on one of the menu's rows or other squares holds nothing, since the next one is meant for
+/// the page it opened, and nor does a key's, whose click has no `detail`.
+pub(crate) const MENU_HOLD_JS: &str = r"if (!window.__oranguiMenuHold) { window.__oranguiMenuHold = true; document.addEventListener('click', (e) => { if (!e.detail) return; const close = e.target.closest('.bottom-sheet.show > .sheet-header .sheet-close') || e.target.closest('.sheet-backdrop.show') || e.target.closest('.menu-icons [data-action=themes]'); const sheet = !close && !e.target.closest('.menu-drawer-body') && e.target.closest('.bottom-sheet.show'); const x = close || sheet; if (!x) return; const hold = document.createElement('div'); hold.style.cssText = 'position: fixed; inset: 0; z-index: 9000; touch-action: none'; hold.addEventListener('wheel', (w) => w.preventDefault(), { passive: false }); if (sheet) { const shut = new MutationObserver(() => { if (sheet.isConnected && sheet.classList.contains('show')) return; shut.disconnect(); document.body.append(hold); }); shut.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] }); setTimeout(() => shut.disconnect(), 430); } else { document.body.append(hold); } setTimeout(() => hold.remove(), 430); }, true); }";
 
 /// The menu drawer, open while `open` is: `children` as its rows in `nav.menu-rows`, then `icons`
 /// in `div.menu-icons` at the foot. Its header carries `title` and a ×. While it is open, ↓ and j
@@ -347,6 +349,17 @@ mod tests {
                 && MENU_HOLD_JS.contains("if (!x) return; const hold"),
             "whichever sheet the press closed: {MENU_HOLD_JS}"
         );
+    }
+
+    #[test]
+    fn a_second_tap_on_a_button_that_shuts_its_sheet_lands_on_nothing() {
+        for part in [
+            "!close && !e.target.closest('.menu-drawer-body') && e.target.closest('.bottom-sheet.show')",
+            "if (sheet.isConnected && sheet.classList.contains('show')) return; shut.disconnect(); document.body.append(hold);",
+            "setTimeout(() => shut.disconnect(), 430); }",
+        ] {
+            assert!(MENU_HOLD_JS.contains(part), "{part}: {MENU_HOLD_JS}");
+        }
     }
 
     #[test]
