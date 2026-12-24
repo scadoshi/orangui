@@ -723,6 +723,7 @@ fn PressHold(hold: u64) -> Element {
         div {
             class: "press-hold",
             aria_hidden: "true",
+            onwheel: move |evt| evt.prevent_default(),
             onanimationend: move |_| {
                 let mut held = host.hold;
                 if *held.peek() == Some(hold) {

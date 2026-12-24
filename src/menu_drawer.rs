@@ -16,10 +16,10 @@ const MENU_KEYS_JS: &str = r"if (!window.__oranguiMenuKeys) { window.__oranguiMe
 /// Installs, once a page, the hold on a double tap that closes a sheet: for 430ms after the × or
 /// the backdrop of any open sheet is pressed, or the menu's Themes square, a clear layer takes
 /// every press, so the second one lands neither on what the sheet covered nor on what slides under
-/// the finger. A press on a row holds
+/// the finger. A wheel or a drag begun on the layer scrolls nothing. A press on a row holds
 /// nothing, since the next one is meant for the page it opened, and nor does a key's, whose click
 /// has no `detail`.
-pub(crate) const MENU_HOLD_JS: &str = r"if (!window.__oranguiMenuHold) { window.__oranguiMenuHold = true; document.addEventListener('click', (e) => { if (!e.detail) return; const x = e.target.closest('.bottom-sheet.show > .sheet-header .sheet-close') || e.target.closest('.sheet-backdrop.show') || e.target.closest('.menu-icons [data-action=themes]'); if (!x) return; const hold = document.createElement('div'); hold.style.cssText = 'position: fixed; inset: 0; z-index: 10000'; document.body.append(hold); setTimeout(() => hold.remove(), 430); }, true); }";
+pub(crate) const MENU_HOLD_JS: &str = r"if (!window.__oranguiMenuHold) { window.__oranguiMenuHold = true; document.addEventListener('click', (e) => { if (!e.detail) return; const x = e.target.closest('.bottom-sheet.show > .sheet-header .sheet-close') || e.target.closest('.sheet-backdrop.show') || e.target.closest('.menu-icons [data-action=themes]'); if (!x) return; const hold = document.createElement('div'); hold.style.cssText = 'position: fixed; inset: 0; z-index: 10000; touch-action: none'; hold.addEventListener('wheel', (w) => w.preventDefault(), { passive: false }); document.body.append(hold); setTimeout(() => hold.remove(), 430); }, true); }";
 
 /// The menu drawer, open while `open` is: `children` as its rows in `nav.menu-rows`, then `icons`
 /// in `div.menu-icons` at the foot. Its header carries `title` and a ×. While it is open, ↓ and j
@@ -347,5 +347,21 @@ mod tests {
                 && MENU_HOLD_JS.contains("if (!x) return; const hold"),
             "whichever sheet the press closed: {MENU_HOLD_JS}"
         );
+    }
+
+    #[test]
+    fn a_scroll_begun_during_a_hold_leaves_the_page_behind_alone() {
+        assert!(
+            MENU_HOLD_JS.contains("touch-action: none")
+                && MENU_HOLD_JS.contains(
+                    "addEventListener('wheel', (w) => w.preventDefault(), { passive: false })"
+                ),
+            "{MENU_HOLD_JS}"
+        );
+        let layer = crate::DIALOG_CSS
+            .split_once("\n.press-hold {")
+            .and_then(|(_, rest)| rest.split_once('}'))
+            .map_or("", |(body, _)| body);
+        assert!(layer.contains("touch-action: none;"), "{layer}");
     }
 }

@@ -42,12 +42,14 @@
    second press on Close or Cancel never lands on what was under it, and one
    half a second later does. The keyframes hold the presses,
    so the layer lets go when the time is up even before it leaves the page,
-   and reduced motion keeps it, since nothing moves. */
+   and reduced motion keeps it, since nothing moves. A drag begun on it
+   scrolls nothing. */
 .press-hold {
     position: fixed;
     z-index: 10000;
     inset: 0;
     pointer-events: none;
+    touch-action: none;
     animation: press-hold 430ms;
 }
 
