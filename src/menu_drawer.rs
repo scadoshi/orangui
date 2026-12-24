@@ -14,12 +14,12 @@ use crate::{BottomSheet, SheetFrame, SheetWide};
 const MENU_KEYS_JS: &str = r"if (!window.__oranguiMenuKeys) { window.__oranguiMenuKeys = true; document.addEventListener('keydown', (e) => { if (e.ctrlKey || e.altKey || e.metaKey) return; const a = document.activeElement; if (a && ['INPUT', 'TEXTAREA', 'SELECT'].includes(a.tagName)) return; const dir = { ArrowDown: 1, j: 1, ArrowUp: -1, k: -1 }[e.key]; if (!dir) return; if (document.querySelector('.menu-over .bottom-sheet.show')) return; const body = [...document.querySelectorAll('.bottom-sheet.show .menu-drawer-body')].pop(); if (!body) return; const own = a && a.closest('.bottom-sheet.show'); if (own && !own.contains(body)) return; const stops = [...body.querySelectorAll('.menu-rows button, .menu-rows a[href], .menu-icons button')].filter((el) => el.offsetParent !== null && !el.disabled); if (!stops.length) return; e.preventDefault(); e.stopImmediatePropagation(); const at = stops.indexOf(a); const next = at < 0 ? stops[0] : stops[Math.min(stops.length - 1, Math.max(0, at + dir))]; next.focus(); }, true); }";
 
 /// Installs, once a page, the hold on a double tap that closes a sheet: for 430ms after the × or
-/// the backdrop of any open sheet is pressed, or the menu's Themes square, a clear layer takes
-/// every press, so the second one lands neither on what the sheet covered nor on what slides under
-/// the finger. A wheel or a drag begun on the layer scrolls nothing. A press on a row holds
-/// nothing, since the next one is meant for the page it opened, and nor does a key's, whose click
-/// has no `detail`.
-pub(crate) const MENU_HOLD_JS: &str = r"if (!window.__oranguiMenuHold) { window.__oranguiMenuHold = true; document.addEventListener('click', (e) => { if (!e.detail) return; const x = e.target.closest('.bottom-sheet.show > .sheet-header .sheet-close') || e.target.closest('.sheet-backdrop.show') || e.target.closest('.menu-icons [data-action=themes]'); if (!x) return; const hold = document.createElement('div'); hold.style.cssText = 'position: fixed; inset: 0; z-index: 10000; touch-action: none'; hold.addEventListener('wheel', (w) => w.preventDefault(), { passive: false }); document.body.append(hold); setTimeout(() => hold.remove(), 430); }, true); }";
+/// the backdrop of any open sheet is pressed, or the menu's Themes square, a clear layer under
+/// the toasts takes every other press, so the second one lands neither on what the sheet covered
+/// nor on what slides under the finger. A wheel or a drag begun on the layer scrolls nothing. A
+/// press on a row holds nothing, since the next one is meant for the page it opened, and nor does
+/// a key's, whose click has no `detail`.
+pub(crate) const MENU_HOLD_JS: &str = r"if (!window.__oranguiMenuHold) { window.__oranguiMenuHold = true; document.addEventListener('click', (e) => { if (!e.detail) return; const x = e.target.closest('.bottom-sheet.show > .sheet-header .sheet-close') || e.target.closest('.sheet-backdrop.show') || e.target.closest('.menu-icons [data-action=themes]'); if (!x) return; const hold = document.createElement('div'); hold.style.cssText = 'position: fixed; inset: 0; z-index: 9000; touch-action: none'; hold.addEventListener('wheel', (w) => w.preventDefault(), { passive: false }); document.body.append(hold); setTimeout(() => hold.remove(), 430); }, true); }";
 
 /// The menu drawer, open while `open` is: `children` as its rows in `nav.menu-rows`, then `icons`
 /// in `div.menu-icons` at the foot. Its header carries `title` and a ×. While it is open, ↓ and j
