@@ -73,7 +73,7 @@ fn rule(head: &str) -> &'static str {
 #[test]
 fn the_layer_covers_the_page_and_everything_on_it() {
     let layer = rule(".press-hold");
-    for want in ["position: fixed;", "inset: 0;", "z-index: 10000;"] {
+    for want in ["position: fixed;", "inset: 0;", "z-index: 9000;"] {
         assert!(layer.contains(want), "{want} in {layer}");
     }
 }

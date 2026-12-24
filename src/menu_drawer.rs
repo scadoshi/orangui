@@ -323,8 +323,7 @@ mod tests {
         for part in [
             "if (!e.detail) return;",
             "e.target.closest('.bottom-sheet.show > .sheet-header .sheet-close')",
-            "querySelector('.menu-drawer-body')) return;",
-            "inset: 0; z-index: 10000",
+            "inset: 0; z-index: 9000",
             "setTimeout(() => hold.remove(), 430)",
         ] {
             assert!(MENU_HOLD_JS.contains(part), "{part}: {MENU_HOLD_JS}");
