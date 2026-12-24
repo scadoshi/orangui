@@ -486,10 +486,6 @@
     }
 }
 
-.hint-close:active {
-    background: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
-}
-
 .hint-foot {
     display: flex;
     flex-wrap: wrap;
@@ -559,4 +555,9 @@
         background: color-mix(in srgb, var(--text-primary) var(--gray-hover), transparent);
         color: var(--text-primary);
     }
+}
+
+/* After the hover, so a held × shows the press and not the hover. */
+.hint-close:active {
+    background: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
 }
