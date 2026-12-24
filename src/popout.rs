@@ -19,6 +19,8 @@
 
 use dioxus::prelude::*;
 
+use crate::use_press_hold;
+
 /// Which edge of its source the popout lines up with.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Align {
@@ -104,12 +106,15 @@ impl Popout {
 
 /// Installs the script, registers `popout` and opens or closes it as `open` changes. `before_open`
 /// runs as script ahead of each opening, for what the popout sizes first.
-/// The popout stays mounted while closed, so it can run back in.
+/// The popout stays mounted while closed, so it can run back in. A press on one of its closers
+/// holds the page as a sheet's × does ([`use_press_hold`]), so the second press of a double tap
+/// lands on nothing behind it.
 pub(crate) fn use_popout(popout: Popout, open: ReadSignal<bool>, before_open: &'static str) {
     use_hook(move || {
         document::eval(POPOUT_JS);
         document::eval(&popout.register_js());
     });
+    use_press_hold(popout.closers);
     use_effect(move || {
         let script = if open() {
             format!("{before_open}{}", popout.call_js("open"))
