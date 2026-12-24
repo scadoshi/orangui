@@ -714,16 +714,26 @@ pub fn AlertDialog(
 /// stays behind at opacity 0 holding its buttons in the Tab order.
 const LEAVE_ANIMATIONS: [&str; 3] = ["alert-dialog-shrink", "alert-dialog-out", "hint-out"];
 
+/// Starts the press hold's clock as the layer goes in rather than at the next frame, which a busy
+/// page draws late. The layer takes presses until that frame too. A clock already running is left
+/// alone, so the hold never gets longer.
+const HOLD_CLOCK_JS: &str = r"for (const layer of document.querySelectorAll('.press-hold')) for (const clock of layer.getAnimations()) if (clock.startTime === null) { clock.effect.updateTiming({ fill: 'backwards' }); clock.startTime = performance.now(); }";
+
 /// The clear layer that takes every press for a moment after a dialog or a hint closes, one for
-/// the close numbered `hold`. dialog.css times it, and its end takes it out of the page.
+/// the close numbered `hold`. A drag begun on it scrolls nothing and selects no text. dialog.css
+/// times it, and its end takes it out of the page.
 #[component]
 fn PressHold(hold: u64) -> Element {
     let host = use_context::<DialogHost>();
+    use_effect(|| {
+        document::eval(HOLD_CLOCK_JS);
+    });
     rsx! {
         div {
             class: "press-hold",
             aria_hidden: "true",
             onwheel: move |evt| evt.prevent_default(),
+            onmousedown: move |evt| evt.prevent_default(),
             onanimationend: move |_| {
                 let mut held = host.hold;
                 if *held.peek() == Some(hold) {
@@ -1221,6 +1231,37 @@ mod tests {
         assert!(
             HINT_PLACE_JS.contains("if (!open()) next.click();"),
             "the open hint closes first: {HINT_PLACE_JS}"
+        );
+    }
+
+    /// The source of the press hold's component.
+    fn press_hold_source() -> &'static str {
+        include_str!("alert_dialog.rs")
+            .split_once("fn PressHold(hold: u64)")
+            .and_then(|(_, rest)| rest.split_once("\n}\n"))
+            .map_or("", |(body, _)| body)
+    }
+
+    #[test]
+    fn a_mouse_drag_begun_on_the_hold_selects_no_text() {
+        let layer = press_hold_source();
+        assert!(
+            layer.contains("onmousedown: move |evt| evt.prevent_default(),"),
+            "{layer}"
+        );
+    }
+
+    #[test]
+    fn the_hold_s_clock_starts_as_it_goes_in() {
+        let layer = press_hold_source();
+        assert!(layer.contains("document::eval(HOLD_CLOCK_JS);"), "{layer}");
+        assert!(
+            HOLD_CLOCK_JS.contains("if (clock.startTime === null) {"),
+            "a clock already running is never set back: {HOLD_CLOCK_JS}"
+        );
+        assert!(
+            HOLD_CLOCK_JS.contains("fill: 'backwards'"),
+            "presses are held before the first frame: {HOLD_CLOCK_JS}"
         );
     }
 
