@@ -4,6 +4,7 @@
 
 use dioxus::prelude::*;
 
+use crate::js_str::js_str;
 use crate::sheet_exit::{MenuContents, SheetExits};
 use crate::{BottomSheet, SheetFrame, SheetWide};
 
@@ -20,8 +21,55 @@ const MENU_KEYS_JS: &str = r"if (!window.__oranguiMenuKeys) { window.__oranguiMe
 /// the layer up only if the sheet shuts or leaves the page within those 430ms, and until they end,
 /// so two presses on a stepper stay two. A wheel or a drag begun on the layer scrolls nothing. A
 /// press on one of the menu's rows or other squares holds nothing, since the next one is meant for
-/// the page it opened, and nor does a key's, whose click has no `detail`.
-pub(crate) const MENU_HOLD_JS: &str = r"if (!window.__oranguiMenuHold) { window.__oranguiMenuHold = true; document.addEventListener('click', (e) => { if (!e.detail) return; const close = e.target.closest('.bottom-sheet.show > .sheet-header .sheet-close') || e.target.closest('.sheet-backdrop.show') || e.target.closest('.menu-icons [data-action=themes]'); const sheet = !close && !e.target.closest('.menu-drawer-body') && e.target.closest('.bottom-sheet.show'); const x = close || sheet; if (!x) return; const hold = document.createElement('div'); hold.style.cssText = 'position: fixed; inset: 0; z-index: 9000; touch-action: none'; hold.addEventListener('wheel', (w) => w.preventDefault(), { passive: false }); if (sheet) { const shut = new MutationObserver(() => { if (sheet.isConnected && sheet.classList.contains('show')) return; shut.disconnect(); document.body.append(hold); }); shut.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] }); setTimeout(() => shut.disconnect(), 430); } else { document.body.append(hold); } setTimeout(() => hold.remove(), 430); }, true); }";
+/// the page it opened, and nor does a key's, whose click has no `detail`. What a host's own popup
+/// closes by, named with [`use_press_hold`], holds as a sheet's × does.
+pub(crate) const MENU_HOLD_JS: &str = r"if (!window.__oranguiMenuHold) { window.__oranguiMenuHold = true; document.addEventListener('click', (e) => { if (!e.detail) return; const own = [...(window.__oranguiHoldClosers || [])].find((s) => e.target.closest(s)); const close = own || e.target.closest('.bottom-sheet.show > .sheet-header .sheet-close') || e.target.closest('.sheet-backdrop.show') || e.target.closest('.menu-icons [data-action=themes]'); const sheet = !close && !e.target.closest('.menu-drawer-body') && e.target.closest('.bottom-sheet.show'); const x = close || sheet; if (!x) return; const hold = document.createElement('div'); hold.style.cssText = 'position: fixed; inset: 0; z-index: 9000; touch-action: none'; hold.addEventListener('wheel', (w) => w.preventDefault(), { passive: false }); if (sheet) { const shut = new MutationObserver(() => { if (sheet.isConnected && sheet.classList.contains('show')) return; shut.disconnect(); document.body.append(hold); }); shut.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] }); setTimeout(() => shut.disconnect(), 430); } else { document.body.append(hold); } setTimeout(() => hold.remove(), 430); }, true); }";
+
+/// Keeps the second press of a double tap that closes a host's own popup off the page behind it,
+/// with the same clear layer a sheet's × puts up: for 430ms after a press on anything `closers`
+/// matches, every press lands on the layer, which sits under the toasts. A sheet
+/// ([`BottomSheet`]) and a dialog ([`AlertDialog`](crate::AlertDialog)) already hold, so this is
+/// for a popup the host draws itself.
+///
+/// `closers` is a selector for whatever closes the popup at a press: its ×, its dim, a pick that
+/// ends it. Every press on one holds, whether or not it closed anything, so name only what closes
+/// it. It has to be a valid selector and may hold any quotes. A key's press holds nothing, so
+/// Escape through a script's `click()` doesn't either. The selector stays with the page once the
+/// caller has mounted, and naming it again adds nothing.
+///
+/// # Examples
+///
+/// ```
+/// # use dioxus::prelude::*;
+/// use orangui::use_press_hold;
+///
+/// #[component]
+/// fn YearPopup(open: Signal<bool>) -> Element {
+///     use_press_hold(".year-close, .year-dim");
+///     rsx! {
+///         if open() {
+///             div { class: "year-dim", onclick: move |_| open.set(false) }
+///             div { class: "year-popup",
+///                 button { class: "year-close", onclick: move |_| open.set(false), "×" }
+///             }
+///         }
+///     }
+/// }
+/// ```
+pub fn use_press_hold(closers: &'static str) {
+    use_hook(|| {
+        document::eval(MENU_HOLD_JS);
+        document::eval(&hold_closers_js(closers));
+    });
+}
+
+/// The script that adds `closers` to the selectors [`MENU_HOLD_JS`] holds a press on.
+fn hold_closers_js(closers: &str) -> String {
+    format!(
+        "(window.__oranguiHoldClosers ||= new Set()).add({});",
+        js_str(closers)
+    )
+}
 
 /// The menu drawer, open while `open` is: `children` as its rows in `nav.menu-rows`, then `icons`
 /// in `div.menu-icons` at the foot. Its header carries `title` and a ×. While it is open, ↓ and j
@@ -316,6 +364,30 @@ mod tests {
                 && MENU_KEYS_JS.contains("if (own && !own.contains(body)) return;"),
             "{MENU_KEYS_JS}"
         );
+    }
+
+    #[test]
+    fn a_second_tap_on_a_popup_s_own_closers_lands_on_nothing() {
+        assert_eq!(
+            hold_closers_js(r#".year-close, [data-close="year"]"#),
+            r#"(window.__oranguiHoldClosers ||= new Set()).add(".year-close, [data-close=\"year\"]");"#
+        );
+        for part in [
+            "[...(window.__oranguiHoldClosers || [])].find((s) => e.target.closest(s))",
+            "const close = own || ",
+        ] {
+            assert!(MENU_HOLD_JS.contains(part), "{part}: {MENU_HOLD_JS}");
+        }
+    }
+
+    #[test]
+    fn there_is_one_hold_on_the_page_whoever_asks_for_it() {
+        assert_eq!(
+            MENU_HOLD_JS.matches("createElement('div')").count(),
+            1,
+            "{MENU_HOLD_JS}"
+        );
+        assert!(!hold_closers_js(".year-close").contains("createElement"));
     }
 
     #[test]

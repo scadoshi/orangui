@@ -169,7 +169,7 @@ pub use lifecycle::{
 pub use link_button::LinkButton;
 #[cfg(feature = "links")]
 pub use links::{OpenUrlError, open_url, use_in_app_links};
-pub use menu_drawer::{MenuDrawer, MenuRow, MenuSquare};
+pub use menu_drawer::{MenuDrawer, MenuRow, MenuSquare, use_press_hold};
 pub use more_menu::{MORE_DOTS, MORE_OPTIONS, MoreMenu, MoreMenuGhost, MoreMenuItem};
 pub use nav_bar::{BRAND_RESET_JS, NavBar, NavCtaIcon};
 pub use nav_dropdown::NavDropdown;
