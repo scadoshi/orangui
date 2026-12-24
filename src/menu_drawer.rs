@@ -11,19 +11,21 @@ use crate::{BottomSheet, SheetFrame, SheetWide};
 /// Installs, once a page, the open menu's keys: ↓ or j moves the focus to the next row or square,
 /// ↑ or k to the one before, from the first row when the focus is not in the menu yet, and the
 /// page under the menu hears none of them. While a sheet over the menu is up, one drawn
-/// after it or any other that holds the focus, the keys are that sheet's.
-const MENU_KEYS_JS: &str = r"if (!window.__oranguiMenuKeys) { window.__oranguiMenuKeys = true; document.addEventListener('keydown', (e) => { if (e.ctrlKey || e.altKey || e.metaKey) return; const a = document.activeElement; if (a && ['INPUT', 'TEXTAREA', 'SELECT'].includes(a.tagName)) return; const dir = { ArrowDown: 1, j: 1, ArrowUp: -1, k: -1 }[e.key]; if (!dir) return; if (document.querySelector('.menu-over .bottom-sheet.show')) return; const body = [...document.querySelectorAll('.bottom-sheet.show .menu-drawer-body')].pop(); if (!body) return; const own = a && a.closest('.bottom-sheet.show'); if (own && !own.contains(body)) return; const stops = [...body.querySelectorAll('.menu-rows button, .menu-rows a[href], .menu-icons button')].filter((el) => el.offsetParent !== null && !el.disabled); if (!stops.length) return; e.preventDefault(); e.stopImmediatePropagation(); const at = stops.indexOf(a); const next = at < 0 ? stops[0] : stops[Math.min(stops.length - 1, Math.max(0, at + dir))]; next.focus(); }, true); }";
+/// after it or any other that holds the focus, the keys are that sheet's, and while a dialog is
+/// open they are the dialog's.
+const MENU_KEYS_JS: &str = r"if (!window.__oranguiMenuKeys) { window.__oranguiMenuKeys = true; document.addEventListener('keydown', (e) => { if (e.ctrlKey || e.altKey || e.metaKey) return; const a = document.activeElement; if (a && ['INPUT', 'TEXTAREA', 'SELECT'].includes(a.tagName)) return; const dir = { ArrowDown: 1, j: 1, ArrowUp: -1, k: -1 }[e.key]; if (!dir) return; if (document.querySelector('.menu-over .bottom-sheet.show')) return; if (document.querySelector('.alert-dialog[data-state=open]')) return; const body = [...document.querySelectorAll('.bottom-sheet.show .menu-drawer-body')].pop(); if (!body) return; const own = a && a.closest('.bottom-sheet.show'); if (own && !own.contains(body)) return; const stops = [...body.querySelectorAll('.menu-rows button, .menu-rows a[href], .menu-icons button')].filter((el) => el.offsetParent !== null && !el.disabled); if (!stops.length) return; e.preventDefault(); e.stopImmediatePropagation(); const at = stops.indexOf(a); const next = at < 0 ? stops[0] : stops[Math.min(stops.length - 1, Math.max(0, at + dir))]; next.focus(); }, true); }";
 
 /// Installs, once a page, the hold on a double tap that closes a sheet: for 430ms after the × or
 /// the backdrop of any open sheet is pressed, or the menu's Themes square, a clear layer under
 /// the toasts takes every other press, so the second one lands neither on what the sheet covered
 /// nor on what slides under the finger. A press on anything else in a sheet, such as its Save, puts
 /// the layer up only if the sheet shuts or leaves the page within those 430ms, and until they end,
-/// so two presses on a stepper stay two. A wheel or a drag begun on the layer scrolls nothing. A
-/// press on one of the menu's rows or other squares holds nothing, since the next one is meant for
-/// the page it opened, and nor does a key's, whose click has no `detail`. What a host's own popup
-/// closes by, named with [`use_press_hold`], holds as a sheet's × does.
-pub(crate) const MENU_HOLD_JS: &str = r"if (!window.__oranguiMenuHold) { window.__oranguiMenuHold = true; document.addEventListener('click', (e) => { if (!e.detail) return; const own = [...(window.__oranguiHoldClosers || [])].find((s) => e.target.closest(s)); const close = own || e.target.closest('.bottom-sheet.show > .sheet-header .sheet-close') || e.target.closest('.sheet-backdrop.show') || e.target.closest('.menu-icons [data-action=themes]'); const sheet = !close && !e.target.closest('.menu-drawer-body') && e.target.closest('.bottom-sheet.show'); const x = close || sheet; if (!x) return; const hold = document.createElement('div'); hold.style.cssText = 'position: fixed; inset: 0; z-index: 9000; touch-action: none'; hold.addEventListener('wheel', (w) => w.preventDefault(), { passive: false }); if (sheet) { const shut = new MutationObserver(() => { if (sheet.isConnected && sheet.classList.contains('show')) return; shut.disconnect(); document.body.append(hold); }); shut.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] }); setTimeout(() => shut.disconnect(), 430); } else { document.body.append(hold); } setTimeout(() => hold.remove(), 430); }, true); }";
+/// so two presses on a stepper stay two. A wheel or a drag begun on the layer scrolls nothing, and
+/// a mouse drag begun there selects no text. A press on one of the menu's rows or other squares
+/// holds nothing, since the next one is meant for the page it opened, and nor does a key's, whose
+/// click has no `detail`. What a host's own popup closes by, named with [`use_press_hold`], holds
+/// as a sheet's × does.
+pub(crate) const MENU_HOLD_JS: &str = r"if (!window.__oranguiMenuHold) { window.__oranguiMenuHold = true; document.addEventListener('click', (e) => { if (!e.detail) return; const own = [...(window.__oranguiHoldClosers || [])].find((s) => e.target.closest(s)); const close = own || e.target.closest('.bottom-sheet.show > .sheet-header .sheet-close') || e.target.closest('.sheet-backdrop.show') || e.target.closest('.menu-icons [data-action=themes]'); const sheet = !close && !e.target.closest('.menu-drawer-body') && e.target.closest('.bottom-sheet.show'); const x = close || sheet; if (!x) return; const hold = document.createElement('div'); hold.style.cssText = 'position: fixed; inset: 0; z-index: 9000; touch-action: none'; hold.addEventListener('wheel', (w) => w.preventDefault(), { passive: false }); hold.addEventListener('mousedown', (m) => m.preventDefault()); if (sheet) { const shut = new MutationObserver(() => { if (sheet.isConnected && sheet.classList.contains('show')) return; shut.disconnect(); document.body.append(hold); }); shut.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] }); setTimeout(() => shut.disconnect(), 430); } else { document.body.append(hold); } setTimeout(() => hold.remove(), 430); }, true); }";
 
 /// Keeps the second press of a double tap that closes a host's own popup off the page behind it,
 /// with the same clear layer a sheet's × puts up: for 430ms after a press on anything `closers`
@@ -367,6 +369,18 @@ mod tests {
     }
 
     #[test]
+    fn a_dialog_over_the_drawer_keeps_its_keys() {
+        let (before, _) = MENU_KEYS_JS
+            .split_once("const body = ")
+            .expect("the script looks for the open menu");
+        assert!(
+            before
+                .contains("if (document.querySelector('.alert-dialog[data-state=open]')) return;"),
+            "before the menu moves the focus: {MENU_KEYS_JS}"
+        );
+    }
+
+    #[test]
     fn a_second_tap_on_a_popup_s_own_closers_lands_on_nothing() {
         assert_eq!(
             hold_closers_js(r#".year-close, [data-close="year"]"#),
@@ -447,5 +461,13 @@ mod tests {
             .and_then(|(_, rest)| rest.split_once('}'))
             .map_or("", |(body, _)| body);
         assert!(layer.contains("touch-action: none;"), "{layer}");
+    }
+
+    #[test]
+    fn a_mouse_drag_begun_during_a_hold_selects_no_text() {
+        assert!(
+            MENU_HOLD_JS.contains("hold.addEventListener('mousedown', (m) => m.preventDefault());"),
+            "{MENU_HOLD_JS}"
+        );
     }
 }
