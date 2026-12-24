@@ -100,6 +100,7 @@ mod palette_guard;
 mod panel;
 mod password_input;
 mod popout;
+mod press_hold;
 mod release_card;
 mod row_link;
 mod sheet_exit;

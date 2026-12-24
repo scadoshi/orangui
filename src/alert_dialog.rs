@@ -36,6 +36,7 @@ use dioxus::prelude::*;
 use dioxus::signals::{Owner, SyncStorage, UnsyncStorage};
 
 use crate::icons::{DockIcon, ExternalArrow};
+use crate::press_hold::HOLD_SENT_JS;
 use crate::use_overlay_back;
 
 /// One button in a dialog's action row. `Dismiss`, `Confirm`, `Link` and
@@ -716,8 +717,8 @@ const LEAVE_ANIMATIONS: [&str; 3] = ["alert-dialog-shrink", "alert-dialog-out", 
 
 /// Starts the press hold's clock as the layer goes in rather than at the next frame, which a busy
 /// page draws late. The layer takes presses until that frame too. A clock already running is left
-/// alone, so the hold never gets longer.
-const HOLD_CLOCK_JS: &str = r"for (const layer of document.querySelectorAll('.press-hold')) for (const clock of layer.getAnimations()) if (clock.startTime === null) { clock.effect.updateTiming({ fill: 'backwards' }); clock.startTime = performance.now(); }";
+/// alone, so the hold never gets longer. Either way [`HOLD_SENT_JS`] counts from the clock's start.
+const HOLD_CLOCK_JS: &str = r"for (const layer of document.querySelectorAll('.press-hold')) for (const clock of layer.getAnimations()) { if (clock.startTime === null) { clock.effect.updateTiming({ fill: 'backwards' }); clock.startTime = performance.now(); } window.__oranguiHoldSent(layer, clock.startTime); }";
 
 /// The clear layer that takes every press for a moment after a dialog or a hint closes, one for
 /// the close numbered `hold`. A drag begun on it scrolls nothing and selects no text. dialog.css
@@ -726,6 +727,7 @@ const HOLD_CLOCK_JS: &str = r"for (const layer of document.querySelectorAll('.pr
 fn PressHold(hold: u64) -> Element {
     let host = use_context::<DialogHost>();
     use_effect(|| {
+        document::eval(HOLD_SENT_JS);
         document::eval(HOLD_CLOCK_JS);
     });
     rsx! {

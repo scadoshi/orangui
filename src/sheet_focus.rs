@@ -13,7 +13,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use dioxus::prelude::*;
 
 use crate::js_str::js_str;
-use crate::menu_drawer::MENU_HOLD_JS;
+use crate::menu_drawer::install_menu_hold;
 
 /// The next sheet's key in the page's focus store, unique across instances.
 static NEXT_ID: AtomicU64 = AtomicU64::new(0);
@@ -93,7 +93,7 @@ pub fn use_sheet_entry(open: ReadSignal<bool>, title: &str, focus: OpenFocus) {
     let mut was_open = use_signal(|| false);
     use_effect(|| {
         document::eval(QUIET_FOCUS_JS);
-        document::eval(MENU_HOLD_JS);
+        install_menu_hold();
     });
     use_effect(use_reactive!(|title, focus| {
         let now = open() && focus == OpenFocus::Sheet && !title.is_empty();
@@ -122,7 +122,7 @@ pub fn use_sheet_entry(open: ReadSignal<bool>, title: &str, focus: OpenFocus) {
 pub fn use_sheet_keys() {
     use_hook(|| {
         document::eval(&format!("{QUIET_FOCUS_JS} {TRAP_JS}"));
-        document::eval(MENU_HOLD_JS);
+        install_menu_hold();
     });
 }
 
