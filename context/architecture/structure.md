@@ -24,6 +24,7 @@ src/
 ├── diagram.rs           # DiagramNode, DiagramArrow, DiagramDefs: boxes and arrows in an inline svg
 ├── entrance.rs          # CountUp, Decode, Figure, Replay: the figures that resolve on arrival
 ├── feed.rs              # Feed, FeedSection, FeedChannel: the narrow ruled column the sites' text pages share
+├── card_viewer.rs       # CardViewer, CardSource: one card brought up off the page over the dimmed rest, styled by CARD_VIEWER_CSS
 ├── chart_tip.rs         # ChartTip: the chip over a chart's point
 ├── heat_grid.rs         # HeatGrid: a year of days, a column per week
 ├── heat_readout.rs      # HeatReadout, use_heat_pick: the tags under a heatmap, a picked day's for a few seconds on touch
@@ -78,6 +79,8 @@ assets/
 ├── site.css             # the sites: scroll reveal, gallery, footer
 ├── toast.css            # the toast stack
 ├── reveal.js            # elements marked data-reveal fade up as they scroll in
+├── card-viewer.js       # CardViewer: the card grows from its source, leans, drags, springs home and flies off
+├── card_viewer.css      # the card viewer, on its own for a host with cards to show
 ├── nav-glide.js         # nav items slide to their new places when a neighbor changes width
 └── scroll-fade.js       # edge fades for browsers without scroll timelines
 

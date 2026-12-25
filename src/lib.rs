@@ -27,6 +27,7 @@
 //! that shows one, and [`HeatReadout`] names its totals and a picked day.
 //! [`Heatmap`] puts them together into the one scroller every host shows.
 //! [`LinkButton`] and the [`icons`]' `ExternalArrow` mark a link that leaves, on any surface.
+//! [`CardViewer`] brings one card up off any page over the dimmed rest of it, styled by [`CARD_VIEWER_CSS`].
 //! [`RowLink`] draws a row in a list of pages, a title over a summary, the whole row one link.
 //! [`Feed`], [`FeedSection`] and [`FeedChannel`] lay a page out as one narrow column of ruled
 //! sections, for the sites, styled by [`SITE_CSS`].
@@ -60,6 +61,7 @@ mod banner;
 mod boot;
 mod bottom_sheet;
 mod button;
+mod card_viewer;
 mod chart_tip;
 mod chip;
 mod clear_wrap;
@@ -132,6 +134,7 @@ pub use bottom_sheet::{
     use_sheet_drag_toward,
 };
 pub use button::{Button, ButtonVariant};
+pub use card_viewer::{CardSource, CardViewer};
 pub use chart_tip::ChartTip;
 pub use chip::Chip;
 pub use clear_wrap::ClearWrap;
@@ -232,6 +235,9 @@ pub use toast_stack::{LiveToasts, ToastStack, use_live_toasts};
 /// The more options menu's rules, for [`MoreMenu`] and the popout it drops: on their own,
 /// so a host that has its own leaves them out. Load it after [`COMPONENTS_CSS`].
 pub const MORE_MENU_CSS: &str = include_str!("../assets/more_menu.css");
+/// The card viewer's rules, for [`CardViewer`], on their own since only a host with cards to show
+/// needs them. Load it after [`COMPONENTS_CSS`].
+pub const CARD_VIEWER_CSS: &str = include_str!("../assets/card_viewer.css");
 /// The shared component rules, the `NavBar`'s hamburger-width rules
 /// ([`NAV_FOLD_CSS`]) among them under `@media (max-width: 60rem)`.
 pub const COMPONENTS_CSS: &str = concat!(
