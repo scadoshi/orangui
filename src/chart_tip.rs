@@ -13,7 +13,8 @@ use dioxus::prelude::*;
 /// wrap small enough starts at that part's start, or ends at the chart's end if that comes first,
 /// so it never makes the chart scroll further. `--tip-glide` is 0s on arrival and while
 /// the chart scrolls, so the label holds to the edge, and unset when the label changes point, so
-/// it glides there.
+/// it glides there. A scroll finishes a glide already under way: `--tip-glide` can't, since a new
+/// duration leaves a running transition alone, and the shift would land ahead of the point.
 const TIP_SHOWS_JS: &str = r"for (const room of document.querySelectorAll('.chart-tip-room')) {
   const scroller = room.closest('.chart-scroll');
   const tip = room.firstElementChild;
@@ -35,7 +36,10 @@ const TIP_SHOWS_JS: &str = r"for (const room of document.querySelectorAll('.char
     const rest = hold(at * box.width - wide / 2, 0, end);
     const clear = hold(rest, from + fade('--fade-left'), to - fade('--fade-right'));
     if (glides) room.style.removeProperty('--tip-glide');
-    else room.style.setProperty('--tip-glide', '0s');
+    else {
+      room.style.setProperty('--tip-glide', '0s');
+      for (const glide of tip.getAnimations()) if (glide.transitionProperty) glide.finish();
+    }
     room.style.setProperty('--tip-shift', `${hold(hold(clear, from, to), 0, end) - rest}px`);
   };
   const follow = () => {
