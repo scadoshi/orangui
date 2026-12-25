@@ -10,9 +10,9 @@
 //! and unmounts it in `on_close`:
 //!
 //! ```ignore
-//! if let Some(card) = open() {
+//! if let Some((card, opens)) = open() {
 //!     CardViewer {
-//!         key: "{card.id}",
+//!         key: "{opens}",
 //!         source: CardSource::new(format!("#card-{} .face", card.id))
 //!             .clear_when(format!("#card-{}.raised", card.id))
 //!             .leaves_gap(),
@@ -23,8 +23,11 @@
 //! }
 //! ```
 //!
+//! The key counts the times a card was opened. One viewer opens one card once, so a key named for
+//! the card would keep the finished viewer when the same card is asked for again.
+//!
 //! A press on the page while a card goes home reaches the page, so a host that wants the next
-//! card then notes it and opens it from `on_close`.
+//! card then notes it and opens it from `on_close`, under the next key.
 
 use std::cell::Cell;
 use std::rc::Rc;
@@ -220,6 +223,13 @@ mod tests {
         let installed = js.find("window.__oranguiCardViewer = {");
         let opened = js.find("window.__oranguiCardViewer.open(");
         assert!(installed.is_some() && installed < opened);
+    }
+
+    #[test]
+    fn a_field_on_the_page_stops_taking_letters_when_a_card_opens() {
+        let grow = CARD_VIEWER_JS.find("const grow = (v) =>");
+        let blur = CARD_VIEWER_JS.find("field.blur()");
+        assert!(grow.is_some() && grow < blur);
     }
 
     #[test]
