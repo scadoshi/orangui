@@ -7,9 +7,11 @@ use dioxus::prelude::*;
 /// sideways in a `.chart-scroll`. It sets `--tip-shift` on the label's room: how far the label
 /// moves from the place the stylesheet gives it, zero when that place shows whole.
 ///
-/// The label also keeps clear of the scroller's faded sides while it fits between them. One wider
-/// than the part that shows starts at that part's start, or ends at the chart's end if that comes
-/// first, so it never makes the chart scroll further. `--tip-glide` is 0s on arrival and while
+/// It also sets `--tip-shows`, the width of that part, and a label wider than it wraps inside it.
+///
+/// The label keeps clear of the scroller's faded sides while it fits between them. One that can't
+/// wrap small enough starts at that part's start, or ends at the chart's end if that comes first,
+/// so it never makes the chart scroll further. `--tip-glide` is 0s on arrival and while
 /// the chart scrolls, so the label holds to the edge, and unset when the label changes point, so
 /// it glides there.
 const TIP_SHOWS_JS: &str = r"for (const room of document.querySelectorAll('.chart-tip-room')) {
@@ -23,9 +25,11 @@ const TIP_SHOWS_JS: &str = r"for (const room of document.querySelectorAll('.char
     const view = scroller.getBoundingClientRect();
     const fades = getComputedStyle(scroller);
     const fade = (side) => parseFloat(fades.getPropertyValue(side)) || 0;
-    const wide = tip.getBoundingClientRect().width;
     const from = Math.max(0, view.left - box.left);
-    const to = Math.min(box.width, view.right - box.left) - wide;
+    const until = Math.min(box.width, view.right - box.left);
+    room.style.setProperty('--tip-shows', `${Math.max(0, until - from)}px`);
+    const wide = tip.getBoundingClientRect().width;
+    const to = until - wide;
     const at = parseFloat(tip.style.getPropertyValue('--tip-at')) / 100;
     const end = box.width - wide;
     const rest = hold(at * box.width - wide / 2, 0, end);
@@ -53,9 +57,10 @@ const TIP_SHOWS_JS: &str = r"for (const room of document.querySelectorAll('.char
 /// centered above the point. Where its text would run past either end of the
 /// chart it stops at that end instead, so it never leaves the chart whatever
 /// its length, and a label wider than the chart wraps. In a `.chart-scroll` it
-/// stops at the ends of the part that shows, scrolled or not. It fades in on arrival
-/// and glides between points, and takes no pointer events, so it never steals
-/// the hover from the point under it.
+/// stops at the ends of the part that shows, scrolled or not, and wraps when it is
+/// wider than that part. It fades in on arrival and glides between points, and
+/// takes no pointer events, so it never steals the hover from the point under
+/// it.
 ///
 /// `class` is the chip's look, a `.tag` by default; pass a tone such as
 /// `"tag tag-p1"` or `"stat-chip"`.

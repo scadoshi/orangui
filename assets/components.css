@@ -3811,7 +3811,7 @@ html:has(.bottom-sheet) > body {
    its end on the chart's end, so a long label never makes the chart scroll.
    A label wider than the chart wraps. In a chart that scrolls sideways
    ChartTip's script sets --tip-shift, the way from there to the part of the
-   chart that shows. */
+   chart that shows, and --tip-shows, that part's width. */
 .chart-tip {
     position: absolute;
     left: calc(var(--tip-at) * 1%);
@@ -3828,6 +3828,11 @@ html:has(.bottom-sheet) > body {
         top 0.12s ease-out,
         transform 0.12s ease-out,
         translate var(--tip-glide, 0.12s) ease-out;
+}
+
+/* A label wider than the part that shows wraps inside it. */
+.chart-scroll .chart-tip {
+    max-width: min(100%, var(--tip-shows, 100%));
 }
 
 @keyframes chart-tip-in {
