@@ -213,9 +213,13 @@
 
     const grow = (v) => {
         v.state = "open";
-        // A field on the page behind would go on taking letters.
+        // A field on the page behind would go on taking letters. WebKit gives an editable element
+        // the focus back at the next letter for as long as the caret is in it.
         const field = document.activeElement;
-        if (field?.matches("input, textarea, select, [contenteditable]")) field.blur();
+        if (field?.matches("input, textarea, select, [contenteditable]")) {
+            field.blur();
+            getSelection()?.removeAllRanges();
+        }
         v.source = find(v.from);
         const seated = onScreen(v.source) ? seat(v) : null;
         // The source's own shadow at the viewer's size, so the shadow holds at both ends.
