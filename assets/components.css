@@ -97,7 +97,7 @@
 }
 
 /* Soft: each control's height. */
-:where(.chip, .chip-unselected, .tag, .stat-chip, .status-tag, .stepper-btn, .password-toggle-btn) {
+:where(.chip, .chip-unselected, .tag, .stat-chip, .status-tag, .password-toggle-btn) {
     --control-h: var(--chip-h);
 }
 
@@ -1017,6 +1017,9 @@ a.stat-chip {
     line-height: 1;
     white-space: nowrap;
     cursor: pointer;
+    user-select: none;
+    position: relative;
+    z-index: 200;
     transition:
         color 0.15s,
         background-color 0.15s;
@@ -1046,12 +1049,6 @@ a.stat-chip {
 
 .nav-dropdown {
     position: relative;
-}
-
-.nav-dropdown-trigger {
-    user-select: none;
-    position: relative;
-    z-index: 200;
 }
 
 /* The trigger is a flex box, which would drop the space before the caret. */
@@ -1234,10 +1231,9 @@ a.nav-dropdown-item.active:visited {
     flex-shrink: 0;
 }
 
-/* A preference row, as the app's theme sheet lists its themes: a filled,
-   bordered button that lights its border when selected. Here rather than
-   app.css so a site's settings sheet gets it too. */
-/* Soft: the padding, radius and font. */
+/* A preference row, as the app's theme sheet lists its themes: a bordered
+   button on the page color. Here rather than app.css so a site's settings
+   sheet gets it too. Soft: the padding, radius and font. */
 :where(.pref-row) {
     padding: var(--space-2) var(--space-4);
     border-radius: var(--chip-radius);
@@ -1301,8 +1297,6 @@ a.nav-dropdown-item.active:visited {
     margin: var(--space-3) 0 var(--space-2);
 }
 
-/* A theme group's name, a chip centered over its rows; the first sits
-   right under the title bar. */
 /* Soft: how far the palette square sits from the logo squares before it,
    at bar widths: one gap across every icon square (house rules, Nav). */
 :where(.nav-panel-inner > .nav-links:has(> li:last-child > .nav-cta-icon) + .nav-trailing) > .theme-picker:first-child {
@@ -1321,10 +1315,6 @@ a.nav-dropdown-item.active:visited {
     margin-top: 0;
 }
 
-/* The theme sheets' search field, a theme row's size, over the themes in a
-   bar that stays at the top of the sheet's scroll. The bar spans the sheet body's padding in
-   the sheet's own fill, which its body shows, so the themes pass under it; the first group's
-   chip sits under it as it would under the title bar. */
 /* The theme sheet's scroller keeps the search bar's height clear at its top, so a row the
    cursor brings into view, and the group heading above it, land below the bar. */
 .sheet-content:has(.theme-search-bar) {
@@ -1333,6 +1323,10 @@ a.nav-dropdown-item.active:visited {
     --fade-inset-top: calc(var(--panel-pad) + 2.25rem + var(--space-3));
 }
 
+/* The theme sheets' search field, a theme row's size, over the themes in a
+   bar that stays at the top of the sheet's scroll. The bar spans the sheet body's padding in
+   the sheet's own fill, which its body shows, so the themes pass under it; the first group's
+   name sits under it as it would under the title bar. */
 .theme-search-bar {
     position: sticky;
     top: calc(-1 * var(--panel-pad));
@@ -1358,9 +1352,6 @@ a.nav-dropdown-item.active:visited {
     font-weight: 400;
 }
 
-/* Focus draws a 2px ring in the accent, which clears 3:1 on every panel,
-   in place of the browser's; a hover lifts the edge where the device
-   hovers. */
 /* The search and its clear fill the bar's row. */
 .theme-search-bar .input-clear-wrap {
     flex: 1 1 0%;
@@ -1368,7 +1359,7 @@ a.nav-dropdown-item.active:visited {
     margin-bottom: 0;
 }
 
-/* The field's Search label chip sits on its left, on its center line. */
+/* The field's Search label sits on its left, on its center line. */
 .theme-search-row {
     display: flex;
     align-items: center;
@@ -1488,6 +1479,8 @@ a.nav-dropdown-item.active:visited {
     }
 }
 
+/* Focus turns the field's border to the accent in place of the browser's
+   ring; a hover lifts the edge where the device hovers. */
 .theme-search:focus {
     outline: none;
     border-color: var(--accent-primary);
@@ -2192,8 +2185,8 @@ html:has(.bottom-sheet) > body {
     --control-h: var(--control-sm);
 }
 
-/* The close: a plain × at the header's right end, no fill and no square,
-   as a hint's. Soft: its size. */
+/* The close at the header's right end: its place and its box here, its fill
+   and its drawn × at the end of this sheet. Soft: its size. */
 :where(.sheet-close) {
     width: var(--control-h);
     height: var(--control-h);
@@ -2213,7 +2206,6 @@ html:has(.bottom-sheet) > body {
     position: relative;
     background: none;
     border: none;
-    color: var(--text-primary);
     font-family: inherit;
     line-height: 1;
     cursor: pointer;
@@ -4104,6 +4096,7 @@ html[data-theme-flip]::view-transition-new(root) {
     font-weight: 500;
     line-height: 1;
     flex-shrink: 0;
+    position: relative;
 }
 
 @media (hover: hover) {
@@ -4118,10 +4111,6 @@ html[data-theme-flip]::view-transition-new(root) {
 
 /* A ? reaches 44px tall past its small square, and half a gap to each
    side so it never takes a tap meant for the words beside it. */
-.info-button {
-    position: relative;
-}
-
 :is(.info-button, .page-header-corner)::before {
     content: "";
     position: absolute;
@@ -4358,10 +4347,6 @@ html[data-theme-flip]::view-transition-new(root) {
 /* A sheet's close is a filled square button, like every other clear x, the
    size of the nav's icon squares. */
 .sheet-close {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
     border-radius: var(--chip-radius);
     background: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
     color: var(--text-primary);
