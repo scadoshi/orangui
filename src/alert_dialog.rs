@@ -598,10 +598,12 @@ fn link_opens_tab(href: &str) -> bool {
 /// action an enabled dismiss button (an `OK` or `Close`), it clicks the first, so the dialog
 /// closes; a danger action or a [`DialogAction::Link`] among them leaves Enter doing nothing.
 /// Either way the page under the dialog never sees it, and a focused button or link inside the
-/// dialog keeps its own Enter. Tab and Shift+Tab go round the dialog's own controls, never to the
-/// page under it. With no dialog open the keys pass through, except the repeats of an Enter pressed
-/// while one was open: they press nothing, since focus is back on what opened it. Focus going into
-/// a hosted dialog leaves what had it in `window.__oranguiDialogFrom`, for [`DIALOG_SHUT_JS`].
+/// dialog keeps its own Enter. The repeats of a held Enter press nothing while a dialog is open,
+/// wherever the key went down; in a text area of the dialog they type lines. Tab and Shift+Tab go
+/// round the dialog's own controls, never to the page under it. With no dialog open the keys pass
+/// through, except the repeats of an Enter that was down while one was open: they press nothing,
+/// since focus is back on what opened it. Focus going into a hosted dialog leaves what had it in
+/// `window.__oranguiDialogFrom`, for [`DIALOG_SHUT_JS`].
 const DIALOG_KEYS_JS: &str = r#"
 if (!window.__oranguiDialogKeys) {
     window.__oranguiDialogKeys = true;
@@ -609,6 +611,7 @@ if (!window.__oranguiDialogKeys) {
     document.addEventListener('keydown', (e) => {
         const dialog = document.querySelector('.alert-dialog[data-state="open"]');
         if (!e.repeat) pressedInDialog = !!dialog;
+        else if (dialog) pressedInDialog = true;
         if (!dialog) {
             if (e.repeat && e.key === 'Enter' && pressedInDialog) {
                 e.preventDefault();
@@ -645,6 +648,13 @@ if (!window.__oranguiDialogKeys) {
         }
         if (e.key !== 'Enter' || e.isComposing) return;
         const focus = document.activeElement;
+        if (e.repeat) {
+            // A text area in the dialog types its lines; anything else would be a press.
+            if (focus && focus.tagName === 'TEXTAREA' && dialog.contains(focus)) return;
+            e.preventDefault();
+            e.stopPropagation();
+            return;
+        }
         const onControl = focus && (focus.tagName === 'BUTTON' || focus.tagName === 'A');
         if (onControl && dialog.contains(focus)) return;
         e.preventDefault();
@@ -1369,6 +1379,32 @@ mod tests {
             "{DIALOG_KEYS_JS}"
         );
         assert!(closed.contains("e.preventDefault();"), "{DIALOG_KEYS_JS}");
+    }
+
+    #[test]
+    fn a_held_enter_presses_nothing_in_the_dialog_it_opened() {
+        let (before, rest) = DIALOG_KEYS_JS
+            .split_once("if (e.repeat) {")
+            .expect("the repeats have their own branch");
+        assert!(
+            before.contains("else if (dialog) pressedInDialog = true;"),
+            "a dialog that closes mid-hold leaves the repeats dead: {DIALOG_KEYS_JS}"
+        );
+        assert!(
+            !before.contains("const onControl =") && !before.contains("primary.click()"),
+            "caught before a focused button or the first action gets it: {DIALOG_KEYS_JS}"
+        );
+        let (held, _) = rest
+            .split_once("const onControl =")
+            .expect("the fresh press comes after");
+        assert!(
+            held.contains("focus.tagName === 'TEXTAREA' && dialog.contains(focus)) return;"),
+            "a text area in the dialog still types lines: {DIALOG_KEYS_JS}"
+        );
+        assert!(
+            held.contains("e.preventDefault();") && held.contains("e.stopPropagation();"),
+            "{DIALOG_KEYS_JS}"
+        );
     }
 
     /// The owner's state, reached from the test between renders.
