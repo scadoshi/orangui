@@ -91,6 +91,7 @@ mod menu_drawer;
 mod more_menu;
 mod nav_bar;
 mod nav_dropdown;
+mod nav_hide;
 mod os_back;
 mod overlay_stack;
 mod page_header;

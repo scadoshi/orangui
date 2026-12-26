@@ -23,6 +23,7 @@ use std::sync::atomic::Ordering;
 
 use dioxus::prelude::*;
 
+use crate::nav_hide::use_hide_on_scroll;
 use crate::{MenuDrawer, OverlayLift};
 
 /// JS run on brand-click by convention: smooth-scroll to top and restart the
@@ -92,11 +93,13 @@ pub fn NavBar(
     /// `div.nav-trailing` in the bar, or the drawer's icon row.
     trailing: Option<Element>,
     /// Whether the bar moves up and fades as the page scrolls down, and comes back the same way
-    /// on any scroll up, wherever the hamburger shows.
+    /// on any scroll up. Only in a browser, for a page that scrolls as a whole, at phone widths:
+    /// up to 767px.
     #[props(default)]
     hides_on_scroll: bool,
 ) -> Element {
     let (folded, toggle) = use_folded();
+    use_hide_on_scroll(hides_on_scroll, folded, toggle);
     let parts = NavParts {
         open,
         brand,

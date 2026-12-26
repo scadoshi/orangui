@@ -659,31 +659,34 @@ a.stat-chip {
     margin-bottom: var(--space-4);
 }
 
-/* A bar that hides on scroll (NavBar's hides_on_scroll): its transform moves
-   it up and `--header-fade` fades it, and `nav-settling` eases it to the nearer end. More than
-   half gone, it takes no presses. A bar holding an open sheet holds still and
-   unfaded: a transform would make it the sheet's containing block. */
-.nav-wrapper.nav-hides {
-    opacity: var(--header-fade, 1);
+/* A bar that hides on scroll (NavBar's hides_on_scroll), at phone widths: its
+   transform moves it up, `--header-fade` fades it, and `nav-settling` eases it
+   to the nearer end. More than half gone, it takes no presses. A bar holding an
+   open sheet holds still and unfaded: a transform would make it the sheet's
+   containing block. */
+@media (max-width: 767px) {
+    .nav-wrapper.nav-hides {
+        opacity: var(--header-fade, 1);
+    }
+
+    .nav-wrapper.nav-settling {
+        transition:
+            transform 220ms cubic-bezier(0.2, 0.8, 0.3, 1),
+            opacity 220ms linear;
+    }
+
+    .nav-wrapper.nav-away {
+        pointer-events: none;
+    }
+
+    .nav-wrapper.nav-hides:has(.bottom-sheet.show) {
+        transform: none !important;
+        opacity: 1;
+        pointer-events: auto;
+    }
 }
 
-.nav-wrapper.nav-settling {
-    transition:
-        transform 220ms cubic-bezier(0.2, 0.8, 0.3, 1),
-        opacity 220ms linear;
-}
-
-.nav-wrapper.nav-away {
-    pointer-events: none;
-}
-
-.nav-wrapper.nav-hides:has(.bottom-sheet.show) {
-    transform: none !important;
-    opacity: 1;
-    pointer-events: auto;
-}
-
-@media (prefers-reduced-motion: reduce) {
+@media (max-width: 767px) and (prefers-reduced-motion: reduce) {
     .nav-wrapper.nav-hides {
         transform: none !important;
     }
