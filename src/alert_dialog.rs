@@ -667,7 +667,7 @@ if (!window.__oranguiDialogKeys) {
 /// the page when that is gone or in a closed sheet. Focus that never went in, or already went
 /// somewhere else, stays. It runs before the dialog redraws as closed and before its action does
 /// anything, so a sheet the action opens takes focus from the opener, not from a closed button.
-const DIALOG_SHUT_JS: &str = r#"
+const DIALOG_SHUT_JS: &str = r"
 {
     const was = window.__oranguiDialogFrom;
     delete window.__oranguiDialogFrom;
@@ -676,7 +676,7 @@ const DIALOG_SHUT_JS: &str = r#"
     if (was && was.isConnected && !was.closest('[inert], .bottom-sheet:not(.show)') && (!a || a === document.body || inClosed)) window.__oranguiFocus(was);
     if (inClosed && document.activeElement === a) a.blur();
 }
-"#;
+";
 
 /// Keeps the host's slot in step with `open`: when it turns true the dialog
 /// `build` returns is shown, when it turns false the dialog fades out, and
