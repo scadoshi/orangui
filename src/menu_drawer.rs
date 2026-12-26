@@ -4,6 +4,7 @@
 
 use dioxus::prelude::*;
 
+use crate::held_enter::install_held_enter;
 use crate::js_str::js_str;
 use crate::press_hold::HOLD_SENT_JS;
 use crate::sheet_exit::{MenuContents, SheetExits};
@@ -29,10 +30,12 @@ const MENU_KEYS_JS: &str = r"if (!window.__oranguiMenuKeys) { window.__oranguiMe
 /// ([`HOLD_SENT_JS`]).
 const MENU_HOLD_JS: &str = r"if (!window.__oranguiMenuHold) { window.__oranguiMenuHold = true; document.addEventListener('click', (e) => { if (!e.detail) return; const own = [...(window.__oranguiHoldClosers || [])].find((s) => e.target.closest(s)); const close = own || e.target.closest('.bottom-sheet.show > .sheet-header .sheet-close') || e.target.closest('.sheet-backdrop.show') || e.target.closest('.menu-icons [data-action=themes]'); const sheet = !close && !e.target.closest('.menu-drawer-body') && e.target.closest('.bottom-sheet.show'); const x = close || sheet; if (!x) return; const hold = document.createElement('div'); hold.style.cssText = 'position: fixed; inset: 0; z-index: 9000; touch-action: none'; const from = performance.now(); hold.addEventListener('wheel', (w) => w.preventDefault(), { passive: false }); hold.addEventListener('mousedown', (m) => m.preventDefault()); if (sheet) { const shut = new MutationObserver(() => { if (sheet.isConnected && sheet.classList.contains('show')) return; shut.disconnect(); document.body.append(hold); window.__oranguiHoldSent(hold, from); }); shut.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] }); setTimeout(() => shut.disconnect(), 430); } else { document.body.append(hold); window.__oranguiHoldSent(hold, from); } setTimeout(() => hold.remove(), 430); }, true); }";
 
-/// Installs the hold on a double tap that closes a sheet or a named popup, once a page.
+/// Installs, once a page, the hold on a double tap that closes a sheet or a named popup, and the
+/// one on a held Enter that opens or closes a sheet or a menu ([`install_held_enter`]).
 pub(crate) fn install_menu_hold() {
     document::eval(HOLD_SENT_JS);
     document::eval(MENU_HOLD_JS);
+    install_held_enter();
 }
 
 /// Keeps the second press of a double tap that closes a host's own popup off the page behind it,

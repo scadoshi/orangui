@@ -76,6 +76,7 @@ mod heat_axis;
 mod heat_grid;
 mod heat_readout;
 mod heatmap;
+mod held_enter;
 mod hint;
 mod hold_countdown;
 mod icon_button;

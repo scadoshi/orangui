@@ -39,6 +39,7 @@ src/
 ├── page_header.rs       # PageHeader
 ├── theme_sheet.rs       # ThemeSheet: every theme as a row, a tap saves; arrows walk the rows, Enter closes
 ├── icons.rs             # the stroke icons and their paths: DockIcon, EyeIcon, EditIcon, CloneIcon, ShareIcon, PLUS, CHECK and the rest
+├── held_enter.rs        # what a held Enter may press: its repeats are dropped once a drawer, a hint or a menu opens or shuts under it
 ├── hint.rs              # HintDialog, InfoButton, HintLine, HintBullets, HintBullet, HintKey, HintChip, and the ScreenHint slot a screen offers its hint through
 ├── text_input.rs        # TextInput and FieldLabel: a labeled field with an optional "?" and error line
 ├── overlay_stack.rs     # OverlayBackStack and the use_overlay_back hooks

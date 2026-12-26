@@ -35,6 +35,7 @@ use dioxus::dioxus_core::Runtime;
 use dioxus::prelude::*;
 use dioxus::signals::{Owner, SyncStorage, UnsyncStorage};
 
+use crate::held_enter::install_held_enter;
 use crate::icons::{DockIcon, ExternalArrow};
 use crate::press_hold::HOLD_SENT_JS;
 use crate::sheet_focus::QUIET_FOCUS_JS;
@@ -815,6 +816,7 @@ fn HostedDialog() -> Element {
     let host = use_context::<DialogHost>();
     use_effect(|| {
         document::eval(DIALOG_KEYS_JS);
+        install_held_enter();
         document::eval(HINT_PLACE_JS);
     });
     let hint_open = host
