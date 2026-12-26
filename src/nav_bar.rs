@@ -92,8 +92,7 @@ pub fn NavBar(
     /// `div.nav-trailing` in the bar, or the drawer's icon row.
     trailing: Option<Element>,
     /// Whether the bar moves up and fades as the page scrolls down, and comes back the same way
-    /// on any scroll up, wherever the hamburger shows. The page also loads
-    /// [`HEADER_HIDE_JS`](crate::HEADER_HIDE_JS).
+    /// on any scroll up, wherever the hamburger shows.
     #[props(default)]
     hides_on_scroll: bool,
 ) -> Element {
