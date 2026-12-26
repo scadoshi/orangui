@@ -96,10 +96,6 @@
         else bar.style.removeProperty("--header-fade");
         bar.classList.toggle("nav-away", pushed > height / 2);
     };
-    const ease = (bar, pushed) => {
-        bar.classList.add("nav-settling");
-        push(bar, pushed);
-    };
     // Stops a bar's ease where it is drawn, and returns how far it is pushed. Under reduced
     // motion the bar has no transform, so its fade tells.
     const hold = (bar) => {
@@ -118,7 +114,8 @@
             const height = bar.offsetHeight;
             if (pushed <= 0 || pushed >= height) continue;
             const away = pushed > height / 2 && lastPageTop >= height && !document.querySelector(open);
-            ease(bar, away ? height : 0);
+            bar.classList.add("nav-settling");
+            push(bar, away ? height : 0);
         }
     };
     const settleSoon = () => {
@@ -174,10 +171,13 @@
         );
     }
 
-    // The keyboard's focus brings a bar back.
+    // The keyboard's focus brings a bar back at once: a browser scrolls the page to a focused
+    // element that is still out of view.
     document.addEventListener("focusin", (event) => {
         const bar = event.target.closest(".nav-wrapper.nav-hides");
-        if (bar && offset.get(bar) && event.target.matches(":focus-visible")) ease(bar, 0);
+        if (!bar || !offset.get(bar) || !event.target.matches(":focus-visible")) return;
+        bar.classList.remove("nav-settling");
+        push(bar, 0);
     });
 
     document.addEventListener("transitionend", (event) => {
