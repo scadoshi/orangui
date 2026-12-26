@@ -481,20 +481,27 @@ impl DialogHost {
     }
 
     /// Starts the fade out of `owner`'s dialog and the press hold over the
-    /// page, if it is the one showing and is not already leaving. Returns
-    /// whether it started.
+    /// page, if it is the one showing and is not already leaving, and gives
+    /// back the focus a modal took. Returns whether it started.
     fn leave(self, owner: u64) -> bool {
         let mut slot = self.slot;
-        let showing = slot
+        let form = slot
             .peek()
             .as_ref()
-            .is_some_and(|s| s.owner == owner && !s.leaving);
-        if showing && let Some(shown) = slot.write().as_mut() {
+            .filter(|s| s.owner == owner && !s.leaving)
+            .map(|s| s.spec.form);
+        if form.is_some()
+            && let Some(shown) = slot.write().as_mut()
+        {
             shown.leaving = true;
             let mut hold = self.hold;
             hold.set(Some(NEXT_HOLD.fetch_add(1, Ordering::Relaxed)));
         }
-        showing
+        // Moving focus can run a host's blur listener at once, so nothing is borrowed here.
+        if form == Some(DialogForm::Modal) {
+            document::eval(&format!("{QUIET_FOCUS_JS} {DIALOG_SHUT_JS}"));
+        }
+        form.is_some()
     }
 
     /// Closes `owner`'s dialog as its screen goes away, with the buttons as they last read and
@@ -592,14 +599,22 @@ fn link_opens_tab(href: &str) -> bool {
 /// closes; a danger action or a [`DialogAction::Link`] among them leaves Enter doing nothing.
 /// Either way the page under the dialog never sees it, and a focused button or link inside the
 /// dialog keeps its own Enter. Tab and Shift+Tab go round the dialog's own controls, never to the
-/// page under it. With no dialog open the keys pass through. Focus going into a hosted dialog leaves
-/// what had it in `window.__oranguiDialogFrom`, for [`DIALOG_SHUT_JS`].
+/// page under it. With no dialog open the keys pass through, except the repeats of an Enter pressed
+/// while one was open: they press nothing, since focus is back on what opened it. Focus going into
+/// a hosted dialog leaves what had it in `window.__oranguiDialogFrom`, for [`DIALOG_SHUT_JS`].
 const DIALOG_KEYS_JS: &str = r#"
 if (!window.__oranguiDialogKeys) {
     window.__oranguiDialogKeys = true;
+    let pressedInDialog = false;
     document.addEventListener('keydown', (e) => {
         const dialog = document.querySelector('.alert-dialog[data-state="open"]');
+        if (!e.repeat) pressedInDialog = !!dialog;
         if (!dialog) {
+            if (e.repeat && e.key === 'Enter' && pressedInDialog) {
+                e.preventDefault();
+                e.stopPropagation();
+                return;
+            }
             const hint = document.querySelector('.hint-popover[data-state="open"]');
             if (hint && e.key === 'Escape') {
                 e.preventDefault();
@@ -650,13 +665,14 @@ if (!window.__oranguiDialogKeys) {
 
 /// Takes focus out of a dialog as it starts to close, back to what had it before it went in, or to
 /// the page when that is gone or in a closed sheet. Focus that never went in, or already went
-/// somewhere else, stays.
+/// somewhere else, stays. It runs before the dialog redraws as closed and before its action does
+/// anything, so a sheet the action opens takes focus from the opener, not from a closed button.
 const DIALOG_SHUT_JS: &str = r#"
 {
     const was = window.__oranguiDialogFrom;
     delete window.__oranguiDialogFrom;
     const a = document.activeElement;
-    const inClosed = !!a && !!a.closest('.alert-dialog[data-state="closed"]');
+    const inClosed = !!a && !!a.closest('.alert-dialog');
     if (was && was.isConnected && !was.closest('[inert], .bottom-sheet:not(.show)') && (!a || a === document.body || inClosed)) window.__oranguiFocus(was);
     if (inClosed && document.activeElement === a) a.blur();
 }
@@ -802,16 +818,6 @@ fn HostedDialog() -> Element {
         } else {
             "window.__oranguiHint && window.__oranguiHint.unlight()"
         });
-    }));
-    let modal_open = host
-        .slot
-        .read()
-        .as_ref()
-        .is_some_and(|shown| shown.spec.form == DialogForm::Modal && !shown.leaving);
-    use_effect(use_reactive!(|modal_open| {
-        if !modal_open {
-            document::eval(&format!("{QUIET_FOCUS_JS} {DIALOG_SHUT_JS}"));
-        }
     }));
     let Some(shown) = host.slot.read().clone() else {
         return rsx! {};
@@ -1350,6 +1356,19 @@ mod tests {
             DIALOG_SHUT_JS.contains("if (inClosed && document.activeElement === a) a.blur();"),
             "with nothing to give it to, focus still leaves the closed dialog: {DIALOG_SHUT_JS}"
         );
+    }
+
+    #[test]
+    fn an_enter_held_past_the_close_presses_nothing() {
+        let closed = DIALOG_KEYS_JS
+            .split_once("if (!e.repeat) pressedInDialog = !!dialog;")
+            .and_then(|(_, rest)| rest.split_once("const hint ="))
+            .map_or("", |(body, _)| body);
+        assert!(
+            closed.contains("if (e.repeat && e.key === 'Enter' && pressedInDialog) {"),
+            "{DIALOG_KEYS_JS}"
+        );
+        assert!(closed.contains("e.preventDefault();"), "{DIALOG_KEYS_JS}");
     }
 
     /// The owner's state, reached from the test between renders.
