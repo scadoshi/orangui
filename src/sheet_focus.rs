@@ -139,8 +139,9 @@ pub(crate) const QUIET_FOCUS_JS: &str = r"if (!window.__oranguiFocus) { const qu
 /// leaving it, and Esc, when nothing else took it (a host with no overlay back stack), presses its
 /// × or, with none, its backdrop. Both also act on the topmost sheet while it waits to take focus
 /// from its opener ([`entry_js`], [`focus_js`]): Tab goes to its first control, or nowhere while it
-/// has none to show yet. An open dialog keeps its own keys.
-pub(crate) const TRAP_JS: &str = r#"if (!window.__oranguiSheetKeys) { window.__oranguiSheetKeys = true; const held = () => { const open = [...document.querySelectorAll('.alert-dialog[data-state="open"], .bottom-sheet.show')]; const top = open[open.length - 1]; const a = document.activeElement; return top && top.classList.contains('bottom-sheet') && (!a || a === document.body || top.contains(a)) ? top : null; }; const opening = () => { const open = [...document.querySelectorAll('.alert-dialog[data-state="open"], .bottom-sheet.show')]; const top = open[open.length - 1]; const a = document.activeElement; return top && top.classList.contains('bottom-sheet') && Object.values(window.__oranguiSheetOpening || {}).some((waits) => waits(top, a)) ? top : null; }; window.addEventListener('keydown', (e) => { if (e.key !== 'Escape' || e.defaultPrevented) return; const top = held() || opening(); if (!top) return; const back = top.previousElementSibling; const close = top.querySelector(':scope > .sheet-header .sheet-close') || (back && back.classList.contains('sheet-backdrop') ? back : null); if (close) { e.preventDefault(); close.click(); } }); document.addEventListener('keydown', (e) => { if (e.key !== 'Tab' || e.ctrlKey || e.altKey || e.metaKey) return; const inside = held(); const top = inside || opening(); if (!top) return; const items = [...top.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')].filter((el) => el.offsetParent !== null && el.tabIndex >= 0 && !el.closest('[inert]') && getComputedStyle(el).visibility !== 'hidden'); if (!items.length) { if (!inside) e.preventDefault(); return; } e.preventDefault(); const at = items.indexOf(document.activeElement); const next = at < 0 ? (e.shiftKey ? items[items.length - 1] : items[0]) : items[(at + (e.shiftKey ? items.length - 1 : 1)) % items.length]; next.focus(); }, true); }"#;
+/// has none to show yet. A held Esc closes one sheet: its repeats are taken and close nothing. An
+/// open dialog keeps its own keys.
+pub(crate) const TRAP_JS: &str = r#"if (!window.__oranguiSheetKeys) { window.__oranguiSheetKeys = true; const held = () => { const open = [...document.querySelectorAll('.alert-dialog[data-state="open"], .bottom-sheet.show')]; const top = open[open.length - 1]; const a = document.activeElement; return top && top.classList.contains('bottom-sheet') && (!a || a === document.body || top.contains(a)) ? top : null; }; const opening = () => { const open = [...document.querySelectorAll('.alert-dialog[data-state="open"], .bottom-sheet.show')]; const top = open[open.length - 1]; const a = document.activeElement; return top && top.classList.contains('bottom-sheet') && Object.values(window.__oranguiSheetOpening || {}).some((waits) => waits(top, a)) ? top : null; }; window.addEventListener('keydown', (e) => { if (e.key !== 'Escape' || e.defaultPrevented) return; const top = held() || opening(); if (!top) return; const back = top.previousElementSibling; const close = top.querySelector(':scope > .sheet-header .sheet-close') || (back && back.classList.contains('sheet-backdrop') ? back : null); if (close && e.repeat) { e.preventDefault(); return; } if (close) { e.preventDefault(); close.click(); } }); document.addEventListener('keydown', (e) => { if (e.key !== 'Tab' || e.ctrlKey || e.altKey || e.metaKey) return; const inside = held(); const top = inside || opening(); if (!top) return; const items = [...top.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')].filter((el) => el.offsetParent !== null && el.tabIndex >= 0 && !el.closest('[inert]') && getComputedStyle(el).visibility !== 'hidden'); if (!items.length) { if (!inside) e.preventDefault(); return; } e.preventDefault(); const at = items.indexOf(document.activeElement); const next = at < 0 ? (e.shiftKey ? items[items.length - 1] : items[0]) : items[(at + (e.shiftKey ? items.length - 1 : 1)) % items.length]; next.focus(); }, true); }"#;
 
 /// Remembers what has focus under `id` and focuses the open sheet labeled `title` once it has
 /// drawn: its ×, or the sheet itself with none, marked as the page's sheet entry so a
@@ -279,6 +280,14 @@ mod tests {
                 "const sheet = store['7s'] || (a && a.closest('.bottom-sheet:not(.show)'));"
             ),
             "closed before its own turn to take focus, it still gives focus back: {js}"
+        );
+    }
+
+    #[test]
+    fn a_held_esc_closes_one_sheet() {
+        assert!(
+            TRAP_JS.contains("if (close && e.repeat) { e.preventDefault(); return; } if (close) { e.preventDefault(); close.click(); }"),
+            "a repeat is taken, so the page behind never acts on it, and presses nothing: {TRAP_JS}"
         );
     }
 
