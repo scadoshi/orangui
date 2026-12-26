@@ -37,6 +37,7 @@ use dioxus::signals::{Owner, SyncStorage, UnsyncStorage};
 
 use crate::icons::{DockIcon, ExternalArrow};
 use crate::press_hold::HOLD_SENT_JS;
+use crate::sheet_focus::QUIET_FOCUS_JS;
 use crate::use_overlay_back;
 
 /// One button in a dialog's action row. `Dismiss`, `Confirm`, `Link` and
@@ -591,7 +592,8 @@ fn link_opens_tab(href: &str) -> bool {
 /// closes; a danger action or a [`DialogAction::Link`] among them leaves Enter doing nothing.
 /// Either way the page under the dialog never sees it, and a focused button or link inside the
 /// dialog keeps its own Enter. Tab and Shift+Tab go round the dialog's own controls, never to the
-/// page under it. With no dialog open the keys pass through.
+/// page under it. With no dialog open the keys pass through. Focus going into a hosted dialog leaves
+/// what had it in `window.__oranguiDialogFrom`, for [`DIALOG_SHUT_JS`].
 const DIALOG_KEYS_JS: &str = r#"
 if (!window.__oranguiDialogKeys) {
     window.__oranguiDialogKeys = true;
@@ -638,6 +640,25 @@ if (!window.__oranguiDialogKeys) {
         const cancels = dialog.querySelectorAll('.alert-dialog-actions > button.alert-dialog-cancel:not([disabled])');
         if (actions.length > 0 && actions.length === cancels.length) cancels[0].click();
     }, true);
+    document.addEventListener('focusin', (e) => {
+        const dialog = e.target.closest('.alert-dialog[data-state="open"]');
+        const from = e.relatedTarget;
+        if (dialog && dialog.querySelector('.alert-dialog-escape') && from && !dialog.contains(from)) window.__oranguiDialogFrom = from;
+    });
+}
+"#;
+
+/// Takes focus out of a dialog as it starts to close, back to what had it before it went in, or to
+/// the page when that is gone or in a closed sheet. Focus that never went in, or already went
+/// somewhere else, stays.
+const DIALOG_SHUT_JS: &str = r#"
+{
+    const was = window.__oranguiDialogFrom;
+    delete window.__oranguiDialogFrom;
+    const a = document.activeElement;
+    const inClosed = !!a && !!a.closest('.alert-dialog[data-state="closed"]');
+    if (was && was.isConnected && !was.closest('[inert], .bottom-sheet:not(.show)') && (!a || a === document.body || inClosed)) window.__oranguiFocus(was);
+    if (inClosed && document.activeElement === a) a.blur();
 }
 "#;
 
@@ -781,6 +802,16 @@ fn HostedDialog() -> Element {
         } else {
             "window.__oranguiHint && window.__oranguiHint.unlight()"
         });
+    }));
+    let modal_open = host
+        .slot
+        .read()
+        .as_ref()
+        .is_some_and(|shown| shown.spec.form == DialogForm::Modal && !shown.leaving);
+    use_effect(use_reactive!(|modal_open| {
+        if !modal_open {
+            document::eval(&format!("{QUIET_FOCUS_JS} {DIALOG_SHUT_JS}"));
+        }
     }));
     let Some(shown) = host.slot.read().clone() else {
         return rsx! {};
@@ -1298,6 +1329,26 @@ mod tests {
         assert_eq!(
             seen, 3,
             "the dialog's, its reduced-motion one and the hint's"
+        );
+    }
+
+    #[test]
+    fn a_closing_dialog_gives_focus_back_to_what_had_it() {
+        assert!(
+            DIALOG_KEYS_JS.contains("const from = e.relatedTarget;")
+                && DIALOG_KEYS_JS.contains(
+                    "&& from && !dialog.contains(from)) window.__oranguiDialogFrom = from;"
+                ),
+            "remembered as focus goes in, not as it moves around inside: {DIALOG_KEYS_JS}"
+        );
+        assert!(
+            DIALOG_SHUT_JS
+                .contains("(!a || a === document.body || inClosed)) window.__oranguiFocus(was);"),
+            "never taken from somewhere else on the page: {DIALOG_SHUT_JS}"
+        );
+        assert!(
+            DIALOG_SHUT_JS.contains("if (inClosed && document.activeElement === a) a.blur();"),
+            "with nothing to give it to, focus still leaves the closed dialog: {DIALOG_SHUT_JS}"
         );
     }
 
