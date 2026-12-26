@@ -281,8 +281,16 @@ pub const SCROLL_FADE_JS: &str = include_str!("../assets/scroll-fade.js");
 /// background, and comes back the same way on any scroll up; at the top, and on content too short
 /// to scroll it all the way away, it is fully shown. It
 /// holds still while a drawer or a dialog is open. The header pads the status bar's inset itself
-/// and keeps that part over the strip. [`APP_CSS`] holds its fade. Inline it once with
-/// `document::Script`.
+/// and keeps that part over the strip. [`APP_CSS`] holds its fade.
+///
+/// The sites' header does the same as the page itself scrolls: a [`NavBar`] with
+/// `hides_on_scroll`, wherever its hamburger shows. The whole bar fades, its line too, and once
+/// the finger is off and the page has rested 140ms partway it eases to the nearer end. It stays
+/// shown while a drawer or a dialog is open, while the keyboard's focus is in it and on a page too
+/// short to scroll it away, and a new window width shows it whole at once. [`COMPONENTS_CSS`]
+/// holds its styles.
+///
+/// Inline it once with `document::Script`.
 pub const HEADER_HIDE_JS: &str = include_str!("../assets/header-hide.js");
 /// The sites' shared base: the scroll reveal for [`REVEAL_JS`], the gallery
 /// ([`GalleryFrame`], [`GalleryFooter`]) and the footer (`.site-footer`),

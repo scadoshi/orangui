@@ -91,9 +91,14 @@ pub fn NavBar(
     /// Optional trailing item after the links (e.g. the theme picker), wrapped in
     /// `div.nav-trailing` in the bar, or the drawer's icon row.
     trailing: Option<Element>,
+    /// Whether the bar moves up and fades as the page scrolls down, and comes back the same way
+    /// on any scroll up, wherever the hamburger shows. The page also loads
+    /// [`HEADER_HIDE_JS`](crate::HEADER_HIDE_JS).
+    #[props(default)]
+    hides_on_scroll: bool,
 ) -> Element {
     let (folded, toggle) = use_folded();
-    nav_bar(NavParts {
+    let parts = NavParts {
         open,
         brand,
         persistent,
@@ -101,7 +106,12 @@ pub fn NavBar(
         trailing,
         folded,
         toggle,
-    })
+    };
+    if hides_on_scroll {
+        nav_shell("nav-wrapper nav-hides", parts)
+    } else {
+        nav_bar(parts)
+    }
 }
 
 /// Whether the hamburger shows, read from the page: `None` until it answers. The second value
@@ -145,8 +155,14 @@ struct NavParts {
     toggle: Signal<Option<u64>>,
 }
 
-/// The bar itself, with every hook [`NavBar`] runs past the fold reader.
+/// The bar that stays put as the page scrolls.
 fn nav_bar(parts: NavParts) -> Element {
+    nav_shell("nav-wrapper", parts)
+}
+
+/// The bar itself in a wrapper of class `class`, with every hook [`NavBar`] runs past the fold
+/// reader.
+fn nav_shell(class: &'static str, parts: NavParts) -> Element {
     let NavParts {
         open,
         brand,
@@ -179,7 +195,7 @@ fn nav_bar(parts: NavParts) -> Element {
 
     rsx! {
         div {
-            class: "nav-wrapper",
+            class,
             style: lifted().map(|z| format!("z-index: {z};")),
             nav {
                 {brand}
