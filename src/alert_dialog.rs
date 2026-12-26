@@ -600,11 +600,11 @@ fn link_opens_tab(href: &str) -> bool {
 /// closes; a danger action or a [`DialogAction::Link`] among them leaves Enter doing nothing.
 /// Either way the page under the dialog never sees it, and a focused button or link inside the
 /// dialog keeps its own Enter. The repeats of a held Enter press nothing while a dialog is open,
-/// wherever the key went down; in a text area of the dialog they type lines. Tab and Shift+Tab go
-/// round the dialog's own controls, never to the page under it. With no dialog open the keys pass
-/// through, except the repeats of an Enter that was down while one was open: they press nothing,
-/// since focus is back on what opened it. Focus going into a hosted dialog leaves what had it in
-/// `window.__oranguiDialogFrom`, for [`DIALOG_SHUT_JS`].
+/// wherever the key went down; in a text area of a dialog that was already open they type lines.
+/// Tab and Shift+Tab go round the dialog's own controls, never to the page under it. With no dialog
+/// open the keys pass through, except the repeats of an Enter that was down while one was open:
+/// they press nothing, since focus is back on what opened it. Focus going into a hosted dialog
+/// leaves what had it in `window.__oranguiDialogFrom`, for [`DIALOG_SHUT_JS`].
 const DIALOG_KEYS_JS: &str = r#"
 if (!window.__oranguiDialogKeys) {
     window.__oranguiDialogKeys = true;

@@ -1,20 +1,22 @@
 //! What a held Enter may press. A browser clicks the focused button again at every repeat of the
 //! key, so an Enter held on what opens a drawer would go on to press the drawer's ×, or a menu's
-//! first item, as the focus goes in. One script drops those repeats for every drawer, hint and
-//! menu. A dialog's own keys ([`AlertDialog`](crate::AlertDialog)) hold for the dialog.
+//! first item, as the focus goes in. Held in a one-line text field, it would send the field's form
+//! over and over. One script drops those repeats for the whole page. A dialog's own keys
+//! ([`AlertDialog`](crate::AlertDialog)) drop the rest of a dialog's.
 
 use dioxus::prelude::*;
 
-/// Installs, once a page, the listener that drops a held Enter's repeats once a drawer, a hint or
-/// a menu has opened or shut since the key went down, until it goes down again. The repeats go on
-/// where nothing opened or shut, such as on a stepper in a drawer that was already open, and in a
-/// text field or a text area, whose Enter is its own. It listens on the window, ahead of the keys
-/// the kit and the page listen for on the document.
+/// Installs, once a page, the listener that drops a held Enter's repeats once a drawer, a hint, a
+/// menu or a dialog has opened or shut since the key went down, until it goes down again. In a
+/// one-line field every repeat is dropped, whatever opened, so one hold sends its form once.
+/// Anywhere else the repeats go on where nothing opened or shut: a stepper in a drawer that was
+/// already open counts up, and a text area or an editable block types its lines. It listens on the
+/// window, ahead of the keys the kit and the page listen for on the document.
 const HELD_ENTER_JS: &str = r#"
 if (!window.__oranguiHeldEnter) {
     window.__oranguiHeldEnter = true;
-    const layers = () => [...document.querySelectorAll('.bottom-sheet.show, .hint-popover[data-state="open"], .nav-dropdown-open')];
-    const typing = (el) => !!el && (el.isContentEditable || el.matches('textarea, input:not([type=button], [type=submit], [type=reset], [type=image], [type=color], [type=file])'));
+    const layers = () => [...document.querySelectorAll('.bottom-sheet.show, .hint-popover[data-state="open"], .nav-dropdown-open, .alert-dialog[data-state="open"]')];
+    const oneLine = (el) => !!el && el.matches('input:not([type=button], [type=submit], [type=reset], [type=image], [type=color], [type=file])');
     let before = [];
     let moved = false;
     window.addEventListener('keydown', (e) => {
@@ -26,7 +28,7 @@ if (!window.__oranguiHeldEnter) {
             return;
         }
         moved ||= now.length !== before.length || now.some((el, i) => el !== before[i]);
-        if (!moved || typing(document.activeElement)) return;
+        if (!moved && !oneLine(document.activeElement)) return;
         e.preventDefault();
         e.stopPropagation();
     }, true);
@@ -48,6 +50,7 @@ mod tests {
             ".bottom-sheet.show",
             r#".hint-popover[data-state="open"]"#,
             ".nav-dropdown-open",
+            r#".alert-dialog[data-state="open"]"#,
         ] {
             assert!(HELD_ENTER_JS.contains(layer), "{layer}: {HELD_ENTER_JS}");
         }
@@ -59,8 +62,8 @@ mod tests {
             "a fresh Enter is never dropped: {HELD_ENTER_JS}"
         );
         let (kept, dropped) = repeat
-            .split_once("if (!moved || typing(document.activeElement)) return;")
-            .expect("nothing opened or shut, or a field has the focus: the page's own business");
+            .split_once("if (!moved && !oneLine(document.activeElement)) return;")
+            .expect("nothing opened or shut, and no one-line field has the focus: the page's own business");
         assert!(!kept.contains("e.preventDefault()"), "{HELD_ENTER_JS}");
         assert!(
             dropped.contains("e.preventDefault();")
