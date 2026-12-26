@@ -97,7 +97,7 @@
 }
 
 /* Soft: each control's height. */
-:where(.chip, .chip-unselected, .tag, .stat-chip, .status-tag, .password-toggle-btn) {
+:where(.chip, .chip-unselected, .tag, .stat-chip, .status-tag, .stepper-btn, .password-toggle-btn) {
     --control-h: var(--chip-h);
 }
 
