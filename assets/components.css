@@ -1051,17 +1051,23 @@ a.stat-chip {
     position: relative;
 }
 
-/* The trigger is a flex box, which would drop the space before the caret. */
 .nav-dropdown-caret {
-    white-space: pre;
+    display: inline-flex;
+    margin-left: 0.4em;
 }
 
-/* Down while the menu is shut, up while it is open. The origin leaves out the
-   trigger's letter-spacing after the glyph, so it turns about its own middle. */
+/* A fold's chevron at the size of the trigger's text: down while the menu is
+   shut, up while it is open. */
 .nav-dropdown-caret-glyph {
     display: inline-block;
+    width: 1.15em;
+    height: 1.15em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
     transform: rotate(0deg);
-    transform-origin: calc(50% - 0.02em) 50%;
     transition: transform 0.2s var(--ease-enter);
 }
 

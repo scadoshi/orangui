@@ -58,6 +58,8 @@ pub const SEND: &str = "M22 2L11 13M22 2l-7 20-4-9-9-4z";
 pub const PLAY: &str = "M7 5v14l11-7z";
 /// The back caret: a chevron pointing left. A fold's caret is the same drawing turned.
 pub const CHEVRON_LEFT: &str = "M15 5 8 12l7 7";
+/// A dropdown's caret: the back caret's chevron pointing down.
+pub const CHEVRON_DOWN: &str = "M5 9l7 7 7-7";
 /// The fold icon: two chevrons pointing up, for shutting every group at
 /// once.
 pub const FOLD: &str = "M7 11l5-5 5 5M7 18l5-5 5 5";

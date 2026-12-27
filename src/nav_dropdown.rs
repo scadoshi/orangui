@@ -20,6 +20,7 @@ use std::rc::Rc;
 
 use dioxus::prelude::*;
 
+use crate::icons::CHEVRON_DOWN;
 use crate::use_press_hold;
 
 /// What closes the menu at a press, besides its trigger: the backdrop and the host's rows.
@@ -36,9 +37,9 @@ fn closes_on(key: &Key) -> bool {
 pub fn NavDropdown(
     /// Open state, host-owned: close it from your item `onclick`s.
     open: Signal<bool>,
-    /// Trigger text; the dropdown appends the `▾` indicator in a
-    /// `span.nav-dropdown-caret`, so a stylesheet can swap it out. The glyph
-    /// points down while the menu is shut and turns up while it is open.
+    /// Trigger text; the dropdown appends a chevron in a
+    /// `span.nav-dropdown-caret`. It points down while the menu is shut and
+    /// turns up while it is open.
     label: String,
     /// An icon before the trigger text, if any, such as the theme picker's
     /// palette.
@@ -89,10 +90,14 @@ pub fn NavDropdown(
                 },
                 {leading}
                 "{label}"
-                // The space stays outside the glyph's box, so the glyph turns in place.
                 span { class: "nav-dropdown-caret",
-                    " "
-                    span { class: "nav-dropdown-caret-glyph", "▾" }
+                    svg {
+                        class: "nav-dropdown-caret-glyph",
+                        view_box: "0 0 24 24",
+                        xmlns: "http://www.w3.org/2000/svg",
+                        "aria-hidden": "true",
+                        path { d: CHEVRON_DOWN }
+                    }
                 }
             }
             div { class: "nav-dropdown-content",
