@@ -60,6 +60,26 @@ fn a_card_with_no_back_picture_gets_the_plain_back() {
     assert!(pictured.contains(r#"src="/back.jpg""#), "{pictured}");
 }
 
+/// The script marks a card turned away and the sheet hides the face that isn't toward the viewer,
+/// so no engine has to work out a face's depth to do it.
+#[test]
+fn a_turned_card_shows_its_back_alone() {
+    assert!(JS.contains(r#"toggleAttribute("data-turned", turnedAway(v))"#));
+    let hides = rule(
+        ".card-viewer-card:not([data-turned]) > .card-viewer-back,\n.card-viewer-card[data-turned] > .card-viewer-front",
+    );
+    assert_eq!(hides.trim(), "visibility: hidden;");
+    let eye = JS
+        .split_once("EYE = ")
+        .and_then(|(_, rest)| rest.split_once(';'))
+        .map(|(px, _)| px);
+    assert_eq!(eye, Some("1400"));
+    assert!(
+        rule(".card-viewer-place").contains("perspective: 1400px;"),
+        "the script and the sheet agree on where the eye is"
+    );
+}
+
 #[test]
 fn the_script_finds_every_part_it_moves() {
     let html = html(None, true);

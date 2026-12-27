@@ -25,6 +25,8 @@
     const START = 90 / QUARTER_WIDTHS, QUICKEN = 180 / FLIP_WIDTHS / FLIP_WIDTHS - START / FLIP_WIDTHS;
     // The spring home, and the most a mouse leans the card, in degrees.
     const STIFF = 120, DAMP = 14, HOVER_DEG = 4;
+    // How far the eye is from the page, in px: the `perspective` of .card-viewer-place.
+    const EYE = 1400;
     // A flick: at least FLICK px a second over FLICK_PX, nearly straight, in the last WINDOW_MS.
     const FLICK = 800, FLICK_PX = 36, WINDOW_MS = 80, STRAIGHT = 0.85, GRAVITY = 3000;
     const HELD_KEYS = [
@@ -52,6 +54,13 @@
     };
     const rate = (v, d) => (START + 2 * QUICKEN * Math.abs(d) / v.width) / v.width;
 
+    // Whether the eye is behind the card's front, where it is and as it is turned.
+    const turnedAway = ({ x, y, rx, ry }) => {
+        const rad = Math.PI / 180;
+        const across = Math.sin(ry * rad), up = Math.sin(rx * rad) * Math.cos(ry * rad);
+        const out = Math.cos(rx * rad) * Math.cos(ry * rad);
+        return EYE * out + y * up - x * across < 0;
+    };
     const draw = (v) => {
         // The sheen follows the tilt of whichever face is toward the viewer.
         const facing = ((v.ry % 180) + 270) % 180 - 90;
@@ -61,6 +70,7 @@
         set("--viewer-rx", `${v.rx.toFixed(2)}deg`);
         set("--viewer-ry", `${v.ry.toFixed(2)}deg`);
         set("--viewer-shine", (facing - v.rx).toFixed(2));
+        v.card.toggleAttribute("data-turned", turnedAway(v));
     };
     const homes = (v) => [["rx", v.homeX + v.leanX], ["ry", v.homeY + v.leanY], ["x", 0], ["y", 0]];
     const settle = (v) => {

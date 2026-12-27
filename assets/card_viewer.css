@@ -106,9 +106,14 @@
 
 .card-viewer-face {
     overflow: hidden;
-    -webkit-backface-visibility: hidden;
-    backface-visibility: hidden;
     background: var(--bg-secondary);
+}
+
+/* Only the face toward the viewer is drawn. The script marks a card whose back is toward it, since
+   WebKit can lose the depth `backface-visibility` needs and draw the front mirrored instead. */
+.card-viewer-card:not([data-turned]) > .card-viewer-back,
+.card-viewer-card[data-turned] > .card-viewer-front {
+    visibility: hidden;
 }
 
 .card-viewer-face img {
