@@ -153,3 +153,13 @@ fn reduced_motion_only_fades() {
     assert!(reduced.contains("transition: opacity 200ms"), "{reduced}");
     assert!(JS.contains("FADE_MS = 200"));
 }
+
+#[test]
+fn the_phone_drag_starts_where_the_sheet_sizes_the_card_for_a_phone() {
+    let phone = "(max-width: 599px)";
+    assert!(JS.contains(&format!("PHONE = \"{phone}\"")));
+    let sized = CARD_VIEWER_CSS
+        .split_once(&format!("@media {phone} {{"))
+        .and_then(|(_, rest)| rest.split_once("\n}"));
+    assert!(sized.is_some_and(|(body, _)| body.contains("--viewer-width:")));
+}

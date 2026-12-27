@@ -23,6 +23,9 @@
     // QUARTER_WIDTHS at first, quickening to half a turn at FLIP_WIDTHS.
     const QUARTER_WIDTHS = 0.875, FLIP_WIDTHS = 1.125;
     const START = 90 / QUARTER_WIDTHS, QUICKEN = 180 / FLIP_WIDTHS / FLIP_WIDTHS - START / FLIP_WIDTHS;
+    // At phone widths the card nearly fills the window, so a sideways drag turns it over in
+    // PHONE_SHARE of that way, and the card moves at most half the room beside it.
+    const PHONE = "(max-width: 599px)", PHONE_SHARE = 0.4;
     // The spring home, and the most a mouse leans the card, in degrees.
     const STIFF = 120, DAMP = 14, HOVER_DEG = 4;
     // How far the eye is from the page, in px: the `perspective` of .card-viewer-place.
@@ -370,6 +373,8 @@
         e.preventDefault();
         v.card.setPointerCapture(e.pointerId);
         v.width = Math.max(1, v.place.offsetWidth);
+        // How far a sideways drag may move the card at phone widths, in px; null moves it freely.
+        v.room = matchMedia(PHONE).matches ? Math.max(0, innerWidth - v.width) / 4 : null;
         v.per = { x: rate(v, 0), y: rate(v, 0) };
         v.leanX = 0;
         v.leanY = 0;
@@ -385,7 +390,10 @@
         if (d) {
             if (e.pointerId !== d.id) return;
             const dx = e.clientX - d.px, dy = e.clientY - d.py;
-            d.at = { x: d.from.x + dx, y: d.from.y + dy, rx: d.from.rx - turn(v, dy), ry: d.from.ry + turn(v, dx) };
+            const x = v.room === null ? d.from.x + dx
+                : Math.max(-v.room, Math.min(v.room, d.from.x + dx * v.room / (FLIP_WIDTHS * PHONE_SHARE * v.width)));
+            const ry = d.from.ry + turn(v, v.room === null ? dx : dx / PHONE_SHARE);
+            d.at = { x, y: d.from.y + dy, rx: d.from.rx - turn(v, dy), ry };
             v.per = { x: rate(v, dx), y: rate(v, dy) };
             note(d, e);
             kick(v);
@@ -465,7 +473,7 @@
                 id, root, from, clear, gap, done, state: "waiting", source: null, moves: [],
                 stage: part("stage"), place: part("place"), card: part("card"),
                 up: part("shadow-up"), low: part("shadow-low"), shine: part("shine"),
-                width: 1, per: { x: 0, y: 0 }, drag: null, raf: 0, last: 0,
+                width: 1, room: null, per: { x: 0, y: 0 }, drag: null, raf: 0, last: 0,
                 x: 0, y: 0, rx: 0, ry: 0, homeX: 0, homeY: 0, leanX: 0, leanY: 0,
                 speed: { rx: 0, ry: 0, x: 0, y: 0 },
             };
