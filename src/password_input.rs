@@ -3,6 +3,8 @@
 
 use dioxus::prelude::*;
 
+use crate::typed_text::use_typed_text;
+
 /// A password input whose Show/Hide toggle reveals what is typed. `class`
 /// appends the host's own input classes; the host's label and error line sit
 /// outside it. `name` and `autocomplete` go on the input as given, so a
@@ -22,6 +24,7 @@ pub fn PasswordInput(
     #[props(default)] on_blur: Option<EventHandler<FocusEvent>>,
 ) -> Element {
     let mut shown = use_signal(|| false);
+    let text = use_typed_text(value);
     let input_class = match class {
         Some(class) => format!("{class} input-password"),
         None => "input-password".to_string(),
@@ -37,12 +40,13 @@ pub fn PasswordInput(
                 r#type: if shown() { "text" } else { "password" },
                 placeholder,
                 maxlength: maxlength.map(|n| n.to_string()),
-                value: "{value}",
+                "value": "{text.opening}",
                 disabled,
                 autocapitalize: "none",
                 autocorrect: "off",
                 spellcheck: "false",
-                oninput: move |event| value.set(event.value()),
+                "data-typed": "{text.mark}",
+                oninput: move |event| text.typed(&event.value(), None),
                 onblur: move |event| {
                     if let Some(on_blur) = on_blur {
                         on_blur.call(event);

@@ -122,6 +122,7 @@ mod theme_sheet;
 mod theme_store;
 #[cfg(feature = "toast")]
 mod toast_stack;
+mod typed_text;
 
 pub use action_bar::ActionBar;
 pub use action_dock::{ActionDock, DockAction, DockFilter, DockPlace};

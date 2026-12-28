@@ -3,6 +3,7 @@
 
 use dioxus::prelude::*;
 
+use crate::typed_text::use_typed_text;
 use crate::{ClearWrap, InfoButton, PasswordInput};
 
 /// A form label, with a "?" beside it when `on_info` is given. The label
@@ -33,7 +34,9 @@ pub fn FieldLabel(
     }
 }
 
-/// A labeled text field bound to `value`.
+/// A labeled text field bound to `value`. What is typed stays in the input
+/// however far the host's draws run behind; it is written again only when
+/// `value` moves another way.
 ///
 /// - `label` draws a [`FieldLabel`] above the input, with a "?" when
 ///   `on_info` is given. What the "?" opens stays the host's.
@@ -92,32 +95,19 @@ pub fn TextInput(
                 on_blur,
             }
         } else {
-            input {
-                class,
+            TextBox {
+                value,
                 id,
                 name,
                 autocomplete,
-                r#type: "{input_type}",
+                input_type,
                 placeholder,
                 inputmode,
-                maxlength: maxlength.map(|n| n.to_string()),
-                value: "{value}",
+                maxlength,
+                filter,
                 disabled,
-                autocapitalize: "none",
-                autocorrect: "off",
-                spellcheck: "false",
-                oninput: move |event| {
-                    let typed = event.value();
-                    value.set(match filter {
-                        Some(filter) => filter.call(typed),
-                        None => typed,
-                    });
-                },
-                onblur: move |event| {
-                    if let Some(on_blur) = on_blur {
-                        on_blur.call(event);
-                    }
-                },
+                class,
+                on_blur,
             }
         }
     };
@@ -139,6 +129,49 @@ pub fn TextInput(
         }
         if let Some(error) = error {
             div { class: "message-error", "{error}" }
+        }
+    }
+}
+
+/// [`TextInput`]'s own input, for every type but `password`.
+#[component]
+fn TextBox(
+    value: Signal<String>,
+    id: Option<String>,
+    name: Option<String>,
+    autocomplete: Option<String>,
+    input_type: String,
+    placeholder: Option<String>,
+    inputmode: Option<String>,
+    maxlength: Option<usize>,
+    filter: Option<Callback<String, String>>,
+    disabled: bool,
+    class: &'static str,
+    on_blur: Option<EventHandler<FocusEvent>>,
+) -> Element {
+    let text = use_typed_text(value);
+    rsx! {
+        input {
+            class,
+            id,
+            name,
+            autocomplete,
+            r#type: "{input_type}",
+            placeholder,
+            inputmode,
+            maxlength: maxlength.map(|n| n.to_string()),
+            "value": "{text.opening}",
+            disabled,
+            autocapitalize: "none",
+            autocorrect: "off",
+            spellcheck: "false",
+            "data-typed": "{text.mark}",
+            oninput: move |event| text.typed(&event.value(), filter),
+            onblur: move |event| {
+                if let Some(on_blur) = on_blur {
+                    on_blur.call(event);
+                }
+            },
         }
     }
 }
