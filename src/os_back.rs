@@ -5,7 +5,7 @@
 //! it on its own. [`use_os_back`] bridges it: the intent closes the top-most
 //! overlay on the [`OverlayBackStack`](crate::OverlayBackStack) first, and
 //! with none open it calls the host's `go_back`. On Android, a `go_back`
-//! that finds nothing to go back to finishes the Activity, which leaves the
+//! that finds nothing to go back to closes the app's task, which leaves the
 //! app.
 //!
 //! **iOS.** A `UIScreenEdgePanGestureRecognizer` on the app's WKWebView sends
@@ -103,7 +103,7 @@ pub fn use_os_back(
             ));
             while eval.recv::<i32>().await.is_ok() {
                 if !overlays.close_top() && !go_back.call(()) {
-                    android::finish_activity();
+                    android::leave_app();
                 }
             }
         });
@@ -303,27 +303,63 @@ mod ios {
     }
 }
 
-/// Leaving the app from a root screen: finish the Activity through JNI.
+/// Leaving the app from a root screen: close its task through JNI.
 #[cfg(target_os = "android")]
 mod android {
-    use jni::JavaVM;
-    use jni::objects::JObject;
+    use jni::errors::Result;
+    use jni::objects::{JObject, JValue};
+    use jni::{JNIEnv, JavaVM};
 
-    /// Finishes the current Activity, logging a failure.
-    pub(super) fn finish_activity() {
-        if let Err(e) = try_finish() {
-            dioxus::logger::tracing::error!("os back: could not finish the activity: {e}");
+    /// `Context.ACTIVITY_SERVICE`, the name `getSystemService` takes.
+    const ACTIVITY_SERVICE: &str = "activity";
+
+    /// Closes the app's current task and every Activity in it, logging a
+    /// failure.
+    pub(super) fn leave_app() {
+        if let Err(e) = try_leave() {
+            dioxus::logger::tracing::error!("os back: could not leave the app: {e}");
         }
     }
 
-    fn try_finish() -> jni::errors::Result<()> {
+    fn try_leave() -> Result<()> {
         let ctx = ndk_context::android_context();
         // SAFETY: ndk-context holds the process's JavaVM.
         let vm = unsafe { JavaVM::from_raw(ctx.vm().cast()) }?;
         let mut env = vm.attach_current_thread()?;
-        // SAFETY: ndk-context's context pointer is the Activity.
-        let activity = unsafe { JObject::from_raw(ctx.context().cast()) };
-        env.call_method(&activity, "finish", "()V", &[])?;
+        // SAFETY: ndk-context's context pointer is a global reference to an
+        // Android Context, held for the process's lifetime.
+        let context = unsafe { JObject::from_raw(ctx.context().cast()) };
+        let left = finish_task(&mut env, &context);
+        // A pending Java exception aborts the process at the next JNI call or
+        // when the thread detaches.
+        if env.exception_check()? {
+            env.exception_describe()?;
+            env.exception_clear()?;
+        }
+        left
+    }
+
+    /// Finishes the app's most recent task through `ActivityManager`, which
+    /// any Context can reach: `context` may be the Activity or the
+    /// Application, depending on the tao version, and only an Activity has
+    /// `finish()`. The task also leaves the Recents list.
+    fn finish_task(env: &mut JNIEnv<'_>, context: &JObject<'_>) -> Result<()> {
+        let name = env.new_string(ACTIVITY_SERVICE)?;
+        let manager = env
+            .call_method(
+                context,
+                "getSystemService",
+                "(Ljava/lang/String;)Ljava/lang/Object;",
+                &[JValue::Object(&name)],
+            )?
+            .l()?;
+        let tasks = env
+            .call_method(&manager, "getAppTasks", "()Ljava/util/List;", &[])?
+            .l()?;
+        let task = env
+            .call_method(&tasks, "get", "(I)Ljava/lang/Object;", &[JValue::Int(0)])?
+            .l()?;
+        env.call_method(&task, "finishAndRemoveTask", "()V", &[])?;
         Ok(())
     }
 }
