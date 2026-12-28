@@ -5,8 +5,8 @@
 //! it on its own. [`use_os_back`] bridges it: the intent closes the top-most
 //! overlay on the [`OverlayBackStack`](crate::OverlayBackStack) first, and
 //! with none open it calls the host's `go_back`. On Android, a `go_back`
-//! that finds nothing to go back to closes the app's task, which leaves the
-//! app.
+//! that finds nothing to go back to opens the home screen, so the app goes to
+//! the background and stays in Recents, still running.
 //!
 //! **iOS.** A `UIScreenEdgePanGestureRecognizer` on the app's WKWebView sends
 //! on a channel as the pan begins, so the swipe acts as fast as tapping Back.
@@ -303,17 +303,22 @@ mod ios {
     }
 }
 
-/// Leaving the app from a root screen: close its task through JNI.
+/// Leaving the app from a root screen: open the home screen through JNI.
 #[cfg(target_os = "android")]
 mod android {
     use jni::errors::Result;
     use jni::objects::{JObject, JValue};
     use jni::{JNIEnv, JavaVM};
 
-    /// `Context.ACTIVITY_SERVICE`, the name `getSystemService` takes.
-    const ACTIVITY_SERVICE: &str = "activity";
+    /// `Intent.ACTION_MAIN`.
+    const ACTION_MAIN: &str = "android.intent.action.MAIN";
+    /// `Intent.CATEGORY_HOME`: the launcher's home screen.
+    const CATEGORY_HOME: &str = "android.intent.category.HOME";
+    /// `Intent.FLAG_ACTIVITY_NEW_TASK`, which a start from outside an
+    /// Activity requires.
+    const FLAG_ACTIVITY_NEW_TASK: i32 = 0x1000_0000;
 
-    /// Closes the app's current task and every Activity in it, logging a
+    /// Sends the app to the background by opening the home screen, logging a
     /// failure.
     pub(super) fn leave_app() {
         if let Err(e) = try_leave() {
@@ -329,7 +334,7 @@ mod android {
         // SAFETY: ndk-context's context pointer is a global reference to an
         // Android Context, held for the process's lifetime.
         let context = unsafe { JObject::from_raw(ctx.context().cast()) };
-        let left = finish_task(&mut env, &context);
+        let left = open_home(&mut env, &context);
         // A pending Java exception aborts the process at the next JNI call or
         // when the thread detaches.
         if env.exception_check()? {
@@ -339,27 +344,35 @@ mod android {
         left
     }
 
-    /// Finishes the app's most recent task through `ActivityManager`, which
-    /// any Context can reach: `context` may be the Activity or the
-    /// Application, depending on the tao version, and only an Activity has
-    /// `finish()`. The task also leaves the Recents list.
-    fn finish_task(env: &mut JNIEnv<'_>, context: &JObject<'_>) -> Result<()> {
-        let name = env.new_string(ACTIVITY_SERVICE)?;
-        let manager = env
-            .call_method(
-                context,
-                "getSystemService",
-                "(Ljava/lang/String;)Ljava/lang/Object;",
-                &[JValue::Object(&name)],
-            )?
-            .l()?;
-        let tasks = env
-            .call_method(&manager, "getAppTasks", "()Ljava/util/List;", &[])?
-            .l()?;
-        let task = env
-            .call_method(&tasks, "get", "(I)Ljava/lang/Object;", &[JValue::Int(0)])?
-            .l()?;
-        env.call_method(&task, "finishAndRemoveTask", "()V", &[])?;
+    /// Starts the home screen, which any Context can do: `context` may be the
+    /// Activity or the Application, depending on the tao version. The app's
+    /// Activity is left as it is, so reopening the app returns to it.
+    fn open_home(env: &mut JNIEnv<'_>, context: &JObject<'_>) -> Result<()> {
+        let action = env.new_string(ACTION_MAIN)?;
+        let category = env.new_string(CATEGORY_HOME)?;
+        let intent = env.new_object(
+            "android/content/Intent",
+            "(Ljava/lang/String;)V",
+            &[JValue::Object(&action)],
+        )?;
+        env.call_method(
+            &intent,
+            "addCategory",
+            "(Ljava/lang/String;)Landroid/content/Intent;",
+            &[JValue::Object(&category)],
+        )?;
+        env.call_method(
+            &intent,
+            "addFlags",
+            "(I)Landroid/content/Intent;",
+            &[JValue::Int(FLAG_ACTIVITY_NEW_TASK)],
+        )?;
+        env.call_method(
+            context,
+            "startActivity",
+            "(Landroid/content/Intent;)V",
+            &[JValue::Object(&intent)],
+        )?;
         Ok(())
     }
 }
