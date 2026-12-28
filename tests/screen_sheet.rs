@@ -32,3 +32,26 @@ fn an_app_gets_the_screen_first_then_the_rest_of_the_shell() {
         "the screen's rules keep their place before the hints"
     );
 }
+
+/// iOS makes a touch scroller a layer of its own, which holds a menu's backdrop inside the page,
+/// under the dock and the header. A diagram's sideways scroller holds no menu.
+#[test]
+fn no_scroller_but_a_diagram_s_is_a_touch_scroller() {
+    let sheets = concat!(env!("CARGO_MANIFEST_DIR"), "/assets");
+    let mut found = Vec::new();
+    for entry in std::fs::read_dir(sheets).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_none_or(|kind| kind != "css") {
+            continue;
+        }
+        let css = std::fs::read_to_string(&path).unwrap();
+        for (before, _) in css
+            .match_indices("-webkit-overflow-scrolling")
+            .filter_map(|(at, _)| css.split_at_checked(at))
+        {
+            let head = before.rsplit_once('{').map_or("", |(head, _)| head);
+            found.push(head.lines().last().unwrap_or_default().trim().to_owned());
+        }
+    }
+    assert_eq!(found, [".diagram-scroll"]);
+}
