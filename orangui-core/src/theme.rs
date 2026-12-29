@@ -62,7 +62,7 @@ pub const THEME_GROUPS: &[ThemeGroup] = &[
     },
     ThemeGroup {
         label: "Cool & blue",
-        themes: &["ayu", "github", "neovim", "nord", "solarized"],
+        themes: &["ayu", "github", "nord", "solarized"],
     },
     ThemeGroup {
         label: "Green & teal",
@@ -80,7 +80,7 @@ pub const THEME_GROUPS: &[ThemeGroup] = &[
     },
     ThemeGroup {
         label: "Black & gray",
-        themes: &["matte-black", "one-dark", "vantablack", "vscode"],
+        themes: &["matte-black", "neovim", "one-dark", "vantablack", "vscode"],
     },
     ThemeGroup {
         label: "High contrast & color blind",
