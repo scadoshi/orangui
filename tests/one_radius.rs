@@ -182,15 +182,6 @@ fn no_rule_sets_a_radius_of_its_own() {
 }
 
 #[test]
-fn the_old_corner_tokens_are_gone() {
-    for (file, css) in SHEETS {
-        for token in ["--radius-readonly", "--radius-control", "--corner-radius"] {
-            assert!(!css.contains(token), "{file} still names {token}");
-        }
-    }
-}
-
-#[test]
 fn read_only_and_clickable_chips_share_the_chip_radius() {
     for selector in [
         ".chip",

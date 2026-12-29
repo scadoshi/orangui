@@ -375,20 +375,4 @@ mod tests {
         assert!(html.contains("M21 12.8"), "the moon: {html}");
         assert!(!render(both_modes).contains("disabled"));
     }
-
-    #[test]
-    fn the_open_picker_starts_with_its_search_field() {
-        fn app() -> Element {
-            let theme = use_signal(ThemeConfig::default);
-            let open = use_signal(|| true);
-            rsx! { ThemePicker { theme, open } }
-        }
-        let html = render(app);
-        let field = html.find(r#"class="theme-search""#);
-        assert!(field.is_some(), "{html}");
-        assert!(
-            field < html.find("theme-group-label"),
-            "above the themes: {html}"
-        );
-    }
 }

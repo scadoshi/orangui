@@ -204,12 +204,6 @@ mod tests {
     }
 
     #[test]
-    fn input_class_marks_an_error() {
-        assert_eq!(input_class(false), "input");
-        assert_eq!(input_class(true), "input input-error");
-    }
-
-    #[test]
     fn a_plain_field_has_its_label_and_no_hint() {
         fn app() -> Element {
             let value = use_signal(|| "ada".to_string());

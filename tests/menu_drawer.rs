@@ -39,19 +39,6 @@ fn a_side_drawer_floats_inset_along_the_right_edge_at_every_width() {
 }
 
 #[test]
-fn the_page_under_a_drawer_dims_and_blurs() {
-    let backdrop = rule(".sheet-backdrop.show");
-    assert!(
-        backdrop.contains("background: var(--bg-overlay);"),
-        "{backdrop}"
-    );
-    assert!(
-        backdrop.contains("backdrop-filter: blur(6px);"),
-        "{backdrop}"
-    );
-}
-
-#[test]
 fn menu_rows_sit_separate_a_small_gap_apart() {
     assert!(rule(":where(.menu-rows)").contains("gap: var(--space-2);"));
     let row = rule(

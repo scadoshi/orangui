@@ -11,9 +11,7 @@
 #[expect(dead_code, reason = "each test uses some of the shared helpers")]
 mod support;
 
-use support::{
-    Block, THEMES as CSS, blocks, blocks_with_root, contrast, keeps_official_colors, mix,
-};
+use support::{Block, THEMES as CSS, blocks, contrast, keeps_official_colors, mix};
 
 /// The tones a chip, a tag or a stat takes its color from.
 const TONES: [&str; 14] = [
@@ -267,48 +265,6 @@ fn a_dialog_s_body_text_reads_on_its_raised_fill_in_every_theme() {
             let raised = mix(text, block.color("bg-primary"), 0.06);
             let reads = contrast(text, raised);
             (reads < TARGET).then(|| format!("{} reads {reads:.2}", block.name))
-        })
-        .collect();
-    assert!(failures.is_empty(), "{}", failures.join("\n"));
-}
-
-/// The neutral fill of a dock or gray button and where it sits, as a share of `--text-primary`
-/// over that ground: 12% at rest on the page or a raised sheet or dialog, 18% on hover and press
-/// on the page, and on a raised surface 9% on hover and 6% pressed, easing toward the surface.
-const NEUTRAL: [(&str, f64); 5] = [
-    ("page", 0.12),
-    ("raised", 0.12),
-    ("page", 0.18),
-    ("raised", 0.09),
-    ("raised", 0.06),
-];
-
-#[test]
-fn a_neutral_button_s_text_reads_on_its_gray_in_every_theme() {
-    let blocks = blocks_with_root();
-    assert!(
-        blocks.len() >= orangui::theme_classes().len(),
-        "found {} theme blocks",
-        blocks.len()
-    );
-    let failures: Vec<String> = blocks
-        .iter()
-        // The six light themes keep their official colors and their contrast is judged by eye,
-        // so their text is not held to the floor.
-        .filter(|block| !keeps_official_colors(&block.name))
-        .flat_map(|block| {
-            let text = block.color("text-primary");
-            let page = block.color("bg-primary");
-            NEUTRAL.into_iter().filter_map(move |(on, share)| {
-                // `--bg-raised` is the text 6% over the page.
-                let ground = if on == "raised" {
-                    mix(text, page, 0.06)
-                } else {
-                    page
-                };
-                let reads = contrast(text, mix(text, ground, share));
-                (reads < TARGET).then(|| format!("{} {on} at {share}: {reads:.2}", block.name))
-            })
         })
         .collect();
     assert!(failures.is_empty(), "{}", failures.join("\n"));

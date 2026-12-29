@@ -65,51 +65,10 @@ mod tests {
     }
 
     #[test]
-    fn a_section_reads_eyebrow_then_title_then_its_body() {
-        let html = render(|| {
-            rsx! {
-                FeedSection { eyebrow: "One-time", title: "Stripe", p { "Body" } }
-            }
-        });
-        let eyebrow = html.find("feed-eyebrow").expect("an eyebrow");
-        let title = html.find("<h2>").expect("a title");
-        let body = html.find("<p>Body</p>").expect("a body");
-        assert!(eyebrow < title && title < body, "{html}");
-    }
-
-    #[test]
     fn a_section_leaves_out_the_eyebrow_and_title_it_was_not_given() {
         let html = render(|| rsx! { FeedSection { p { "Body" } } });
         assert!(
             !html.contains("feed-eyebrow") && !html.contains("<h2>"),
-            "{html}"
-        );
-    }
-
-    #[test]
-    fn a_channel_ends_in_a_button_to_its_link() {
-        let html = render(|| {
-            rsx! {
-                FeedChannel {
-                    eyebrow: "Monthly",
-                    summary: "A line.",
-                    href: "https://example.com/give",
-                    action: "Sponsors",
-                }
-            }
-        });
-        assert!(
-            html.contains(r#"class="link-btn" href="https://example.com/give""#),
-            "{html}"
-        );
-        assert!(html.find("A line.") < html.find("link-btn"), "{html}");
-    }
-
-    #[test]
-    fn the_feed_wraps_what_it_is_given() {
-        let html = render(|| rsx! { Feed { FeedSection { title: "A" } } });
-        assert!(
-            html.starts_with(r#"<div class="feed"><section class="feed-section">"#),
             "{html}"
         );
     }

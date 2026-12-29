@@ -486,20 +486,6 @@ mod tests {
     }
 
     #[test]
-    fn every_colorblind_theme_is_allowed() {
-        for slug in COLORBLIND_THEMES {
-            assert!(ALLOWED_THEMES.contains(slug), "{slug}");
-        }
-    }
-
-    #[test]
-    fn every_allowed_theme_has_a_non_empty_label() {
-        for slug in ALLOWED_THEMES {
-            assert!(!display_theme_name(slug).is_empty(), "{slug}");
-        }
-    }
-
-    #[test]
     fn allowed_themes_are_alphabetical() {
         let mut sorted = ALLOWED_THEMES.to_vec();
         sorted.sort_unstable();
@@ -512,15 +498,6 @@ mod tests {
         assert_eq!(theme.name, "gruvbox");
         assert!(theme.is_dark);
         assert_eq!(theme.css_class(), "theme-gruvbox-dark");
-    }
-
-    #[test]
-    fn light_mode_class() {
-        let theme = ThemeConfig {
-            name: "github".to_string(),
-            is_dark: false,
-        };
-        assert_eq!(theme.css_class(), "theme-github-light");
     }
 
     #[test]

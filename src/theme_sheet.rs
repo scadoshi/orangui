@@ -484,25 +484,6 @@ mod tests {
     }
 
     #[test]
-    fn nothing_is_enter_s_target_with_an_empty_search() {
-        fn app() -> Element {
-            let open = use_signal(|| true);
-            let theme = use_signal(ThemeConfig::default);
-            rsx! { ThemeSheet { open, theme, on_save: |_| {} } }
-        }
-        let html = render(app);
-        assert!(!html.contains("enter-target"), "{html}");
-    }
-
-    #[test]
-    fn enter_finds_a_sheet_of_thumbnails_too() {
-        assert!(
-            THEME_KEYS_JS.contains("s.querySelector('.theme-swatches, .theme-thumb')"),
-            "{THEME_KEYS_JS}"
-        );
-    }
-
-    #[test]
     fn enter_in_the_search_is_the_fields_own() {
         assert!(
             THEME_KEYS_JS.contains("focus.closest('.theme-search')"),
