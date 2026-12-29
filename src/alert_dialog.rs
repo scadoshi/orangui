@@ -1132,10 +1132,16 @@ if (!window.__oranguiHint) {
                 const { pages, titles } = performance.now() - pressed.at < 1000 ? pressed : { pages: [], titles: [] };
                 // A title that came after the click and is still easing in, or a moment in which its
                 // ? may still be drawn. A pressed ? waits for none.
-                const soon = performance.now() + 150;
+                let soon = performance.now() + 150;
+                // A page with no title yet: one may still come, and its ? has its moment from then.
+                const untitled = () => {
+                    if (pageTitles().length) return false;
+                    soon = performance.now() + 150;
+                    return true;
+                };
                 const coming = () => !(from && isQuestion(from)) && !document.querySelector('.bottom-sheet.show')
-                    && !pageQuestion(pages) && pageTitles().some((title) => (moving(title) || performance.now() < soon)
-                        && !titles.some((old) => old.title === title && old.name === title.textContent));
+                    && (untitled() || (!pageQuestion(pages) && pageTitles().some((title) => (moving(title) || performance.now() < soon)
+                        && !titles.some((old) => old.title === title && old.name === title.textContent))));
                 settled(pop, () => {
                     // A hint a sheet opens by itself drops from that sheet's own ?, not from
                     // the button that opened the sheet.
@@ -1987,6 +1993,35 @@ mod tests {
             assert!(HINT_PLACE_JS.contains(part), "{part}");
         }
         assert_eq!(HINT_PLACE_JS.matches("turn += 1;").count(), 2);
+    }
+
+    /// A page may open its hint before it has drawn a title, and the title's `?` later still.
+    #[test]
+    fn a_hint_a_page_opens_waits_for_a_title_that_is_not_there_yet() {
+        let (_, untitled) = HINT_PLACE_JS
+            .split_once("const untitled = () => {")
+            .unwrap_or_default();
+        let (untitled, coming) = untitled
+            .split_once("const coming = () =>")
+            .unwrap_or_default();
+        assert!(
+            untitled.contains("if (pageTitles().length) return false;"),
+            "a page with a title waits for no other: {untitled}"
+        );
+        assert!(
+            untitled.contains("soon = performance.now() + 150;"),
+            "the ? has its moment from when the title comes: {untitled}"
+        );
+        let (first, _) = coming.split_once("untitled()").unwrap_or_default();
+        for part in [
+            "!(from && isQuestion(from))",
+            "!document.querySelector('.bottom-sheet.show')",
+        ] {
+            assert!(
+                first.contains(part),
+                "a pressed ? and a sheet wait for no title: {part}"
+            );
+        }
     }
 
     /// A sheet covers the page's header, so only the status bar holds its hint down.
