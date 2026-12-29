@@ -931,15 +931,17 @@ fn HostedDialog() -> Element {
 /// position from the stylesheet and only the top from here. A click on another "?" lands on the
 /// hint's catcher, which closes the hint; that "?" is then pressed, so one click swaps the hints.
 /// A hint a sheet opens by itself stays unseen until the sheet is in, then drops from its "?".
-/// A hint a page opens by itself drops from the "?" beside that page's title.
+/// A hint a page opens by itself drops from the "?" beside that page's title, once the title is in.
 /// The page's header is a limit for a hint on the page, and none for one in a sheet, which covers it.
 const HINT_PLACE_JS: &str = r#"
 if (!window.__oranguiHint) {
     let anchor = null;
     let at = 0;
-    // When the last click was, and the page titles with a ? that were up as it landed.
-    let pressed = { at: -1000, pages: [] };
+    // When the last click was, and the page titles that were up as it landed, with a ? and all.
+    let pressed = { at: -1000, pages: [], titles: [] };
     let lit = null;
+    // Counts openings and closes, so a wait begun before one ends there.
+    let turn = 0;
     let queued = false;
     let floor = 8;
     // The kit's --space-2, measured in the card on each open, since a host may scale it.
@@ -956,7 +958,7 @@ if (!window.__oranguiHint) {
     document.addEventListener('click', (e) => {
         const hit = e.target.closest && e.target.closest('[data-hint-anchor], button, a, [role="button"]');
         if (hit) { anchor = hit; at = performance.now(); }
-        pressed = { at: performance.now(), pages: pageQuestions() };
+        pressed = { at: performance.now(), pages: pageQuestions(), titles: pageTitles().map((title) => ({ title, name: title.textContent })) };
     }, true);
     // The opener lights while its hint is open when it is a ?: the kit's, or any marked one.
     const isQuestion = (el) => el.matches('.info-button, .page-header-corner, [data-hint-anchor]') || el.textContent.trim() === '?';
@@ -1000,9 +1002,9 @@ if (!window.__oranguiHint) {
                 .find((hit) => hit.closest('.bottom-sheet, .sheet-backdrop'));
             return top && top.closest('.bottom-sheet') === el.closest('.bottom-sheet');
         });
+    const pageTitles = () => [...document.querySelectorAll('h1')].filter((title) => !title.closest('.bottom-sheet'));
     // Each page's own ? with its title: the one on its h1's line. A ? further down is a setting's.
-    const pageQuestions = () => [...document.querySelectorAll('h1')].flatMap((title) => {
-        if (title.closest('.bottom-sheet')) return [];
+    const pageQuestions = () => pageTitles().flatMap((title) => {
         const line = title.getBoundingClientRect();
         return [...title.parentElement.querySelectorAll('.info-button, .page-header-corner')].filter((el) => {
             const box = el.getBoundingClientRect();
@@ -1010,17 +1012,20 @@ if (!window.__oranguiHint) {
             return box.height && middle > line.top && middle < line.bottom;
         }).slice(0, 1).map((el) => ({ el, name: title.textContent }));
     });
+    // Changes where a thing is or how it shows, and ends: no mere marker, nothing that repeats forever.
+    const MOVES = /^(transform|translate|scale|rotate|opacity|top|right|bottom|left|margin)/;
+    const moves = (a) => a.playState === 'running' && a.effect.getComputedTiming().endTime < Infinity
+        && a.effect.getKeyframes().some((frame) => Object.keys(frame).some((key) => MOVES.test(key)));
     // A page fading or sliding, in or out: something around its ? is.
-    const moving = (el) => el && (getComputedStyle(el).opacity < 1
-        || el.getAnimations().some((a) => a.playState === 'running') || moving(el.parentElement));
+    const moving = (el) => el && (el.getAnimations().some(moves) || moving(el.parentElement)
+        || (getComputedStyle(el).opacity < 1 && !el.getAnimations().some((a) => a.playState === 'running')));
     // What may still lie over a page's ? as its hint opens: the hint, a menu or sheet going out.
     const PASSING = '.hint-catcher, .hint-popover, .press-hold, .bottom-sheet, .sheet-backdrop, .nav-panel, .nav-dropdown-content';
     // The ? of the page on top, the first in its order, with no sheet over it. One that was up
     // with the same title at the click is no pick: that page is being left, or its own button
     // opened the hint.
-    const pageQuestion = () => {
+    const pageQuestion = (before) => {
         if (document.querySelector('.bottom-sheet.show')) return null;
-        const before = performance.now() - pressed.at < 1000 ? pressed.pages : [];
         return pageQuestions().find(({ el, name }) => {
             if (before.some((old) => old.el === el && old.name === name) || moving(el.parentElement)) return false;
             const box = el.getBoundingClientRect();
@@ -1028,16 +1033,19 @@ if (!window.__oranguiHint) {
                 .find((hit) => !hit.closest(PASSING)) || null);
         })?.el;
     };
-    // Runs `then` once no sheet is on its way in, a second at most. The card waits unseen by
+    // Runs `then` once no sheet is on its way in, a second at most, nor a page, half a second at
+    // most. The card waits unseen by
     // a filter, which none of its animations set, so a close still plays and lets the host drop
     // it. Then it drops in anew.
-    const settled = (pop, then) => {
-        if (!opening()) { then(); return; }
-        const until = performance.now() + 1000;
+    const settled = (pop, then, coming) => {
+        const start = performance.now();
+        const mine = turn;
+        const wait = () => performance.now() - start < (opening() ? 1000 : coming() ? 500 : 0);
+        if (!wait()) { then(); return; }
         pop.style.filter = 'opacity(0)';
         const look = () => {
-            if (open() !== pop) return;
-            if (opening() && performance.now() < until) { requestAnimationFrame(look); return; }
+            if (open() !== pop || mine !== turn) return;
+            if (wait()) { requestAnimationFrame(look); return; }
             then();
             pop.style.animation = 'none';
             pop.style.filter = '';
@@ -1095,6 +1103,7 @@ if (!window.__oranguiHint) {
     addEventListener('resize', follow);
     window.__oranguiHint = {
         place() {
+            turn += 1;
             // Unseen until it has its place, or a frame of it shows at the default spot.
             const early = open();
             if (early) early.style.filter = 'opacity(0)';
@@ -1120,22 +1129,28 @@ if (!window.__oranguiHint) {
                 const fresh = anchor && anchor.isConnected && performance.now() - at < 1000;
                 let from = fresh && anchor.getBoundingClientRect().height ? anchor : null;
                 anchor = null;
+                const { pages, titles } = performance.now() - pressed.at < 1000 ? pressed : { pages: [], titles: [] };
+                // A title that came after the click and is still easing in. A pressed ? waits for none.
+                const coming = () => !(from && isQuestion(from)) && !document.querySelector('.bottom-sheet.show')
+                    && !pageQuestion(pages) && pageTitles().some((title) => moving(title)
+                        && !titles.some((old) => old.title === title && old.name === title.textContent));
                 settled(pop, () => {
                     // A hint a sheet opens by itself drops from that sheet's own ?, not from
                     // the button that opened the sheet.
                     if (!from || !isQuestion(from)) from = topQuestion() || from;
                     // One a page opens by itself drops from the page's, not from the link to it.
-                    if (!from || !isQuestion(from)) from = pageQuestion() || from;
+                    if (!from || !isQuestion(from)) from = pageQuestion(pages) || from;
                     if (!from || !from.isConnected) return;
                     // The page's header is no limit in a sheet, which covers it.
                     if (from.closest('.bottom-sheet')) floor = bar;
                     put(pop, from);
                     if (isQuestion(from)) from.classList.add('hint-lit');
                     lit = from;
-                });
+                }, coming);
             });
         },
         unlight() {
+            turn += 1;
             if (lit) lit.classList.remove('hint-lit');
             lit = null;
         },
@@ -1930,7 +1945,7 @@ mod tests {
     #[test]
     fn a_hint_a_page_opens_drops_from_the_question_mark_beside_its_title() {
         let (before, after) = HINT_PLACE_JS
-            .split_once("if (!from || !isQuestion(from)) from = pageQuestion() || from;")
+            .split_once("if (!from || !isQuestion(from)) from = pageQuestion(pages) || from;")
             .unwrap_or_default();
         assert!(
             before.contains("from = topQuestion() || from;"),
@@ -1944,10 +1959,32 @@ mod tests {
             "if (document.querySelector('.bottom-sheet.show')) return null;",
             // Not the page the click was on, nor one still coming or going.
             "before.some((old) => old.el === el && old.name === name) || moving(el.parentElement)",
-            "pressed = { at: performance.now(), pages: pageQuestions() };",
+            "pressed = { at: performance.now(), pages: pageQuestions(), titles:",
         ] {
             assert!(before.contains(part), "{part}");
         }
+    }
+
+    /// A page whose title is still easing in may not have drawn its `?` yet, and a list's rows run
+    /// an animation that moves nothing.
+    #[test]
+    fn a_hint_a_page_opens_waits_for_a_title_that_is_still_easing_in() {
+        for part in [
+            // Only what moves or fades the page, and ends.
+            "a.effect.getComputedTiming().endTime < Infinity",
+            "Object.keys(frame).some((key) => MOVES.test(key))",
+            "el.getAnimations().some(moves)",
+            // A second for a sheet, half of one for a page.
+            "(opening() ? 1000 : coming() ? 500 : 0)",
+            // A pressed ? waits for nothing, nor does a page whose title is still.
+            "const coming = () => !(from && isQuestion(from))",
+            "pageTitles().some((title) => moving(title)",
+            // A close, or another opening, ends the wait.
+            "if (open() !== pop || mine !== turn) return;",
+        ] {
+            assert!(HINT_PLACE_JS.contains(part), "{part}");
+        }
+        assert_eq!(HINT_PLACE_JS.matches("turn += 1;").count(), 2);
     }
 
     /// A sheet covers the page's header, so only the status bar holds its hint down.
