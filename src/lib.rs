@@ -235,6 +235,7 @@ pub use theme_sheet::{ThemeRow, ThemeSheet};
 pub use theme_store::use_persisted_theme;
 #[cfg(feature = "toast")]
 pub use toast_stack::{LiveToasts, ToastStack, use_live_toasts};
+pub use typed_text::{TypedText, use_typed_text};
 
 /// The more options menu's rules, for [`MoreMenu`] and the popout it drops: on their own,
 /// so a host that has its own leaves them out. Load it after [`COMPONENTS_CSS`].

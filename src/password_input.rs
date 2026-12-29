@@ -3,7 +3,7 @@
 
 use dioxus::prelude::*;
 
-use crate::typed_text::use_typed_text;
+use crate::typed_text::use_bound_text;
 
 /// A password input whose Show/Hide toggle reveals what is typed. `class`
 /// appends the host's own input classes; the host's label and error line sit
@@ -13,7 +13,7 @@ use crate::typed_text::use_typed_text;
 /// is called when the input loses focus.
 #[component]
 pub fn PasswordInput(
-    value: Signal<String>,
+    mut value: Signal<String>,
     #[props(default)] id: Option<String>,
     #[props(default)] name: Option<String>,
     #[props(default)] autocomplete: Option<String>,
@@ -24,7 +24,7 @@ pub fn PasswordInput(
     #[props(default)] on_blur: Option<EventHandler<FocusEvent>>,
 ) -> Element {
     let mut shown = use_signal(|| false);
-    let text = use_typed_text(value);
+    let text = use_bound_text(value);
     let input_class = match class {
         Some(class) => format!("{class} input-password"),
         None => "input-password".to_string(),
@@ -46,7 +46,7 @@ pub fn PasswordInput(
                 autocorrect: "off",
                 spellcheck: "false",
                 "data-typed": "{text.mark}",
-                oninput: move |event| text.typed(&event.value(), None),
+                oninput: move |event| text.typed(&event.value(), |typed| value.set(typed)),
                 onblur: move |event| {
                     if let Some(on_blur) = on_blur {
                         on_blur.call(event);

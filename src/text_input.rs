@@ -3,7 +3,7 @@
 
 use dioxus::prelude::*;
 
-use crate::typed_text::use_typed_text;
+use crate::typed_text::use_bound_text;
 use crate::{ClearWrap, InfoButton, PasswordInput};
 
 /// A form label, with a "?" beside it when `on_info` is given. The label
@@ -137,7 +137,7 @@ pub fn TextInput(
 /// [`TextInput`]'s own input, for every type but `password`.
 #[component]
 fn TextBox(
-    value: Signal<String>,
+    mut value: Signal<String>,
     id: Option<String>,
     name: Option<String>,
     autocomplete: Option<String>,
@@ -150,7 +150,7 @@ fn TextBox(
     class: &'static str,
     on_blur: Option<EventHandler<FocusEvent>>,
 ) -> Element {
-    let text = use_typed_text(value);
+    let text = use_bound_text(value);
     rsx! {
         input {
             class,
@@ -167,7 +167,14 @@ fn TextBox(
             autocorrect: "off",
             spellcheck: "false",
             "data-typed": "{text.mark}",
-            oninput: move |event| text.typed(&event.value(), filter),
+            oninput: move |event| {
+                text.typed(&event.value(), |typed| {
+                    value.set(match filter {
+                        Some(filter) => filter.call(typed),
+                        None => typed,
+                    });
+                });
+            },
             onblur: move |event| {
                 if let Some(on_blur) = on_blur {
                     on_blur.call(event);

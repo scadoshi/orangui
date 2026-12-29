@@ -11,7 +11,7 @@ use dioxus::html::{
     FileData, FormValue, HasFileData, HasFormData, HtmlEventConverter, PlatformEventData,
 };
 use dioxus::prelude::*;
-use orangui::TextInput;
+use orangui::{TextInput, use_typed_text};
 
 /// Text typed into a box: all it holds after the key.
 #[derive(Clone)]
@@ -134,9 +134,14 @@ struct Screen {
 impl Screen {
     /// The page holding `opening`, with the box's opening draw forgotten.
     fn open(shape: Shape, opening: &'static str) -> Self {
+        Self::draw(VirtualDom::new_with_props(page, shape), opening)
+    }
+
+    /// [`Self::open`] for any page.
+    fn draw(dom: VirtualDom, opening: &'static str) -> Self {
         dioxus::html::set_event_converter(Box::new(Events));
         let mut screen = Self {
-            dom: VirtualDom::new_with_props(page, shape),
+            dom,
             field: None,
             drawn: Vec::new(),
         };
@@ -278,4 +283,81 @@ fn text_the_page_sets_is_written() {
         screen.set("");
         assert!(SCRIPTS.take().is_empty(), "the box holds it already");
     }
+}
+
+/// A box a host draws itself, whose page keeps the digits of what is typed.
+fn own_page() -> Element {
+    use_context_provider(|| {
+        let document: Rc<dyn Document> = Rc::new(Noted);
+        document
+    });
+    let text = use_typed_text(|| TEXT.read().clone());
+    rsx! {
+        input {
+            "value": "{text.opening}",
+            "data-typed": "{text.mark}",
+            oninput: move |event| {
+                text.typed(&event.value(), |typed| {
+                    *TEXT.write() = typed.chars().filter(char::is_ascii_digit).collect();
+                });
+            },
+        }
+        p { "{TEXT}" }
+    }
+}
+
+#[test]
+fn a_hosts_own_box_holds_its_text_the_same_way() {
+    let mut screen = Screen::draw(VirtualDom::new(own_page), "7");
+    for typed in ["78", "786"] {
+        screen.type_text(typed);
+        assert_eq!(screen.text(), typed, "the page holds what was typed");
+    }
+    assert!(SCRIPTS.take().is_empty(), "nothing writes what is typed");
+    // The page keeps the same text again, and the letter still goes, its caret with the digits.
+    screen.type_text("7a86");
+    let scripts = SCRIPTS.take();
+    let [script] = scripts.as_slice() else {
+        panic!("one write: {scripts:?}")
+    };
+    assert!(
+        script.contains(r#"box.value === "7a86") box.value = "786";"#)
+            && script.contains("[0,1,1,2,3][caret]"),
+        "{script}"
+    );
+    for (text, writes) in [("", 1), ("", 0), ("9", 1)] {
+        screen.set(text);
+        assert_eq!(SCRIPTS.take().len(), writes, "the page set {text:?}");
+    }
+    assert!(screen.drawn.is_empty(), "a draw wrote: {:?}", screen.drawn);
+}
+
+/// Two texts, and which of them the box is bound to.
+fn swapped_page() -> Element {
+    use_context_provider(|| {
+        let document: Rc<dyn Document> = Rc::new(Noted);
+        document
+    });
+    let other = use_signal(|| "other".to_owned());
+    let value = if TEXT.read().is_empty() {
+        other
+    } else {
+        TEXT.signal()
+    };
+    rsx! {
+        TextInput { value }
+    }
+}
+
+#[test]
+fn a_box_bound_to_another_signal_takes_its_text() {
+    let mut screen = Screen::draw(VirtualDom::new(swapped_page), "first");
+    screen.set("");
+    let scripts = SCRIPTS.take();
+    assert!(
+        scripts
+            .last()
+            .is_some_and(|js| js.ends_with(r#"box.value = "other";"#)),
+        "{scripts:?}"
+    );
 }

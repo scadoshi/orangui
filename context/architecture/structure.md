@@ -42,8 +42,8 @@ src/
 ├── held_enter.rs        # what a held Enter may press: its repeats are dropped in a one-line field, and once a drawer, a hint, a menu or a dialog opens or shuts under it
 ├── hint.rs              # HintDialog, InfoButton, HintLine, HintBullets, HintBullet, HintKey, HintChip, and the ScreenHint slot a screen offers its hint through
 ├── text_input.rs        # TextInput and FieldLabel: a labeled field with an optional "?" and error line
-├── typed_text.rs        # what a text box holds stays the box's own, for TextInput and PasswordInput: written again only when its text moves another way than typing
-├── caret_places.rs      # where the caret goes when a TextInput filter changes the text: beside the characters the filter kept
+├── typed_text.rs        # use_typed_text: what a text box holds stays the box's own, for TextInput, PasswordInput and a host's own boxes: written again only when its text moves another way than typing
+├── caret_places.rs      # where the caret goes when a filter, or a host's page, changes the text: beside the characters the filter kept
 ├── overlay_stack.rs     # OverlayBackStack and the use_overlay_back hooks
 ├── page_leave.rs        # closes an open sheet when the browser's Back or Forward changes the page
 ├── sheet_exit.rs        # draws a sheet opened from inside MenuDrawer after the drawer
