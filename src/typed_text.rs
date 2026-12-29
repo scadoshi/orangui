@@ -134,7 +134,17 @@ fn write_js(mark: u64, from: Option<&str>, text: &str) -> String {
 
 /// Puts `kept`, which a filter made of `typed`, over it in the box marked `mark`. A write sends
 /// the caret to the end, so the box the user is in gets it back at its place in [`caret_places`].
+///
+/// Text refused whole is deleted as a key would delete it: iOS drops the keys that come right after
+/// a script writes an empty text over the box being typed in.
 fn filter_js(mark: u64, typed: &str, kept: &str) -> String {
+    if kept.is_empty() {
+        return format!(
+            "const typed = document.querySelector('[data-typed=\"{mark}\"]'); if (typed && typed === document.activeElement && typed.value === {}) {{ typed.select(); document.execCommand('delete'); }} {}",
+            js_str(typed),
+            write_js(mark, Some(typed), kept)
+        );
+    }
     let places: Vec<String> = caret_places(typed, kept)
         .iter()
         .map(ToString::to_string)

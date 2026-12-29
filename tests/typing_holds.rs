@@ -264,6 +264,30 @@ fn a_filters_write_keeps_the_caret() {
 }
 
 #[test]
+fn text_refused_whole_is_deleted_as_a_key_would() {
+    let mut screen = Screen::open(Shape::Digits, "");
+    screen.type_text("x");
+    let scripts = SCRIPTS.take();
+    let [script] = scripts.as_slice() else {
+        panic!("one write: {scripts:?}")
+    };
+    // iOS drops the next keys of a burst after an empty text is written over the box, so the
+    // write stands only for a box the user has left.
+    let delete = script
+        .find(r#"typed.value === "x") { typed.select(); document.execCommand('delete'); }"#)
+        .unwrap();
+    let write = script
+        .find(r#"box.value === "x") box.value = "";"#)
+        .unwrap();
+    assert!(delete < write, "{script}");
+    // The delete is heard as typing, and writes nothing more.
+    screen.type_text("");
+    screen.type_text("9");
+    assert_eq!(screen.text(), "9");
+    assert!(SCRIPTS.take().is_empty(), "nothing writes what is typed");
+}
+
+#[test]
 fn text_the_page_sets_is_written() {
     for shape in [Shape::Plain, Shape::Password] {
         let mut screen = Screen::open(shape, "Elves");
