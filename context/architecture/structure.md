@@ -65,7 +65,7 @@ orangui-core/src/        # no Dioxus, no web-sys; orangui re-exports what it alr
 ├── count_up.rs          # the rolling counter's frames and timing, for CountUp and Figure
 ├── decode.rs            # the decode's frames, wave fronts and shimmer, for Decode and the splash mark
 ├── rng.rs               # noise, Xorshift and Lcg: the seeded draws behind the motion
-├── grid_rain.rs         # the backdrop's cells and rain, the same arithmetic as grid-cells.js
+├── grid_rain.rs         # the backdrop's rain in numbers; grid-cells.js draws it and a test holds the two together
 ├── splash.rs            # the opening's timeline and paced
 ├── heat.rs              # the heatmap grid's measurements and PICK_MS
 ├── diagram.rs           # NODE_HEIGHT
