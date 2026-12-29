@@ -136,11 +136,13 @@ fn write_js(mark: u64, from: Option<&str>, text: &str) -> String {
 /// the caret to the end, so the box the user is in gets it back at its place in [`caret_places`].
 ///
 /// Text refused whole is deleted as a key would delete it: iOS drops the keys that come right after
-/// a script writes an empty text over the box being typed in.
+/// a script writes an empty text over the box being typed in. The delete sends the box an input
+/// event of its own at once, so it waits for the page to be done with this one: a browser runs the
+/// script inside the event that asked for it.
 fn filter_js(mark: u64, typed: &str, kept: &str) -> String {
     if kept.is_empty() {
         return format!(
-            "const typed = document.querySelector('[data-typed=\"{mark}\"]'); if (typed && typed === document.activeElement && typed.value === {}) {{ typed.select(); document.execCommand('delete'); }} {}",
+            "setTimeout(() => {{ const typed = document.querySelector('[data-typed=\"{mark}\"]'); if (typed && typed === document.activeElement && typed.value === {}) {{ typed.select(); document.execCommand('delete'); }} {} }});",
             js_str(typed),
             write_js(mark, Some(typed), kept)
         );
@@ -175,5 +177,13 @@ mod tests {
             write_js(3, None, r#"a"b"#),
             r#"const box = document.querySelector('[data-typed="3"]'); if (box && box.value !== "a\"b") box.value = "a\"b";"#
         );
+    }
+
+    /// Deleting sends an input event at once, which panics Dioxus inside the event that asked.
+    #[test]
+    fn text_refused_whole_is_deleted_after_its_event() {
+        let js = filter_js(3, "x", "");
+        assert!(js.starts_with("setTimeout(() => {"), "{js}");
+        assert!(js.ends_with("});"), "{js}");
     }
 }

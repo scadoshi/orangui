@@ -2,10 +2,10 @@
 //! older text never takes newer keys out. The box is written only when its text moves another way.
 
 use std::any::Any;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use dioxus::dioxus_core::{AttributeValue, ElementId, Mutation, Mutations};
+use dioxus::dioxus_core::{AttributeValue, ElementId, Mutation, Mutations, Runtime};
 use dioxus::document::{Document, Eval, NoOpDocument};
 use dioxus::html::{
     FileData, FormValue, HasFileData, HasFormData, HtmlEventConverter, PlatformEventData,
@@ -91,6 +91,36 @@ impl Document for Noted {
         SCRIPTS.with_borrow_mut(|scripts| scripts.push(js));
         NoOpDocument.eval(String::new())
     }
+}
+
+/// A document that runs a box's delete as a browser does: at once, inside the event that asked for
+/// it, unless the script waits. Deleting sends the box an input event before it returns.
+struct Browser;
+
+impl Document for Browser {
+    fn eval(&self, js: String) -> Eval {
+        if js.contains("document.execCommand('delete')") {
+            if js.starts_with("setTimeout(") {
+                WAITING.set(true);
+            } else {
+                send(&Runtime::current(), "");
+            }
+        }
+        NoOpDocument.eval(String::new())
+    }
+}
+
+thread_local! {
+    /// The box [`send`] types in.
+    static FIELD: Cell<Option<ElementId>> = const { Cell::new(None) };
+    /// Whether a delete waits for its event to end.
+    static WAITING: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Sends the box an input event that leaves it holding `text`.
+fn send(runtime: &Rc<Runtime>, text: &str) {
+    let data: Rc<dyn Any> = Rc::new(PlatformEventData::new(Box::new(Typed(text.to_owned()))));
+    runtime.handle_event("input", Event::new(data, true), FIELD.get().unwrap());
 }
 
 /// The text the page holds for the box.
@@ -285,6 +315,33 @@ fn text_refused_whole_is_deleted_as_a_key_would() {
     screen.type_text("9");
     assert_eq!(screen.text(), "9");
     assert!(SCRIPTS.take().is_empty(), "nothing writes what is typed");
+}
+
+/// The page of [`Shape::Digits`] in a [`Browser`].
+fn browser_page() -> Element {
+    use_context_provider(|| {
+        let document: Rc<dyn Document> = Rc::new(Browser);
+        document
+    });
+    let digits = use_callback(|typed: String| -> String {
+        typed.chars().filter(char::is_ascii_digit).collect()
+    });
+    rsx! {
+        TextInput { value: TEXT.signal(), filter: digits }
+    }
+}
+
+/// A delete run inside the box's own event borrows its listener twice, and Dioxus panics.
+#[test]
+fn a_letter_refused_in_an_empty_box_is_deleted_once_its_event_is_over() {
+    let mut screen = Screen::draw(VirtualDom::new(browser_page), "");
+    FIELD.set(screen.field);
+    screen.type_text("x");
+    assert!(WAITING.take(), "the delete waits");
+    send(&screen.dom.runtime(), "");
+    screen.settle();
+    screen.type_text("9");
+    assert_eq!(screen.text(), "9");
 }
 
 #[test]
