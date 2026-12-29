@@ -2656,6 +2656,9 @@ html:has(.bottom-sheet) > body {
 .bottom-sheet:has(.sheet-dock) > .sheet-content > .flex-col {
     /* 5rem is the room for the dock, off the scale. */
     padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px) + var(--keyboard-inset, 0px));
+    /* The room steps once the dock's 0.25s ease is over: laying the column out
+       again holds the next frame back, and the ease would run on undrawn. */
+    transition: padding-bottom 0s linear 0.25s;
 }
 
 /* The content column, for a host that loads no app sheet. */

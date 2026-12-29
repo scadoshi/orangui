@@ -39,3 +39,16 @@ fn the_dock_room_is_inside_the_scroller() {
         "the scroller adds no room of its own: {scroller}"
     );
 }
+
+#[test]
+fn the_room_steps_after_the_dock_has_eased() {
+    let column = body(
+        COMPONENTS,
+        ".bottom-sheet:has(.sheet-dock) > .sheet-content > .flex-col",
+    )
+    .expect("the content column's room");
+    assert!(
+        column.contains("transition: padding-bottom 0s linear 0.25s;"),
+        "a column laid out again while the dock eases costs the ease its frames: {column}"
+    );
+}
