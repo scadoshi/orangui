@@ -10,7 +10,7 @@
 //! - [`count_up`]: the rolling digits of a figure on its way to its value.
 //! - [`decode`]: block-glyph art resolving out of noise in two waves, and leaving the same way.
 //! - [`rng`]: the xorshift and LCG generators the motion draws from.
-//! - [`grid_rain`]: the backdrop's shaded cells and how they rain in.
+//! - [`grid_rain`]: the numbers the backdrop's cells rain in on.
 //! - [`splash`]: the opening's timeline.
 //! - [`heat`]: the heatmap grid's measurements.
 //! - [`grid_cursor`]: where a keyboard cursor's move lands among items drawn in columns.
