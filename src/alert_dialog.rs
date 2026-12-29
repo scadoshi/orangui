@@ -1130,9 +1130,11 @@ if (!window.__oranguiHint) {
                 let from = fresh && anchor.getBoundingClientRect().height ? anchor : null;
                 anchor = null;
                 const { pages, titles } = performance.now() - pressed.at < 1000 ? pressed : { pages: [], titles: [] };
-                // A title that came after the click and is still easing in. A pressed ? waits for none.
+                // A title that came after the click and is still easing in, or a moment in which its
+                // ? may still be drawn. A pressed ? waits for none.
+                const soon = performance.now() + 150;
                 const coming = () => !(from && isQuestion(from)) && !document.querySelector('.bottom-sheet.show')
-                    && !pageQuestion(pages) && pageTitles().some((title) => moving(title)
+                    && !pageQuestion(pages) && pageTitles().some((title) => (moving(title) || performance.now() < soon)
                         && !titles.some((old) => old.title === title && old.name === title.textContent));
                 settled(pop, () => {
                     // A hint a sheet opens by itself drops from that sheet's own ?, not from
@@ -1976,9 +1978,9 @@ mod tests {
             "el.getAnimations().some(moves)",
             // A second for a sheet, half of one for a page.
             "(opening() ? 1000 : coming() ? 500 : 0)",
-            // A pressed ? waits for nothing, nor does a page whose title is still.
+            // A pressed ? waits for nothing, a page whose title is still a moment for a late ?.
             "const coming = () => !(from && isQuestion(from))",
-            "pageTitles().some((title) => moving(title)",
+            "pageTitles().some((title) => (moving(title) || performance.now() < soon)",
             // A close, or another opening, ends the wait.
             "if (open() !== pop || mine !== turn) return;",
         ] {
