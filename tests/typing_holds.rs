@@ -230,6 +230,35 @@ fn a_filter_writes_only_over_what_it_was_given() {
 }
 
 #[test]
+fn a_filters_write_keeps_the_caret() {
+    let mut screen = Screen::open(Shape::Digits, "");
+    screen.type_text("1a2");
+    let scripts = SCRIPTS.take();
+    let [script] = scripts.as_slice() else {
+        panic!("one write: {scripts:?}")
+    };
+    // Read before the write, which moves it, and only while the box holds what was typed.
+    let read = script
+        .find(r#"box.value === "1a2" ? box.selectionStart"#)
+        .unwrap();
+    let write = script.find(r#"box.value = "12";"#).unwrap();
+    // Before and after the "a" is one place in "12".
+    let put = script.find("[0,1,1,2][caret]").unwrap();
+    assert!(read < write && write < put, "{script}");
+    assert!(
+        script.ends_with("box.setSelectionRange(place, place);"),
+        "{script}"
+    );
+    // A text the page sets leaves the caret to the browser.
+    screen.set("7");
+    let scripts = SCRIPTS.take();
+    assert!(
+        scripts.len() == 1 && !scripts[0].contains("setSelectionRange"),
+        "{scripts:?}"
+    );
+}
+
+#[test]
 fn text_the_page_sets_is_written() {
     for shape in [Shape::Plain, Shape::Password] {
         let mut screen = Screen::open(shape, "Elves");

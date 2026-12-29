@@ -45,7 +45,8 @@ pub fn FieldLabel(
 /// - `error` marks the input with `input-error` and puts the message under
 ///   it in a `message-error` line.
 /// - `filter` maps each typed value before it is stored, such as keeping
-///   only the digits of an amount.
+///   only the digits of an amount. The caret stays by the characters it
+///   keeps.
 /// - `name` and `autocomplete` go on the input as given, for browsers and
 ///   password managers: `username`, `email`, `current-password`,
 ///   `new-password`.

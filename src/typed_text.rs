@@ -9,6 +9,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use dioxus::prelude::*;
 
+use crate::caret_places::caret_places;
 use crate::js_str::js_str;
 
 /// The number the next box is marked with, so a script finds its own box.
@@ -49,7 +50,7 @@ pub(crate) fn use_typed_text(value: Signal<String>) -> TypedText {
 impl TypedText {
     /// Stores `typed`, the box's text after a key, as `filter` leaves it. Text the filter changed
     /// goes back in the box unless newer keys are already there, whose own event brings the
-    /// filter to them.
+    /// filter to them. The caret stays by the characters the filter kept.
     pub(crate) fn typed(&self, typed: &str, filter: Option<Callback<String, String>>) {
         let (mut value, mut held) = (self.value, self.held);
         let kept = match filter {
@@ -57,7 +58,7 @@ impl TypedText {
             None => typed.to_owned(),
         };
         if kept != typed {
-            document::eval(&write_js(self.mark, Some(typed), &kept));
+            document::eval(&filter_js(self.mark, typed, &kept));
         }
         held.set(kept.clone());
         value.set(kept);
@@ -73,6 +74,21 @@ fn write_js(mark: u64, from: Option<&str>, text: &str) -> String {
     );
     format!(
         "const box = document.querySelector('[data-typed=\"{mark}\"]'); if (box && {over}) box.value = {text};"
+    )
+}
+
+/// Puts `kept`, which a filter made of `typed`, over it in the box marked `mark`. A write sends
+/// the caret to the end, so the box the user is in gets it back at its place in [`caret_places`].
+fn filter_js(mark: u64, typed: &str, kept: &str) -> String {
+    let places: Vec<String> = caret_places(typed, kept)
+        .iter()
+        .map(ToString::to_string)
+        .collect();
+    format!(
+        "const caret = ((box) => box && box === document.activeElement && box.value === {} ? box.selectionStart : null)(document.querySelector('[data-typed=\"{mark}\"]')); {} const place = [{}][caret]; if (place !== undefined) box.setSelectionRange(place, place);",
+        js_str(typed),
+        write_js(mark, Some(typed), kept),
+        places.join(",")
     )
 }
 
