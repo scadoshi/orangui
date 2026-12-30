@@ -21,7 +21,10 @@ use dioxus::prelude::*;
 use crate::page_keys::THEMES_ACTION;
 use crate::{SheetFrame, SheetWide, ThemeConfig, ThemeSheet};
 
-/// The palette, the sign for the theme wherever it is named: a stroked
+/// [`PaletteIcon`]'s outline.
+const PALETTE: &str = "M12 1.4Q16.32 1.4 19.43 4.16Q22.57 6.94 22.59 10.84Q22.59 13.38 20.78 15.18Q18.98 16.99 16.44 16.99L14.43 16.99Q13.99 16.98 13.67 17.29Q13.36 17.61 13.37 18.06Q13.37 18.49 13.63 18.76Q13.65 18.77 13.66 18.78Q14.25 19.44 14.25 20.31Q14.25 22.6 12 22.6Q7.63 22.6 4.51 19.49Q1.4 16.37 1.4 12Q1.4 7.63 4.51 4.51Q7.63 1.4 12 1.4ZM12 6.5C12 7.33 12.67 8 13.5 8C14.33 8 15 7.33 15 6.5C15 5.67 14.33 5 13.5 5C12.67 5 12 5.67 12 6.5ZM7 7.7C7 8.53 7.67 9.2 8.5 9.2C9.33 9.2 10 8.53 10 7.7C10 6.87 9.33 6.2 8.5 6.2C7.67 6.2 7 6.87 7 7.7ZM5.2 12.4C5.2 13.23 5.87 13.9 6.7 13.9C7.53 13.9 8.2 13.23 8.2 12.4C8.2 11.57 7.53 10.9 6.7 10.9C5.87 10.9 5.2 11.57 5.2 12.4ZM15.8 10.3C15.8 11.13 16.47 11.8 17.3 11.8C18.13 11.8 18.8 11.13 18.8 10.3C18.8 9.47 18.13 8.8 17.3 8.8C16.47 8.8 15.8 9.47 15.8 10.3Z";
+
+/// The palette, the sign for the theme wherever it is named: a filled
 /// painter's palette in the current color, the text color as a rule, the
 /// way the apps' menu footer draws it. The theme picker's trigger and a
 /// settings row's theme name lead with it.
@@ -32,14 +35,8 @@ pub fn PaletteIcon() -> Element {
             class: "palette-icon",
             view_box: "0 0 24 24",
             "aria-hidden": "true",
-            fill: "none",
-            stroke: "currentColor",
-            stroke_width: "2",
-            stroke_linecap: "round",
-            stroke_linejoin: "round",
-            path {
-                d: "M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.84-.44-1.13-.29-.29-.44-.65-.44-1.12a1.64 1.64 0 0 1 1.67-1.67h2c3.05 0 5.55-2.5 5.55-5.55C21.97 6.01 17.46 2 12 2ZM13.5 6.5v.01M17.5 10.5v.01M8.5 7.5v.01M6.5 12.5v.01",
-            }
+            fill: "currentColor",
+            path { d: PALETTE }
         }
     }
 }

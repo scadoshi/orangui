@@ -20,7 +20,7 @@ use std::rc::Rc;
 
 use dioxus::prelude::*;
 
-use crate::icons::CHEVRON_DOWN;
+use crate::icons::MENU_CARET_LINE;
 use crate::use_press_hold;
 
 /// What closes the menu at a press, besides its trigger: the backdrop and the host's rows.
@@ -96,7 +96,7 @@ pub fn NavDropdown(
                         view_box: "0 0 24 24",
                         xmlns: "http://www.w3.org/2000/svg",
                         "aria-hidden": "true",
-                        path { d: CHEVRON_DOWN }
+                        path { d: MENU_CARET_LINE }
                     }
                 }
             }

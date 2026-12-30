@@ -1,4 +1,4 @@
-Icons in src/icons.rs and src/theme_picker.rs drawn from Lucide (https://lucide.dev), as single paths in the kit's 24-unit stroke. Lucide's path as published: PaletteIcon (palette). Redrawn from Lucide's: ERASER (eraser), UNDO (undo-2), REFRESH (rotate-cw), PERSON (user-round) and EditIcon (pencil).
+Icons in src/icons.rs and src/theme_picker.rs drawn from Lucide (https://lucide.dev), as filled outlines on the kit's 24-unit grid. Outlined from Lucide's path as published: PaletteIcon (palette). Redrawn from Lucide's: ERASER (eraser), UNDO (undo-2), REFRESH (rotate-cw), PERSON (user-round) and EditIcon (pencil).
 
 ISC License
 

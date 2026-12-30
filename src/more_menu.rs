@@ -9,9 +9,8 @@ use crate::icons::DockIcon;
 use crate::popout::{Align, Popout, use_popout};
 use crate::use_overlay_back_action;
 
-/// The more options icon: three dots in a row, each a full circle so the icons' round stroke
-/// draws it solid.
-pub const MORE_DOTS: &str = "M5 11a1 1 0 1 0 0 2a1 1 0 0 0 0-2zM12 11a1 1 0 1 0 0 2a1 1 0 0 0 0-2zM19 11a1 1 0 1 0 0 2a1 1 0 0 0 0-2z";
+/// The more options icon: three dots in a row.
+pub const MORE_DOTS: &str = "M17 12C17 10.9 17.9 10 19 10C20.1 10 21 10.9 21 12C21 13.1 20.1 14 19 14C17.9 14 17 13.1 17 12ZM3 12C3 10.9 3.9 10 5 10C6.1 10 7 10.9 7 12C7 13.1 6.1 14 5 14C3.9 14 3 13.1 3 12ZM10 12C10 10.9 10.9 10 12 10C13.1 10 14 10.9 14 12C14 13.1 13.1 14 12 14C10.9 14 10 13.1 10 12Z";
 
 /// The dots button's name and the menu's, for a screen reader and the button's tooltip.
 pub const MORE_OPTIONS: &str = "More options";

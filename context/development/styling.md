@@ -74,6 +74,12 @@ A host tunes these from its own sheet, on `:root` or any element around the comp
 - `--heat-pitch`: a unitless pixel count from one heatmap cell to the next (13). `.heat-scroll` turns it into `--heat-scale`, which the grid, the axis and the ghost multiply their pixel sizes by, so a cell stays 11/13 of the pitch. It is unitless because dividing one CSS length by another does not work on iOS WebKit.
 - `.theme-thumb`: the box a `ThemeSheet` row's `thumb` renders into, carrying the row's theme class so the preview draws in that theme. The kit only lines it up at the row's right edge; the host sizes what it draws.
 
+## Icons
+
+Every icon is a filled outline on the 24-unit grid, in the text color with no stroke. `.action-dock-icon` sets `fill: currentColor; stroke: none`, and `tests/icon_paths_close.rs` keeps every public path closed.
+
+At its repin a host replaces each stroked path it passes to `DockIcon`, `DockAction` or `IconButton`, or draws in `.action-dock-icon`, with a closed outline. An open line fills as a wedge or draws nothing. A path that has to stay a stroke, such as a caret, takes a class of its own that sets `fill: none` and a stroke, as `.collapse-caret-glyph`, `.nav-dropdown-caret-glyph` and `.external-arrow` do.
+
 ## The gates
 
 - `tests/themes_palette.rs`: every theme block carries `--palette-1` to `--palette-6`, `--color-money` and `--color-stat`, each slot reads on the block's `--bg-primary` at 3:1 or better, and `--color-stat` follows its rule above. Pairs closer than 15 in OKLab are printed, never failed, since published colors stay as published. The accessibility themes are the exception: their six are built, so every pair must stay 8 apart under the deficiency they are built for.

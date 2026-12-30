@@ -1,4 +1,4 @@
-Icons in src/icons.rs and src/theme_picker.rs drawn from Feather (https://feathericons.com), as single paths in the kit's 24-unit stroke. Feather's paths as published: PLUS (plus), MINUS (minus), SEND (send), FLIP (repeat) and EyeIcon (eye). Redrawn from Feather's: LINK (link), LAYERS (layers), COPY (copy), INFO (info), CloneIcon (copy), ShareIcon (share), BoltIcon (zap) and the moon in ModeIcon (moon).
+Icons in src/icons.rs and src/theme_picker.rs drawn from Feather (https://feathericons.com), as filled outlines on the kit's 24-unit grid. Outlined from Feather's paths as published: PLUS (plus), MINUS (minus), SEND (send), FLIP (repeat) and EyeIcon (eye). Redrawn from Feather's: LINK (link), LAYERS (layers), COPY (copy), INFO (info), CloneIcon (copy), ShareIcon (share), BoltIcon (zap) and the moon in ModeIcon (moon).
 
 The MIT License (MIT)
 

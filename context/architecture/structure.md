@@ -38,7 +38,7 @@ src/
 ├── alert_dialog.rs      # AlertDialog, DialogAction, ActionButton, DialogSpec, and the app-root DialogHost that draws them and answers Escape and Enter
 ├── page_header.rs       # PageHeader
 ├── theme_sheet.rs       # ThemeSheet: every theme as a row, a tap saves; arrows walk the rows, Enter closes
-├── icons.rs             # the stroke icons and their paths: DockIcon, EyeIcon, EditIcon, CloneIcon, ShareIcon, PLUS, CHECK and the rest
+├── icons.rs             # the filled icons and their paths: DockIcon, EyeIcon, EditIcon, CloneIcon, ShareIcon, PLUS, CHECK and the rest
 ├── held_enter.rs        # what a held Enter may press: its repeats are dropped in a one-line field, and once a drawer, a hint, a menu or a dialog opens or shuts under it
 ├── hint.rs              # HintDialog, InfoButton, HintLine, HintBullets, HintBullet, HintKey, HintChip, and the ScreenHint slot a screen offers its hint through
 ├── text_input.rs        # TextInput and FieldLabel: a labeled field with an optional "?" and error line

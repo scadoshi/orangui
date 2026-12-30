@@ -13,7 +13,7 @@ use std::collections::BTreeSet;
 
 use dioxus::prelude::*;
 
-use crate::icons::{CHEVRON_LEFT, DockIcon, FOLD, UNFOLD};
+use crate::icons::{DockIcon, FOLD, FOLD_CARET_LINE, UNFOLD};
 
 /// The keys of the shut sections. Everything not in it is open.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -132,7 +132,7 @@ fn CaretGlyph() -> Element {
             view_box: "0 0 24 24",
             xmlns: "http://www.w3.org/2000/svg",
             "aria-hidden": "true",
-            path { d: CHEVRON_LEFT }
+            path { d: FOLD_CARET_LINE }
         }
     }
 }
