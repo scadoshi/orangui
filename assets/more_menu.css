@@ -57,6 +57,12 @@
     padding: 0;
 }
 
+/* The three dots while their menu is open are on, as a selected chip is. */
+.btn-action.btn-icon.more-menu-button[aria-expanded="true"] {
+    background-color: var(--accent-primary);
+    color: var(--on-accent-primary, var(--bg-primary));
+}
+
 /* The menu's layer takes no room in its header. */
 .more-menu {
     display: contents;
