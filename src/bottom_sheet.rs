@@ -151,8 +151,11 @@ impl SheetDrag {
     /// [`sheet_drag::ARM_SLOP_PX`] more along the pull than across it
     /// ([`sheet_drag::intent`]), and a move across it leaves the sheet to scroll. Nothing on the
     /// sheet changes until the pull starts, so a scroll the browser takes over runs undisturbed.
+    ///
+    /// Only a touch arms: a mouse or a pen selects text on the body, and pulls the sheet with
+    /// [`start`](Self::start).
     pub fn arm(mut self, evt: &PointerEvent) {
-        if !*self.open.peek() || self.drag.peek().is_some() {
+        if evt.pointer_type() != "touch" || !*self.open.peek() || self.drag.peek().is_some() {
             return;
         }
         self.armed.set(Some(Arm {
@@ -515,8 +518,9 @@ pub fn BottomSheet(
                     }
                 }
             }
-            // The sheet pulls from anywhere on its body too, once the pointer moves along the
-            // pull more than across it; a move across leaves the body to scroll.
+            // A touch pulls the sheet from anywhere on its body too, once it moves along the
+            // pull more than across it; a move across leaves the body to scroll. A mouse
+            // selects text there.
             div {
                 class: "sheet-content",
                 onpointerdown: move |evt| drag.arm(&evt),
