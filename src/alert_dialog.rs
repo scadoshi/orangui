@@ -303,7 +303,8 @@ impl ActionButton {
     /// and every action and Escape are inert until the future finishes (the
     /// OS back gesture still closes it). It resolves to `true` to close the
     /// dialog, or `false` to keep it open with its body as it was, for a
-    /// request that failed.
+    /// request that failed. Work that outlives its dialog changes nothing in
+    /// the one opened next.
     ///
     /// ```
     /// # use dioxus::prelude::*;
@@ -435,6 +436,8 @@ impl KeptState {
 struct Shown {
     spec: DialogSpec,
     owner: u64,
+    /// Which opening this is. Work begun in one opening leaves every other alone.
+    opening: u64,
     /// The owner's close: sets its open signal false.
     close: Callback<()>,
     /// Fading out; inert until the animation ends and the slot clears.
@@ -521,6 +524,15 @@ impl DialogHost {
         self.leave(owner);
     }
 
+    /// The number of the opening showing or fading out, if it is `owner`'s.
+    fn opening(self, owner: u64) -> Option<u64> {
+        self.slot
+            .peek()
+            .as_ref()
+            .filter(|s| s.owner == owner)
+            .map(|s| s.opening)
+    }
+
     /// Runs a click on `owner`'s action `index`, which [`ActionButton`]'s
     /// `run` describes: `None` closes the dialog, the rest as each says.
     /// Does nothing once the dialog is leaving.
@@ -548,10 +560,16 @@ impl DialogHost {
             }
             Some(Run::StayOpen(handler)) => (handler.borrow_mut())(),
             Some(Run::Busy { work, .. }) => {
+                let opening = self.opening(owner);
                 let work = (work.borrow_mut())();
                 self.set_running(owner, Some(index));
                 spawn(async move {
                     let done = work.await;
+                    // Back can close the dialog while the work runs, and its owner can open it
+                    // again: that opening is not this work's to close or to relabel.
+                    if self.opening(owner) != opening {
+                        return;
+                    }
                     // Work that closes the dialog keeps its busy label through the fade out, so
                     // the button never shows its own label again as the dialog leaves.
                     if done && self.leave(owner) {
@@ -577,6 +595,9 @@ impl DialogHost {
 }
 
 static NEXT_OWNER: AtomicU64 = AtomicU64::new(1);
+
+/// Numbers each opening of a dialog.
+static NEXT_OPENING: AtomicU64 = AtomicU64::new(1);
 
 /// Numbers each close, so a second one within the hold starts its own.
 static NEXT_HOLD: AtomicU64 = AtomicU64::new(1);
@@ -721,9 +742,18 @@ pub fn use_hosted_dialog(open: Signal<bool>, build: impl Fn() -> DialogSpec + 's
                 return;
             };
             let mut slot = host.slot;
+            // A rebuild while the dialog is open, from a signal `build` reads, is no new opening.
+            let still_open = slot
+                .peek()
+                .as_ref()
+                .filter(|s| s.owner == owner && !s.leaving)
+                .map(|s| s.opening);
+            let opening =
+                still_open.unwrap_or_else(|| NEXT_OPENING.fetch_add(1, Ordering::Relaxed));
             slot.set(Some(Shown {
                 spec: build(),
                 owner,
+                opening,
                 close,
                 leaving: false,
                 running: None,
@@ -837,6 +867,7 @@ fn HostedDialog() -> Element {
     let Shown {
         spec,
         owner,
+        opening: _,
         close,
         leaving,
         running,
@@ -2284,5 +2315,161 @@ mod screen_leaves {
         dom.in_runtime(|| slot.set(None));
         settle(&mut dom);
         dom.in_runtime(|| assert!(probe.name.try_peek().is_err()));
+    }
+}
+
+#[cfg(test)]
+mod reopened {
+    //! A dialog closed by the back gesture while its work runs, then opened again.
+
+    use std::cell::Cell;
+    use std::future;
+    use std::task::{Poll, Waker};
+
+    use dioxus::dioxus_core::NoOpMutations;
+
+    use super::*;
+    use crate::use_overlay_back_stack;
+
+    /// The host and the owner's signals, reached from the test between renders.
+    #[derive(Clone, Copy)]
+    struct Probe {
+        host: DialogHost,
+        open: Signal<bool>,
+        /// The replies in, by press: whether the work closes its dialog.
+        replies: Signal<[Option<bool>; 2]>,
+    }
+
+    thread_local! {
+        static PROBE: Cell<Option<Probe>> = const { Cell::new(None) };
+        static WAKERS: RefCell<Vec<Waker>> = const { RefCell::new(Vec::new()) };
+    }
+
+    fn app() -> Element {
+        let stack = use_overlay_back_stack();
+        use_context_provider(|| stack);
+        let host = use_dialog_host();
+        use_context_provider(|| host);
+        rsx! {
+            Owner {}
+            DialogHostView {}
+        }
+    }
+
+    #[component]
+    fn Owner() -> Element {
+        let host = use_context::<DialogHost>();
+        let open = use_signal(|| true);
+        // Numbers the presses of Save. Each one's work waits for its own reply.
+        let mut presses = use_signal(|| 0usize..);
+        let replies = use_signal(|| [None; 2]);
+        PROBE.set(Some(Probe {
+            host,
+            open,
+            replies,
+        }));
+        let save = ActionButton::new("Save").busy("Saving...", move || {
+            let press = presses.write().next().unwrap();
+            future::poll_fn(move |cx| {
+                WAKERS.with_borrow_mut(|wakers| wakers.push(cx.waker().clone()));
+                replies.peek()[press].map_or(Poll::Pending, Poll::Ready)
+            })
+        });
+        rsx! {
+            AlertDialog { open, title: "Title", actions: vec![save.into()], "Body" }
+        }
+    }
+
+    fn settle(dom: &mut VirtualDom) {
+        for _ in 0..8 {
+            dom.process_events();
+            dom.render_immediate(&mut NoOpMutations);
+        }
+    }
+
+    fn mount() -> (VirtualDom, Probe) {
+        let mut dom = VirtualDom::new(app);
+        dom.rebuild_in_place();
+        settle(&mut dom);
+        (dom, PROBE.get().unwrap())
+    }
+
+    /// Sets the owner's open signal, as the back gesture and the button that opens it do.
+    fn set_open(dom: &mut VirtualDom, probe: Probe, to: bool) {
+        let mut open = probe.open;
+        dom.in_runtime(|| open.set(to));
+        settle(dom);
+    }
+
+    /// Clicks Save as [`DialogHostView`] does.
+    fn save(dom: &mut VirtualDom, probe: Probe) {
+        dom.in_scope(ScopeId::APP, || {
+            let shown = probe.host.slot.peek().clone().unwrap();
+            let run = match shown.spec.actions.first() {
+                Some(DialogAction::Button(button)) => button.run.clone(),
+                _ => None,
+            };
+            probe
+                .host
+                .activate(shown.owner, shown.close, 0, run.as_ref());
+        });
+        settle(dom);
+    }
+
+    fn reply(dom: &mut VirtualDom, probe: Probe, press: usize, closes: bool) {
+        let mut replies = probe.replies;
+        dom.in_runtime(|| replies.write()[press] = Some(closes));
+        WAKERS.take().into_iter().for_each(Waker::wake);
+        settle(dom);
+    }
+
+    /// Whether the dialog is up and its owner's signal says so, and whether its button waits.
+    fn state(dom: &VirtualDom, probe: Probe) -> (bool, bool) {
+        dom.in_runtime(|| {
+            let slot = probe.host.slot.peek();
+            let shown = slot.as_ref().unwrap();
+            assert_eq!(*probe.open.peek(), !shown.leaving);
+            (!shown.leaving, shown.running.is_some())
+        })
+    }
+
+    #[test]
+    fn a_late_reply_leaves_the_dialog_opened_next_alone() {
+        for closes in [true, false] {
+            let (mut dom, probe) = mount();
+            save(&mut dom, probe);
+            assert_eq!(state(&dom, probe), (true, true), "the work runs");
+            set_open(&mut dom, probe, false);
+            assert!(!state(&dom, probe).0, "back closes a busy dialog");
+            set_open(&mut dom, probe, true);
+            assert_eq!(state(&dom, probe), (true, false), "its button is fresh");
+            reply(&mut dom, probe, 0, closes);
+            assert_eq!(state(&dom, probe), (true, false), "closes: {closes}");
+        }
+    }
+
+    #[test]
+    fn a_late_reply_leaves_the_next_dialog_s_own_work_running() {
+        for closes in [true, false] {
+            let (mut dom, probe) = mount();
+            save(&mut dom, probe);
+            set_open(&mut dom, probe, false);
+            set_open(&mut dom, probe, true);
+            save(&mut dom, probe);
+            reply(&mut dom, probe, 0, closes);
+            assert_eq!(state(&dom, probe), (true, true), "closes: {closes}");
+            assert!(dioxus_ssr::render(&dom).contains(">Saving...</button>"));
+            reply(&mut dom, probe, 1, true);
+            assert!(!state(&dom, probe).0, "its own reply closes it");
+        }
+    }
+
+    #[test]
+    fn a_dialog_built_again_while_it_is_open_is_still_the_same_opening() {
+        let (mut dom, probe) = mount();
+        save(&mut dom, probe);
+        set_open(&mut dom, probe, true);
+        reply(&mut dom, probe, 0, true);
+        assert!(!state(&dom, probe).0, "its work still closes it");
     }
 }
