@@ -7,9 +7,12 @@
 
 use dioxus::prelude::*;
 
-/// The media with prev/next buttons, which wrap around. The buttons show only
-/// when there is more than one item. `noun` names an item for the buttons'
-/// labels ("Previous demo"); `class` adds to `gallery-body`.
+use crate::icons::{ARROW_LEFT, ARROW_RIGHT, DockIcon};
+
+/// The media with prev/next buttons, which wrap around and carry the kit's drawn
+/// arrows. The buttons show only when there is more than one item. `noun` names
+/// an item for the buttons' labels ("Previous demo"); `class` adds to
+/// `gallery-body`.
 ///
 /// Give the media `key: "{index}"` so it remounts on a step, which restarts a
 /// video's autoplay rather than keeping the old one.
@@ -38,7 +41,7 @@ pub fn GalleryFrame(
                         let i = index();
                         index.set(if i == 0 { total - 1 } else { i - 1 });
                     },
-                    "\u{2190}"
+                    DockIcon { path: ARROW_LEFT }
                 }
                 button {
                     r#type: "button",
@@ -48,7 +51,7 @@ pub fn GalleryFrame(
                         let i = index();
                         index.set((i + 1) % total);
                     },
-                    "\u{2192}"
+                    DockIcon { path: ARROW_RIGHT }
                 }
             }
         }
