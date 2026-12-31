@@ -104,7 +104,9 @@ mod imp {
         }
     }
 
-    /// Puts the face's class on the page's root, where the first-paint script put it.
+    /// Puts the face's class on the page's root, where the first-paint script put it. The class
+    /// is written even when it already stands, since a font on its way in is off the root until
+    /// its fade, and [`use_theme_ease`](crate::use_theme_ease) has to see a pick back.
     pub(super) fn mark(picked: Font) {
         let Some(root) = web_sys::window()
             .and_then(|w| w.document())
@@ -119,6 +121,7 @@ mod imp {
         {
             dioxus::logger::tracing::warn!("font: could not set the font class: {e:?}");
         }
+        root.set_class_name(&root.class_name());
     }
 }
 
@@ -140,6 +143,9 @@ mod imp {
 /// pick, and sets `.font-aile` on the page's root, the class [`font_first_paint_js`] sets before
 /// the first paint. Off the web it starts at the default and stores nothing: a native app keeps
 /// the pick in its own settings and puts [`Font::class`] on its themed element.
+///
+/// In an app that calls [`use_theme_ease`](crate::use_theme_ease), a font the reader picks
+/// crossfades in; without it the font lands at once.
 #[must_use]
 pub fn use_persisted_font(key: &'static str) -> Signal<Font> {
     let font = use_signal(|| imp::load(key));

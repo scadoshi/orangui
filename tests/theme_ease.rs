@@ -153,3 +153,117 @@ fn a_scroll_during_the_slide_or_the_fade_is_not_lost() {
         assert!(own.contains("scroll("), "{own}");
     }
 }
+
+const FONT: &str = include_str!("../src/font.rs");
+
+/// The declarations of the rule in components.css that `selector` opens.
+fn rule(selector: &str) -> &'static str {
+    let (_, rest) = COMPONENTS
+        .split_once(&format!("\n{selector} {{"))
+        .expect(selector);
+    rest.split_once('}').expect(selector).0
+}
+
+#[test]
+fn a_font_pick_is_seen_on_html_and_on_the_themed_element() {
+    let face = part("const face =", ";\n");
+    let class = orangui::Font::IosevkaAile.class();
+    assert!(
+        face.contains("[root, target]")
+            && face.contains(&format!(r#"classList.contains("{class}")"#)),
+        "a web app marks html, a native app its themed element: {face}"
+    );
+    assert!(
+        EASE.contains(r#"watch.observe(root, { attributeFilter: ["class"]"#),
+        "html is outside the themed element"
+    );
+    let same = part("if (!next ||", "return;");
+    assert!(same.contains("next === worn && !refaced()"), "{same}");
+}
+
+#[test]
+fn a_font_fades_only_once_its_three_weights_are_in() {
+    let load = part("const load =", "\n};");
+    for weight in ["400", "500", "700"] {
+        assert!(load.contains(weight), "{weight}: {load}");
+    }
+    assert!(
+        load.contains("document.fonts.load(") && load.contains("setTimeout("),
+        "a slow file has a limit: {load}"
+    );
+    let pick = part("const pick =", "\n});");
+    assert!(
+        pick.contains("if (!ready) scrolled = pick;"),
+        "a face that is late or failed lands with no fade: {pick}"
+    );
+    assert!(
+        pick.contains("faces ? faces.then(") && pick.contains(": go();"),
+        "a theme pick waits for no font: {pick}"
+    );
+}
+
+#[test]
+fn a_font_pick_back_to_the_one_on_screen_leaves_nothing_to_fade() {
+    let seen = part("new MutationObserver(", "const next =");
+    assert!(
+        seen.contains("last?.oldValue === root.className) news.delete(root);"),
+        "the class written again as it stands is a pick back: {seen}"
+    );
+    let (_, mark) = FONT
+        .split_once("pub(super) fn mark(picked: Font) {")
+        .expect("the web's mark");
+    let (mark, _) = mark.split_once("\n    }\n").expect("its end");
+    assert!(
+        mark.contains("root.set_class_name(&root.class_name());"),
+        "a toggle that changes nothing writes nothing for the script to see: {mark}"
+    );
+}
+
+#[test]
+fn a_font_waiting_on_html_leaves_its_other_classes_alone() {
+    let land = part("const land =", "\n};");
+    assert!(
+        land.contains(r#"el === root ? root.classList.toggle("font-aile", name)"#),
+        "{land}"
+    );
+}
+
+#[test]
+fn only_a_theme_pick_replays_the_logo() {
+    assert!(EASE.contains("if (picked && next !== worn) dioxus.send(true);"));
+    let ease = part("const ease =", "\n};");
+    assert!(
+        ease.contains("if (theme(news.get(target)) !== worn) dioxus.send(true);"),
+        "{ease}"
+    );
+}
+
+#[test]
+fn a_font_crossfades_and_a_theme_keeps_its_own_fade() {
+    let land = part("const land =", "\n};");
+    assert!(
+        land.contains(r#"root.toggleAttribute("data-font-fade", theme() === worn && refaced());"#),
+        "a theme landing with a font keeps the theme's timing: {land}"
+    );
+    let old = rule("html[data-font-fade]::view-transition-old(root)");
+    let new = rule("html[data-font-fade]::view-transition-new(root)");
+    assert!(
+        old.contains("theme-ease 0.26s linear reverse both"),
+        "{old}"
+    );
+    assert!(new.contains("theme-ease 0.26s linear both"), "{new}");
+    for picture in [old, new] {
+        assert!(
+            picture.contains("mix-blend-mode: plus-lighter;"),
+            "the two pictures add up to the page, so it never dims: {picture}"
+        );
+    }
+    let page = rule("html[data-font-fade]::view-transition");
+    assert!(page.contains("background: var(--bg-primary);"), "{page}");
+    assert!(
+        COMPONENTS.contains(
+            "\n\n::view-transition-new(root) {\n    animation: theme-ease 0.2s linear;\n}"
+        ),
+        "a theme's own fade"
+    );
+}
